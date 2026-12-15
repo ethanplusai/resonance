@@ -9,7 +9,7 @@
 <p align="center">An open-source voice studio for Apple Silicon. Create a speaker, direct a performance out loud and use the result in your own apps. Speech runs on your Mac.</p>
 
 <p align="center">
-  <a href="#install">Install</a> · <a href="#hear-the-difference">Listen</a> · <a href="GUIDE.md">Studio guide</a> · <a href="GUIDE.md#loopback-speech-endpoint">Local API</a> · <a href="RELEASE_REVIEW.md">Test results</a>
+  <a href="#install">Install</a> · <a href="#hear-the-difference">Listen</a> · <a href="GUIDE.md">Studio guide</a> · <a href="GUIDE.md#loopback-speech-endpoint">Local API</a> · <a href="EVALUATION.md">Test results</a>
 </p>
 
 ![The Studio playing June’s synthetic reference. The blue playhead follows the waveform across the screen.](docs/media/studio.gif)
@@ -87,7 +87,7 @@ In conversation, Silero detects speech, Whisper transcribes it and Ollama writes
 
 - [How we screened 100 generated takes](research/voices/README.md)
 - [How we tested room sound and speech cleanup](research/environments/README.md)
-- [What we measured on one Mac and what remains untested](RELEASE_REVIEW.md)
+- [What we measured on one Mac and what remains untested](EVALUATION.md)
 
 ## Privacy and responsible use
 
@@ -97,6 +97,6 @@ Temporary self-reference audio stays in process memory. **Stop & forget** clears
 
 ## Contributing
 
-Start with the [development notes](GUIDE.md#development) and [interface guide](BRAND.md). When reporting a bug, include your Mac chip, macOS version, browser, steps and what you heard. Reproduce it with a bundled voice whenever possible. Keep personal recordings, packs and credentials out of public issues.
+Start with the [development notes](GUIDE.md#development). When reporting a bug, include your Mac chip, macOS version, browser, steps and what you heard. Reproduce it with a bundled voice whenever possible. Keep personal recordings, packs and credentials out of public issues.
 
 [MIT](LICENSE) covers the code. [Room recordings](resonance/ambience/README.md) are CC0. The bundled synthetic references were generated with Qwen VoiceDesign. Downloaded weights and dependencies have [separate terms](GUIDE.md#development).
