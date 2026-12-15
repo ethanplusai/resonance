@@ -17,8 +17,9 @@ import soundfile as sf
 
 from .design import install
 from .engine import RATE, synth
-from .environment import render_mix, scene, settings
+from .environment import gap, render_mix, scene, settings
 from .library import bundle, resolve, unpack, voices
+from .prosody import shape
 
 
 class Speaker:
@@ -34,10 +35,16 @@ class Speaker:
                 raise ValueError("Use a saved scene or a voice with settings.")
             voice, params = scene(self.models, scene_id)
         cfg = settings(params if params is not None else {})
-        raw = self.render(resolve(self.library, voice), text, cfg["performance"])
+        raw = self.perform(resolve(self.library, voice), text, cfg)
         return render_mix(self.models, raw, cfg)
 
-    def render(self, folder, text, performance="standard"):
+    def perform(self, folder, text, cfg):
+        if all(cfg[k] == 50 for k in ("pitch", "pace", "pause")):
+            return self.render(folder, text, cfg["performance"])
+        return self.render(folder, text, cfg["performance"], cfg)
+
+    def render(self, folder, text, performance="standard", controls=None):
+        controls = controls or settings({"performance": performance})
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
             raise ValueError("Use 1–1500 characters.")
         if self.model is None:
@@ -74,7 +81,8 @@ class Speaker:
                 )
                 if not np.isfinite(x).all() or x.std() < 0.001:
                     raise ValueError("Unusable speech.")
-                audio.extend([x, np.zeros(6720 if performance == "measured" else 3600)])
+                audio.extend(shape([x], controls))
+                audio.append(np.zeros(gap(controls)))
                 sentence = sentence[end:].strip()
         wav = io.BytesIO()
         y = np.concatenate(audio[:-1])
@@ -232,10 +240,10 @@ def main():
         cfg = saved if args.scene else settings(config.get("settings", config))
         raw = render_mix(
             engine.models,
-            engine.render(
+            engine.perform(
                 folder,
                 args.text if args.text is not None else sys.stdin.read(1501),
-                cfg["performance"],
+                cfg,
             ),
             cfg,
         )

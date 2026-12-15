@@ -36,6 +36,10 @@ DEFAULTS = {
     "reverb": 0,
     "variation": 25,
     "adapt": False,
+    "pitch": 50,
+    "pace": 50,
+    "pause": 50,
+    "color": 50,
 }
 URL = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speech-enhancement-models/dpdfnet2.onnx"
 DIGEST = "ce35d6025fc71df0ef10d1540e1b7916837bbfe5f6896deb744508d2cad487a9"
@@ -82,10 +86,25 @@ def settings(params):
         or type(cfg["adapt"]) is not bool
     ):
         raise ValueError("Invalid microphone or delivery.")
-    for k in ("level", "size", "distance", "reverb", "variation"):
+    for k in (
+        "level",
+        "size",
+        "distance",
+        "reverb",
+        "variation",
+        "pitch",
+        "pace",
+        "pause",
+        "color",
+    ):
         if type(cfg[k]) not in (float, int) or not 0 <= cfg[k] <= 100:
             raise ValueError("Use 0–100 for environment controls.")
     return cfg
+
+
+def gap(cfg):
+    base = 6720 if cfg["performance"] == "measured" else 3600
+    return round(base * cfg["pause"] / 50)
 
 
 def wav(x, rate=RATE):
@@ -159,11 +178,19 @@ def response(cfg):
         impulse = signal.sosfilt(
             signal.butter(2, cutoff, fs=RATE, output="sos"), impulse
         )
+    if cfg["color"] != 50:
+        tilt = (cfg["color"] - 50) / 50
+        low = signal.sosfilt(signal.butter(1, 1550, fs=RATE, output="sos"), impulse)
+        impulse += (10 ** (tilt * 5 / 20) - 1) * (impulse - low)
     if boost:
         impulse += 0.45 * boost * np.diff(impulse, prepend=0.0)
     impulse *= 10 ** ((-8 * dist + 3 * boost) / 20)
     if not wet:
-        return impulse if mic != "clean" or dist or boost else np.ones(1)
+        return (
+            impulse
+            if mic != "clean" or dist or boost or cfg["color"] != 50
+            else np.ones(1)
+        )
     t = np.arange(int(RATE * (0.22 + 0.92 * size))) / RATE
     rng = np.random.default_rng(214)
     tail = rng.normal(size=len(t)) * np.exp(-7 * t / t[-1])

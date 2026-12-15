@@ -52,7 +52,7 @@ Select a voice and press **Play mix**. The reference loops immediately, even bef
 Choose an example or type your own text and press **Speak** for a new take. **Play mix** now loops that phrase. Microphone, distance, background and room changes reuse the take. Changing delivery requires a fresh synthesis. **Download mix** saves one WAV with the chosen effects. The live preview runs in Web Audio and the WAV uses offline rendering, so peak levels, tails and loop boundaries can differ. The voice pack and reference WAV stay dry.
 
 - **Environment** offers silence and seven [CC0 field recordings](resonance/ambience/README.md). **Listen to room** plays one background cycle by itself. Background adjusts room tone independently of reverb. Variation crossfades differently phased copies of the recording. It eventually repeats.
-- **Delivery** changes synthesis, so it requires a new take. Standard renders sentence by sentence. Conversational renders up to 180 characters in one pass with increased sampling variation. Measured uses lower variation and longer gaps. Live still streams replies sentence by sentence and adjusts only sampling temperature.
+- **Delivery** changes synthesis, so it requires a new take. Standard renders sentence by sentence. Conversational renders up to 180 characters in one pass with increased sampling variation. Measured uses lower variation and longer gaps. Live streams sentence by sentence with adjustable timing and pitch.
 - **Microphone** approximates frequency responses. Distance changes level and spectral balance. Room size changes simulated reflection timing and decay. Raise Reflections above zero to hear it. The optional voice lift uses the background slider to increase gain and brightness. It cannot infer or change the speaker's physical effort.
 - **Talk** plays continuous background audio between turns. Use headphones so the microphone doesn't pick it up. You can mute it independently. For live room effects, start Talk from a designed or saved voice. The temporary microphone model comparison path stays dry.
 
@@ -93,12 +93,16 @@ An authenticated client can pass inline controls to the speech endpoint below.
     "distance": 10,
     "reverb": 22,
     "variation": 45,
+    "pace": 50,
+    "pitch": 50,
+    "pause": 50,
+    "color": 50,
     "adapt": false
   }
 }
 ```
 
-Use 0–100 for numeric settings. Environments are `studio`, `home`, `kitchen`, `office`, `car`, `construction`, `outdoors`, `cafe` or a saved recording ID. Microphones are `clean`, `warm`, `laptop` and `phone`. Performance accepts `standard`, `conversation` and `measured`. A saved setup request looks like `{"scene":"<16-character ID>","input":"Hello."}`. Each HTTP request renders a self-contained WAV. Continuous ambience is a Studio Live feature. Identify synthetic voices clearly in applications that use them.
+Use 0–100 for numeric settings. Pace, pitch, pause and warm-to-bright color default to 50. Environments are `studio`, `home`, `kitchen`, `office`, `car`, `construction`, `outdoors`, `cafe` or a saved recording ID. Microphones are `clean`, `warm`, `laptop` and `phone`. Performance accepts `standard`, `conversation` and `measured`. A saved setup request looks like `{"scene":"<16-character ID>","input":"Hello."}`. Each HTTP request renders a self-contained WAV. Continuous ambience is a Studio Live feature. Identify synthetic voices clearly in applications that use them.
 
 See [the listening study and engineering checks](research/environments/README.md) for measured limitations.
 
@@ -129,10 +133,18 @@ After the model setup below, open Ollama with a local Qwen3 8B chat model instal
 
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
-3. Start a conversation, speak, then pause for about 0.44 seconds. The preparation step preloads the chat model. Timing in the interface measures submission to the first returned audio packet. Endpoint detection, sound device latency and any opening silence add to that figure. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend. The app ignores microphone input during responses. Use Interrupt to stop playback. Type instead if preferred. Switching voices starts a fresh chat.
+3. Select **Talk with** beside a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Type a message or press **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
 4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone samples are temporary unless you explicitly save a voice. Saved profiles persist after reset and shutdown. Use only your own speech or a consenting speaker.
 
 Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
+
+### Test a voice in conversation
+
+Choose casual chat, sales, customer support, personal assistant, podcast host or a custom character. This is a local role-play with no connected tools. Switching scenarios starts fresh. The character and transcript are not saved in voice setups.
+
+When testing a library voice or draft, edit the room, microphone and tone while a reply plays. **Dry voice** bypasses those effects and ambience. Pitch (±2 semitones), pace (approximately 83–117%), delivery and sentence gaps apply to the next reply. Pitch processing also shifts vocal resonances. Extreme edits can sound artificial. Sentence gaps are added between separately generated sentences. Studio phrase rendering in conversational mode uses one pass and can include its own pauses. Select **Save & use** to return to the editor with your changes. Name any unsaved voice first, then save a setup for reuse. Temporary blind model comparisons use their original settings.
+
+The microphone uses a level threshold. During a pause, Studio sends the utterance so far to local Whisper. Continuing to talk discards that provisional transcript. Short, natural and long pauses wait approximately 300, 650 or 1,050 ms before committing a turn. Background noise can trigger false interruptions. First packet timing starts at the last detected sound for speech or submission for text. Browser buffering and speaker latency are extra.
 
 ## Try it
 

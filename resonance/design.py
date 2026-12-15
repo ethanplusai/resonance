@@ -325,7 +325,7 @@ def route(s, path, body, send):
         from .environment import render_mix, settings, uri
 
         cfg = settings(data.get("settings", {}))
-        s.dry = s.reader.render(source, text, performance=cfg["performance"])
+        s.dry = s.reader.perform(source, text, cfg)
         audio = render_mix(s.root, s.dry, cfg)
         send({"dry": uri(s.dry), "visual": features(sf.read(io.BytesIO(s.dry))[0])})
         send({"reading": "data:audio/wav;base64," + base64.b64encode(audio).decode()})

@@ -22,6 +22,7 @@ import soundfile as sf
 from . import environment
 from .engine import RATE, render
 from .evaluate import evaluate
+from .prosody import shape
 from .report import clip
 
 LINES = [
@@ -72,8 +73,28 @@ def preload(brain):
         raise ValueError("Check that Ollama can load " + brain) from exc
 
 
-def answer(history, brain):
+ROLES = {
+    "casual": "Talk like a friend catching up. Be curious and relaxed.",
+    "sales": "Play a sales rep. Find out what matters before offering a solution. Handle objections without pressure.",
+    "support": "Play a support specialist. Acknowledge the issue and suggest one concrete next step.",
+    "assistant": "Play a concise personal assistant. Help plan, but do not claim to have taken real actions.",
+    "podcast": "Interview the user as a podcast host. Ask one thoughtful follow-up at a time.",
+}
+
+
+def instructions_for(role, custom):
+    if role == "custom":
+        if not isinstance(custom, str) or not 1 <= len(custom.strip()) <= 400:
+            raise ValueError("Describe a character in 1–400 characters.")
+        return custom.strip()
+    if not isinstance(role, str) or role not in ROLES:
+        raise ValueError("Choose a conversation scenario.")
+    return ROLES[role]
+
+
+def answer(history, brain, scenario=""):
     instructions = "You are a friendly voice assistant in a live conversation. Speak English. Respond in one or two short, natural sentences under 35 words. No markdown, role labels or stage directions. You are an AI using a synthetic voice."
+    instructions += " This is a role-play. Keep the first sentence short. " + scenario
     data = {
         "model": brain,
         "messages": [{"role": "system", "content": instructions}] + history,
@@ -114,6 +135,7 @@ class Studio:
         self.active = None
         self.model = None
         self.history = []
+        self.scenario = None
         self.cancel = threading.Event()
 
     def transcribe(self, x):
@@ -150,6 +172,20 @@ class Studio:
         self.active = self.model = self.reader = None
         self.history = []
         gc.collect()
+
+    def packets(self, sentence, delivery):
+        return self.model.generate(
+            text=sentence,
+            lang_code="english",
+            ref_audio=str(self.folder / "reference.wav"),
+            ref_text=(self.folder / "reference.txt").read_text(),
+            temperature={"conversation": 0.62, "measured": 0.22}.get(
+                delivery, self.configs[self.active]["temp"]
+            ),
+            max_tokens=400,
+            stream=True,
+            streaming_interval=0.08,
+        )
 
     def handle(self, path, body, send):
         if path in environment.PATHS:
@@ -252,13 +288,44 @@ class Studio:
                     except ValueError:
                         pass
                 ready.result()
+                # Prime reference encoding and the decoder on this same MLX thread.
+                # No warm-up audio is sent to the browser or added to the transcript.
+                send({"warming": True})
+                for packet in self.packets("Hello.", "standard"):
+                    if np.asarray(packet.audio).size:
+                        break
             send({"brain": self.brain})
-        elif path in ("/talk", "/text"):
+        elif path == "/caption":
             if not self.active:
                 raise ValueError("Choose a voice first.")
-            message = (
-                self.transcribe(pcm(body)) if path == "/talk" else body.decode().strip()
+            send({"caption": self.transcribe(pcm(body))})
+        elif path in ("/talk", "/text", "/rehearse"):
+            if not self.active:
+                raise ValueError("Choose a voice first.")
+            cfg = environment.settings(
+                {
+                    "performance": self.configs[self.active].get(
+                        "performance", "standard"
+                    )
+                }
             )
+            scenario = ""
+            if path == "/rehearse":
+                data = json.loads(body)
+                if not isinstance(data, dict) or not isinstance(data.get("text"), str):
+                    raise ValueError("Send a spoken or typed line.")
+                scenario = instructions_for(data.get("role"), data.get("custom"))
+                cfg = environment.settings(data.get("settings", {}))
+                message = data["text"].strip()
+            else:
+                message = (
+                    self.transcribe(pcm(body))
+                    if path == "/talk"
+                    else body.decode().strip()
+                )
+            if self.scenario != scenario:
+                self.history = []
+                self.scenario = scenario
             if not 1 <= len(message) <= 1200:
                 raise ValueError("Please use a shorter message.")
             send({"user": message})
@@ -266,27 +333,21 @@ class Studio:
             # Interrupting playback must not discard what the speaker said.
             self.history = history
             full = []
-            for sentence in answer(history, self.brain):
+            for sentence in answer(history, self.brain, scenario):
                 if self.cancel.is_set():
                     return
                 send({"reply": sentence})
                 full.append(sentence)
-                delivery = self.configs[self.active].get("performance", "standard")
-                for part in self.model.generate(
-                    text=sentence,
-                    lang_code="english",
-                    ref_audio=str(self.folder / "reference.wav"),
-                    ref_text=(self.folder / "reference.txt").read_text(),
-                    temperature={"conversation": 0.62, "measured": 0.22}.get(
-                        delivery, self.configs[self.active]["temp"]
-                    ),
-                    max_tokens=400,
-                    stream=True,
-                    streaming_interval=0.24,
-                ):
+                delivery = cfg["performance"]
+                parts = self.packets(sentence, delivery)
+                if len(full) > 1:
+                    gap = environment.gap(cfg)
+                    if gap:
+                        send({"audio": base64.b64encode(bytes(gap * 2)).decode()})
+                chunks = (np.asarray(part.audio).flatten() for part in parts)
+                for samples in shape(chunks, cfg):
                     if self.cancel.is_set():
                         return
-                    samples = np.asarray(part.audio).flatten()
                     if samples.size:
                         send(
                             {
@@ -329,6 +390,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
+            .replace("__LIVE_VERSION__", "2")
             .encode()
         )
 
@@ -347,6 +409,8 @@ class Handler(BaseHTTPRequestHandler):
             "/choose",
             "/talk",
             "/text",
+            "/caption",
+            "/rehearse",
             "/cancel",
             "/clear",
             "/quit",
@@ -371,6 +435,16 @@ class Handler(BaseHTTPRequestHandler):
             studio.cancel.set()
             if self.path == "/quit":
                 self.server.shutdown()
+            return
+        # Preview only reads room recordings. It must never wait for the ML worker
+        # or clear its cancellation flag when a filter changes mid-sentence.
+        if self.path == "/room-preview":
+            try:
+                with self.server.preview_gate:
+                    environment.route(studio, self.path, body, send)
+                    send({"done": True})
+            except (ValueError, TypeError, OSError):
+                send({"error": "Unable to load this room."})
             return
         if not self.server.gate.acquire(False):
             return send(
@@ -411,6 +485,7 @@ def main():
     ):
         server.studio = Studio(root, Path(session), a.brain)
         server.gate = threading.Lock()
+        server.preview_gate = threading.Lock()
         server.worker = worker
         server.host = "127.0.0.1:" + str(server.server_port)
         server.token = secrets.token_hex(24)
