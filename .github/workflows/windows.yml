@@ -1,0 +1,62 @@
+name: Windows
+on:
+  push:
+    branches: [main, 'feat/windows-studio']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/windows-studio' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - name: Install Windows CPU build
+        run: |
+          python -m pip install uv
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip install --system torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          uv pip install --system .
+      - name: Run tests
+        run: python -m unittest discover
+      - name: Verify installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "from qwen_tts import Qwen3TTSModel; from resonance.backend import WINDOWS; assert WINDOWS"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          resonance-voice list
+      - name: Render speech on Windows
+        if: github.event_name != 'pull_request'
+        working-directory: ${{ runner.temp }}
+        run: |
+          resonance-models
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:HF_HUB_OFFLINE = "1"
+          resonance-voice say June "Your table is ready." -o table.wav
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          @'
+          import soundfile as sf
+          from resonance.studio import Studio
+          from scipy.signal import resample_poly
+          from pathlib import Path
+          from resonance.evaluate import tokens
+          x, r = sf.read("table.wav")
+          print("Seconds and RMS", len(x)/r, x.std())
+          assert r == 24000 and 0.5 < len(x)/r < 5 and x.std() > 0.004
+          studio = Studio(Path("models").resolve(), Path.cwd(), None)
+          words = studio.transcribe(resample_poly(x, 2, 3).astype("float32"))
+          print("Heard", words)
+          assert tokens(words) == tokens("Your table is ready.")
+          '@ | python -

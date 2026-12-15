@@ -4,9 +4,9 @@
 
 Design a voice by talking to it. Start with a synthetic speaker, direct the next take out loud, then keep a reusable voice and room setup on your Mac.
 
-Experimental English studio for Apple Silicon and Python 3.12. Models run locally through MLX, Whisper and Ollama. No Resonance account or telemetry. [Review the evidence and release limits](RELEASE_REVIEW.md).
+English studio for Apple Silicon and Windows x64 (experimental), using Python 3.12. [Windows setup and limitations](README.md#windows-11-x64--experimental). The shell examples below target macOS. Models run locally through MLX or PyTorch, Whisper and Ollama. No Resonance account or telemetry. [Review the evidence and release limits](RELEASE_REVIEW.md).
 
-## Start Studio from this checkout
+## Start Studio from this checkout on Mac
 
 Install [uv](https://docs.astral.sh/uv/) and open [Ollama](https://ollama.com/) for conversation. Allow roughly 10 GB for the environment, models and chat model, plus room for caches. Initial installation requires internet access. Run from the repository root.
 
@@ -172,7 +172,7 @@ This endpoint accepts local app requests, serializes inference and returns compl
 After the model setup below, open Ollama with Qwen3 1.7B or 8B installed locally. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
 
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
-2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
+2. Test the installed Qwen3-TTS sizes. Windows defaults to 0.6B. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
 3. Select **Talk with** beside a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Talk requests microphone access immediately. If access is denied, type a message or retry with **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
 4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone samples are temporary unless you explicitly save a voice. Saved profiles persist after reset and shutdown. Use only your own speech or a consenting speaker.
 

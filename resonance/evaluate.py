@@ -97,7 +97,7 @@ def evaluate(folder, verifier, asr):
         return z / np.linalg.norm(z)
 
     ref = embedding(samples("reference"))
-    state = json.loads((folder / "session.json").read_text())
+    state = json.loads((folder / "session.json").read_text(encoding="utf-8"))
     for key, cfg in state["configs"].items():
         for i, run in enumerate(cfg["runs"]):
             x = samples(key + str(i))

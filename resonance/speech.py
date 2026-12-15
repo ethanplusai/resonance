@@ -48,7 +48,7 @@ class Speaker:
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
             raise ValueError("Use 1–1500 characters.")
         if self.model is None:
-            from mlx_audio.tts.utils import load_model
+            from .backend import load_model
 
             self.model = load_model(str(self.models / "q0.6"))
         # Do not reuse MLX's approximate reference cache across voices.
@@ -173,7 +173,10 @@ def main():
     engine = Speaker(args.models.resolve())
     if args.cmd == "list":
         for key, path in voices(engine.library).items():
-            print(key, json.loads((path / "voice.json").read_text())["name"])
+            print(
+                key,
+                json.loads((path / "voice.json").read_text(encoding="utf-8"))["name"],
+            )
         return
     if args.cmd == "serve":
         key = os.getenv("RESONANCE_TOKEN", "")
@@ -198,7 +201,7 @@ def main():
             p.error("Use a printable name of 1–40 characters other than default.")
         with tempfile.TemporaryDirectory() as tmp, args.pack.open("rb") as f:
             folder = unpack(f.read(1100001), Path(tmp))
-            meta = json.loads((folder / "voice.json").read_text())
+            meta = json.loads((folder / "voice.json").read_text(encoding="utf-8"))
             if (
                 not isinstance(meta, dict)
                 or not isinstance(meta.get("prompt"), str)
@@ -215,7 +218,7 @@ def main():
                     "name": name,
                     "source": "imported",
                 },
-                (folder / "reference.txt").read_text(),
+                (folder / "reference.txt").read_text(encoding="utf-8"),
             )
             print(result.name)
         return
@@ -236,7 +239,11 @@ def main():
             with args.output.open("xb") as f:
                 f.write(bundle(folder))
             return
-        config = json.loads(args.settings.read_text()) if args.settings else {}
+        config = (
+            json.loads(args.settings.read_text(encoding="utf-8"))
+            if args.settings
+            else {}
+        )
         cfg = saved if args.scene else settings(config.get("settings", config))
         raw = render_mix(
             engine.models,
@@ -253,7 +260,12 @@ def main():
         else:
             path = Path(tmp) / "speech.wav"
             path.write_bytes(raw)
-            subprocess.run(["/usr/bin/afplay", str(path)], check=True)
+            if sys.platform == "win32":
+                import winsound
+
+                winsound.PlaySound(str(path), winsound.SND_FILENAME)
+            else:
+                subprocess.run(["/usr/bin/afplay", str(path)], check=True)
 
 
 if __name__ == "__main__":

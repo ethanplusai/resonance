@@ -33,8 +33,8 @@ def variations(w):
 
 
 def mix(s, data, send):
-    import mlx.core as mx
-    from mlx_audio.tts.utils import load_model
+    from . import backend
+    from .backend import load_model
 
     keys = data.get("keys")
     if (
@@ -47,10 +47,16 @@ def mix(s, data, send):
     if len(set(paths)) != 3:
         raise ValueError("Choose three different voices.")
     base = weights(data.get("weights"))
-    names = [json.loads((p / "voice.json").read_text())["name"] for p in paths]
+    names = [
+        json.loads((p / "voice.json").read_text(encoding="utf-8"))["name"]
+        for p in paths
+    ]
     s.release()
     model = load_model(str(s.models[0]))
-    refs = [mx.array(sf.read(p / "reference.wav", dtype="float32")[0]) for p in paths]
+    refs = [
+        backend.reference_array(sf.read(p / "reference.wav", dtype="float32")[0])
+        for p in paths
+    ]
     vectors = [model.extract_speaker_embedding(x) for x in refs]
     # mlx-audio 0.6.11 routes an audio-only prompt through this instance method.
     # Keep this short-lived instance isolated from regular clone synthesis.
@@ -67,7 +73,7 @@ def mix(s, data, send):
         model.extract_speaker_embedding = embedding
         for attempt in range(2):
             seed = 41 if attempt == 0 else secrets.randbits(31)
-            mx.random.seed(seed)
+            backend.seed_rng(seed)
             y = np.concatenate(
                 [
                     np.asarray(p.audio).flatten()
@@ -102,7 +108,9 @@ def mix(s, data, send):
                     "name": f"Blend {i + 1}",
                     "seed": seed,
                     "prompt": " ".join(
-                        json.loads((p / "voice.json").read_text())["prompt"][:200]
+                        json.loads((p / "voice.json").read_text(encoding="utf-8"))[
+                            "prompt"
+                        ][:200]
                         for p, amount in zip(paths, w, strict=True)
                         if amount > 0
                     ),

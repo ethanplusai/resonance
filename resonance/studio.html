@@ -1720,12 +1720,12 @@
                     placeholder="Name this voice and mix"
                     aria-label="Voice and mix name"
                   />
-                  <button id="sceneSave">Save on Mac</button>
+                  <button id="sceneSave">Save locally</button>
                 </div>
                 <small id="sceneKey" role="status"></small>
                 <div id="location" hidden>
                   <small id="savedWhere"></small
-                  ><button id="showFinder">Show in Finder</button>
+                  ><button id="showFinder">Show in folder</button>
                 </div>
                 <div class="useRow">
                   <button id="audioFile">Download WAV</button>
@@ -1734,35 +1734,35 @@
                 <div class="useRow">
                   <button id="pack">Download voice ZIP</button>
                   <small
-                    >To use this voice on another Mac, choose New Voice → Import
-                    in Resonance and open the ZIP. Includes the reference audio,
-                    transcript and mix. Custom room recordings stay here.</small
+                    >To use this voice on another computer, choose New Voice →
+                    Import in Resonance and open the ZIP. Includes the reference
+                    audio, transcript and mix. Custom room recordings stay
+                    here.</small
                   >
                 </div>
                 <details id="connect">
                   <summary>Developers · Terminal &amp; local API</summary>
                   <small
-                    >From your Resonance project folder, paste this into
-                    Terminal on your Mac. Replace the example with text from any
-                    app. To write a WAV, append
-                    <code>-o my-line.wav</code>.</small
+                    >From your Resonance project folder, paste this into your
+                    terminal. Replace the example with text from any app. To
+                    write a WAV, append <code>-o my-line.wav</code>.</small
                   >
                   <pre id="localCode"></pre>
-                  <button id="copyLocal">Copy Mac command</button>
+                  <button id="copyLocal">Copy command</button>
                   <details id="apiGuide">
                     <summary>Connect via local API</summary>
                     <small
-                      >For repeated requests, run this in zsh from the same
-                      folder. Enter a new random key of at least 24 ASCII
+                      >For repeated requests, run this in __SHELL__ from the
+                      same folder. Enter a new random key of at least 24 ASCII
                       characters when prompted. Keep it private. Stop with
                       Control-C.</small
                     >
                     <pre id="startCode"></pre>
                     <button id="copyStart">Copy start command</button>
                     <small
-                      >In a second zsh window, enter that same key to send a
-                      line to your saved setup. This writes a WAV to a temporary
-                      file and plays it.</small
+                      >In a second __SHELL__ window, enter that same key to send
+                      a line to your saved setup. This writes a WAV to a
+                      temporary file and plays it.</small
                     >
                     <pre id="callCode"></pre>
                     <button id="copyCall">Copy request</button>
@@ -1852,7 +1852,7 @@
               </div>
             </div>
             <div class="actions">
-              <button id="preferred">Use for Reader</button
+              <button id="preferred">Use as default</button
               ><button id="lab">Test Voice</button>
               <select aria-label="Adjust reference tone" id="tone">
                 <option value="">Reference tone</option>
@@ -2064,7 +2064,7 @@
                 <small
                   >Only use your own voice. Read a fresh line, then talk
                   normally. Resonance uses up to 12 seconds of speech on this
-                  Mac. Stop to forget the working sample. Saving is
+                  device. Stop to forget the working sample. Saving is
                   separate.</small
                 >
                 <button id="mirrorAgree">This is my voice · Start</button>
@@ -2096,7 +2096,7 @@
                       aria-label="My voice name"
                       maxlength="40"
                       placeholder="Name your voice"
-                    /><button id="mirrorSave">Save on Mac</button>
+                    /><button id="mirrorSave">Save locally</button>
                   </div>
                 </div>
               </div>
@@ -2571,11 +2571,12 @@
         try {
           await post("compare", $("words").value, (e) => {
             if (e.progress) {
+              $("bar").max = e.total + 1;
               $("bar").value = e.progress;
               status(
-                e.progress === 8
+                e.progress === e.total
                   ? "Checking transcripts and speaker similarity…"
-                  : "Generated " + e.progress + " of 8 clips…",
+                  : "Generated " + e.progress + " of " + e.total + " clips…",
               );
             }
             if (e.takes) {
@@ -3719,10 +3720,8 @@
         await req("default", refKey(), (e) => {
           if (e.default) {
             preferred = e.default;
-            $("preferred").textContent = "Reader Voice ✓";
-            status(
-              "Selected for Resonance Reader and local apps using default.",
-            );
+            $("preferred").textContent = "Default voice ✓";
+            status("Selected for local apps using the default voice.");
           }
         });
       });
@@ -3731,7 +3730,7 @@
       $("sceneName").value = "";
       $("preferred").hidden = !v || draft;
       $("preferred").textContent =
-        preferred === v?.key ? "Reader Voice ✓" : "Use for Reader";
+        preferred === v?.key ? "Default voice ✓" : "Use as default";
       menu(false);
       $("saveLine").hidden = $("labResult").hidden = true;
       $("labResult").replaceChildren();
@@ -3945,7 +3944,7 @@
         drafts = [];
         lists();
         const prompt = $("brief").value;
-        status("Generating on your Mac…");
+        status("Generating locally…");
         await req("design", { prompt, select: $("screen").checked }, (e) => {
           if (e.attempt)
             status("Checking take " + e.attempt + " of " + e.count + "…");
@@ -4208,7 +4207,7 @@
           catalog.unshift(e.candidate);
           visit("design");
           selectVoice(e.candidate);
-          status("Saved on this Mac.");
+          status("Saved on this device.");
         });
       });
     $("tone").onchange = () =>
@@ -4373,7 +4372,7 @@
     $("isolate").onclick = () =>
       run(async () => {
         $("ref").pause();
-        status("Separating speech on this Mac…");
+        status("Separating speech on this device…");
         await post("isolate", "", (e) => {
           if (e.clean) {
             cleanTake = e.clean;
@@ -4721,7 +4720,7 @@
       const ready = inCall ? lastReply.length : rawTake;
       $("audioFile").hidden = !ready;
       $("wavHelp").textContent = ready
-        ? "Drag the downloaded WAV from Finder into Final Cut, Logic or your editor. It's one " +
+        ? "Drag the downloaded WAV into your editor. It's one " +
           (inCall ? "reply" : "line") +
           " with the current effects."
         : inCall
@@ -4761,7 +4760,7 @@
       $("sceneKey").textContent = key
         ? "Saved “" +
           $("scenes").selectedOptions[0].textContent +
-          "” on this Mac. Find it under Saved mixes in the sidebar."
+          "” on this device. Find it under Saved mixes in the sidebar."
         : "";
       $("location").hidden = !key;
       $("savedWhere").textContent = key
@@ -4783,6 +4782,32 @@
         : "Close save options";
       $("callCode").textContent = "";
       if (!key) return;
+      if ("__PLATFORM__" === "windows") {
+        const root = '$R = Join-Path $env:LOCALAPPDATA "Resonance"';
+        const exe =
+          '& "$R\\.venv\\Scripts\\resonance-voice.exe" --models "$R\\models"';
+        const token =
+          '$env:RESONANCE_TOKEN = [System.Net.NetworkCredential]::new("", (Read-Host "Private key" -AsSecureString)).Password';
+        $("localCode").textContent = [
+          root,
+          '"Hello from my PC." | ' + exe + " say --scene " + key,
+        ].join("\n");
+        $("startCode").textContent = [root, token, exe + " serve"].join("\n");
+        $("callCode").textContent = [
+          token,
+          "$out = [IO.Path]::GetTempFileName()",
+          "try {",
+          '  Invoke-WebRequest -UseBasicParsing -Uri http://127.0.0.1:8765/v1/audio/speech -Method Post -Headers @{Authorization="Bearer $env:RESONANCE_TOKEN"} -ContentType "application/json" -Body \'' +
+            JSON.stringify({
+              scene: key,
+              input: "This is my voice in another app.",
+            }) +
+            "' -OutFile $out -ErrorAction Stop",
+          "  (New-Object System.Media.SoundPlayer $out).PlaySync()",
+          "} finally { Remove-Item -LiteralPath $out; Remove-Item Env:RESONANCE_TOKEN }",
+        ].join("\n");
+        return;
+      }
       $("localCode").textContent = [
         'R="$HOME/Library/Application Support/Resonance"',
         'echo "Hello from my Mac." | "$R/.venv/bin/python" -B -m resonance.speech --models "$R/models" say --scene ' +
@@ -4975,7 +5000,7 @@
                 setupState(e.scene.key);
                 $("connect").open = false;
                 $("sceneName").value = "";
-                status(live ? "Listening…" : "Saved on this Mac.");
+                status(live ? "Listening…" : "Saved on this device.");
               }
             },
           );

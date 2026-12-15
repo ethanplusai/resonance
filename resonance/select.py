@@ -142,7 +142,7 @@ def select(source, folder, verifier, asr):
         d.mkdir()
         y = x[row["start"] * 240 : row["stop"] * 240]
         sf.write(d / "reference.wav", y, RATE, subtype="FLOAT")
-        (d / "reference.txt").write_text(row["transcript"])
+        (d / "reference.txt").write_text(row["transcript"], encoding="utf-8")
     state = {"duration": len(x) / RATE, "clips": rows, "selected": best["name"]}
     (folder / "selection.json").write_text(json.dumps(state, indent=2))
     print("Review the transcript before synthesis:", folder / best["name"])
@@ -153,13 +153,12 @@ def audition(folder, anchor, model_path, verifier, asr, lines):
     """Measure every candidate against separate speech from the same speaker."""
     import random
 
-    from mlx_audio.tts.utils import load_model
-
+    from .backend import load_model
     from .engine import onset, prepare, synth
     from .evaluate import evaluate
     from .report import report
 
-    selection = json.loads((folder / "selection.json").read_text())
+    selection = json.loads((folder / "selection.json").read_text(encoding="utf-8"))
     rows = selection["clips"]
     if len(rows) < 2:
         raise ValueError("Need two usable phrases to compare")

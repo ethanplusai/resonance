@@ -30,7 +30,7 @@ def voices(root):
 def default_key(root):
     marker = root / "default.txt"
     if marker.is_file():
-        return marker.read_text().strip()
+        return marker.read_text(encoding="utf-8").strip()
     return "efe43f2ace29658b"  # June
 
 
@@ -45,7 +45,7 @@ def resolve(root, key):
     matches = [
         p
         for p in items.values()
-        if json.loads((p / "voice.json").read_text())["name"].casefold()
+        if json.loads((p / "voice.json").read_text(encoding="utf-8"))["name"].casefold()
         == key.casefold()
     ]
     if len(matches) != 1:
@@ -77,9 +77,9 @@ def bundle(folder, mix=None):
             json.dumps(
                 {
                     "format": "resonance/1",
-                    "source": json.loads((folder / "voice.json").read_text()).get(
-                        "source", "synthetic"
-                    ),
+                    "source": json.loads(
+                        (folder / "voice.json").read_text(encoding="utf-8")
+                    ).get("source", "synthetic"),
                     "engine": "Qwen3-TTS Base",
                     "sha256": hashes,
                 },
@@ -135,7 +135,7 @@ def import_pack(raw, folder):
     try:
         with tempfile.TemporaryDirectory() as tmp:
             source = unpack(raw, Path(tmp))
-            meta = json.loads((source / "voice.json").read_text())
+            meta = json.loads((source / "voice.json").read_text(encoding="utf-8"))
             if (
                 not isinstance(meta, dict)
                 or type(meta.get("seed")) is not int
@@ -153,7 +153,7 @@ def import_pack(raw, folder):
                     "source": "imported",
                     **({"mix": portable_mix(meta["mix"])} if "mix" in meta else {}),
                 },
-                (source / "reference.txt").read_text(),
+                (source / "reference.txt").read_text(encoding="utf-8"),
             )
     except (
         zipfile.BadZipFile,

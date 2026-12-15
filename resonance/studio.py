@@ -20,6 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from . import environment, mirror
+from .backend import WINDOWS
 from .direction import GROUPS, control_request, direct, interpret, voice_request
 from .engine import RATE, render
 from .evaluate import evaluate
@@ -245,9 +246,11 @@ class Studio:
         self.live_ref = None
         self.fast_whisper = None
         self.use_tiny = False
-        self.models = [root / "q0.6", root / "q1.7"]
+        self.models = [root / "q0.6"]
+        if not WINDOWS or (root / "q1.7" / "config.json").exists():
+            self.models.append(root / "q1.7")
         self.whisper = self.reader = None
-        self.accel = os.getenv("RESONANCE_ASR", "mps") == "mps"
+        self.accel = not WINDOWS and os.getenv("RESONANCE_ASR", "mps") == "mps"
         self.configs = {}
         self.active = None
         self.model = None
@@ -352,15 +355,15 @@ class Studio:
 
     def packets(self, sentence, delivery):
         if self.mirror and self.mirror.clips:
-            import mlx.core as mx
+            from . import backend
 
             samples, reference = self.mirror.reference()
-            audio = mx.array(np.pad(samples, (0, 9600)))
+            audio = backend.reference_array(np.pad(samples, (0, 9600)))
         else:
             audio = str(self.live_ref or self.folder / "reference.wav")
             reference = (
                 (self.speaker_folder or self.folder) / "reference.txt"
-            ).read_text()
+            ).read_text(encoding="utf-8")
         return self.model.generate(
             text=sentence,
             lang_code="english",
@@ -388,7 +391,9 @@ class Studio:
         current = self.speaker_folder
         if current is None:
             return None, None
-        original = json.loads((current / "voice.json").read_text())["name"]
+        original = json.loads((current / "voice.json").read_text(encoding="utf-8"))[
+            "name"
+        ]
         target = None
         restore = data.get("restore")
         if (
@@ -420,7 +425,9 @@ class Studio:
                 return None, None
             entries = voices(library)
             names = {
-                key: json.loads((path / "voice.json").read_text())["name"]
+                key: json.loads((path / "voice.json").read_text(encoding="utf-8"))[
+                    "name"
+                ]
                 for key, path in entries.items()
             }
             name = voice_request(message, names.values(), original)
@@ -509,13 +516,13 @@ class Studio:
                 raise ValueError("Record and check the transcript first.")
             self.release()
             self.configs = {}
-            (self.folder / "reference.txt").write_text(text)
+            (self.folder / "reference.txt").write_text(text, encoding="utf-8")
             count = 0
 
             def progress():
                 nonlocal count
                 count += 1
-                send({"progress": count})
+                send({"progress": count, "total": 2 * len(self.models) * len(LINES)})
 
             render(self.folder, self.models, LINES, progress)
             d = evaluate(self.folder, self.root / "verify.onnx", self.root / "whisper")
@@ -552,7 +559,7 @@ class Studio:
                 if self.brain in self.available and self.brain in available
                 else None,
             )
-            from mlx_audio.tts.utils import load_model
+            from .backend import load_model
 
             send({"preparing": True})
             with ThreadPoolExecutor(max_workers=1) as pool:
@@ -758,8 +765,10 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(
             Path(__file__)
             .with_name("studio.html")
-            .read_text()
+            .read_text(encoding="utf-8")
             .replace("__KEY__", self.server.token)
+            .replace("__SHELL__", "PowerShell" if WINDOWS else "zsh")
+            .replace("__PLATFORM__", "windows" if WINDOWS else "mac")
             .replace("__LIVE_VERSION__", "8")
             .encode()
         )
@@ -867,7 +876,9 @@ def main():
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args()
     root = a.models.resolve()
-    if not all((root / x).exists() for x in ("q0.6", "q1.7", "whisper", "verify.onnx")):
+    if (not WINDOWS and not (root / "q1.7").is_dir()) or not all(
+        (root / x).exists() for x in ("q0.6", "whisper", "verify.onnx")
+    ):
         p.error("Run resonance-models first.")
     with (
         tempfile.TemporaryDirectory(prefix="resonance-") as session,

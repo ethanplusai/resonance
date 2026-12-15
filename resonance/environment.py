@@ -232,7 +232,7 @@ def save_room(root, x, name):
     folder = root.parent / "environments" / secrets.token_hex(8)
     folder.mkdir(mode=0o700, parents=True)
     sf.write(folder / "room.wav", x, 16000)
-    (folder / "name.txt").write_text(name)
+    (folder / "name.txt").write_text(name, encoding="utf-8")
     return {"key": folder.name, "name": name}
 
 
@@ -248,7 +248,7 @@ def label(name):
 
 def scene(root, key):
     p = lookup(root.parent / "scenes", key)
-    data = json.loads((p / "scene.json").read_text())
+    data = json.loads((p / "scene.json").read_text(encoding="utf-8"))
     return data["voice"], settings(data["settings"])
 
 
@@ -299,11 +299,11 @@ def route(s, path, body, send):
     capture = s.folder / "room.wav"
     if path == "/rooms":
         rooms = [
-            {"key": p.parent.name, "name": p.read_text()}
+            {"key": p.parent.name, "name": p.read_text(encoding="utf-8")}
             for p in sorted((storage / "environments").glob("*/name.txt"))
         ]
         scenes = [
-            {"key": p.parent.name, **json.loads(p.read_text())}
+            {"key": p.parent.name, **json.loads(p.read_text(encoding="utf-8"))}
             for p in sorted((storage / "scenes").glob("*/scene.json"))
         ]
         send({"rooms": rooms, "scenes": scenes, "storage": str(storage)})
@@ -338,9 +338,18 @@ def route(s, path, body, send):
 
         folder = lookup(storage / "scenes", data.get("key"))
         target = folder / "scene.json"
-        if sys.platform != "darwin" or not target.is_file() or target.is_symlink():
+        if (
+            sys.platform not in ("darwin", "win32")
+            or not target.is_file()
+            or target.is_symlink()
+        ):
             raise ValueError("This saved mix cannot be shown in Finder.")
-        subprocess.run(["/usr/bin/open", "-R", str(target)], check=True, timeout=6)
+        if sys.platform == "win32":
+            import os
+
+            os.startfile(str(folder.resolve()))
+        else:
+            subprocess.run(["/usr/bin/open", "-R", str(target)], check=True, timeout=6)
         return
     if path == "/isolate-use":
         which = "clean" if data.get("clean") is True else "original"

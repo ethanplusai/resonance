@@ -6,7 +6,7 @@
 </p>
 
 <p align="center"><strong>Design a voice by talking to it.</strong></p>
-<p align="center">An open-source voice studio for Apple Silicon. Create a speaker, direct a performance out loud and use the result in your own apps. Speech runs on your Mac.</p>
+<p align="center">An open-source voice studio for Apple Silicon and Windows (experimental). Create a speaker, direct a performance out loud and use the result in your own apps. Speech runs locally.</p>
 
 <p align="center">
   <a href="#install">Install</a> · <a href="#hear-the-difference">Listen</a> · <a href="GUIDE.md">Studio guide</a> · <a href="GUIDE.md#loopback-speech-endpoint">Local API</a> · <a href="RELEASE_REVIEW.md">Test results</a>
@@ -43,7 +43,42 @@ Choose **Talk with June**, put on headphones and try these in order. With **Edit
 
 ## Install
 
-**Early release** · Apple Silicon Mac · English · Python 3.12 via [uv](https://docs.astral.sh/uv/) · about 10 GB free plus cache space. Initial downloads need internet access. Conversation also needs [Ollama](https://ollama.com/) running locally.
+English · Python 3.12. For conversation, run [Ollama](https://ollama.com/) locally with `ollama pull qwen3:1.7b`.
+
+### Windows 11 x64 · experimental
+
+Install [Python 3.12](https://www.python.org/downloads/windows/) with the Python launcher and [Git](https://git-scm.com/download/win). Start in PowerShell. This setup uses CPU PyTorch. Allow about 8 GB for the base setup plus cache space. No administrator privileges or PowerShell activation scripts are required.
+
+```powershell
+git clone https://github.com/ethanplusai/resonance.git
+cd resonance
+$R = Join-Path $env:LOCALAPPDATA "Resonance"
+$env:PYTHONUTF8 = "1"
+py -3.12 -m venv "$R\.venv"
+$bin = "$R\.venv\Scripts"
+& "$bin\python.exe" -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+& "$bin\python.exe" -m pip install .
+Push-Location $R
+& "$bin\resonance-models.exe"
+& "$bin\resonance-voice.exe" say June "Your table is ready." -o table.wav
+Invoke-Item .\table.wav
+Pop-Location
+& ".\Open Resonance.cmd"
+```
+
+Double-click **Open Resonance.cmd** next time. Models, voices and mixes stay under `%LOCALAPPDATA%\Resonance`. Run the commands below in that folder for **optional** downloads. VoiceDesign and the larger comparison model add several gigabytes. Ollama is needed only for conversation.
+
+```powershell
+cd "$env:LOCALAPPDATA\Resonance"
+& ".\.venv\Scripts\resonance-models.exe" --full
+& ".\.venv\Scripts\resonance-models.exe" --fast-only
+```
+
+Windows uses the original Qwen checkpoints. Do not copy the Mac MLX model folders. Voice ZIPs can be moved between installations. PyTorch returns a complete utterance before playback, so CPU replies can take time. The selection reader is Mac-only. To experiment with an NVIDIA GPU, install matching CUDA builds of torch and torchaudio from [PyTorch](https://pytorch.org/get-started/locally/) in this environment. GPU performance has not been verified.
+
+### Apple Silicon Mac
+
+Install [uv](https://docs.astral.sh/uv/) · about 10 GB free plus cache space. Initial downloads need internet access. Conversation also needs [Ollama](https://ollama.com/) running locally.
 
 ```sh
 mkdir -p ~/Projects
@@ -81,7 +116,7 @@ afplay table.wav
 
 ## How it works
 
-[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) generates speech on Apple Silicon through [MLX Audio](https://github.com/Blaizzy/mlx-audio). VoiceDesign creates original speakers from descriptions. The Base model uses reference audio and its transcript to speak new words without training a new model.
+[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) generates speech on Apple Silicon through [MLX Audio](https://github.com/Blaizzy/mlx-audio) and on Windows through PyTorch. VoiceDesign creates original speakers from descriptions. The Base model uses reference audio and its transcript to speak new words without training a new model.
 
 In conversation, Silero detects speech, Whisper transcribes it and Ollama writes responses. Studio applies supported voice directions to the mixer. You can interrupt playback. This is turn-based speech with variable latency.
 
@@ -97,6 +132,6 @@ Temporary self-reference audio stays in process memory. **Stop & forget** clears
 
 ## Contributing
 
-Start with the [development notes](GUIDE.md#development) and [interface guide](BRAND.md). When reporting a bug, include your Mac chip, macOS version, browser, steps and what you heard. Reproduce it with a bundled voice whenever possible. Keep personal recordings, packs and credentials out of public issues.
+Start with the [development notes](GUIDE.md#development) and [interface guide](BRAND.md). When reporting a bug, include your processor, OS version, browser, steps and what you heard. Reproduce it with a bundled voice whenever possible. Keep personal recordings, packs and credentials out of public issues.
 
 [MIT](LICENSE) covers the code. [Room recordings](resonance/ambience/README.md) are CC0. The bundled synthetic references were generated with Qwen VoiceDesign. Downloaded weights and dependencies have [separate terms](GUIDE.md#development).
