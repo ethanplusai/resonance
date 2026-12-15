@@ -1420,6 +1420,110 @@
         grid-template-columns: 1fr;
       }
     }
+    #matchBar {
+      margin-top: 12px;
+    }
+    #matchBar label {
+      margin: 0;
+      font-weight: 500;
+    }
+    #matchBar small,
+    #matchNote,
+    #signalCheck {
+      color: var(--secondary);
+      font-size: 13px;
+      line-height: 1.5;
+    }
+    #matchPanel {
+      border-top: 1px solid var(--rule);
+      margin-top: 14px;
+      padding: 14px 0 0;
+    }
+    #matchPanel strong {
+      font-size: 15px;
+      margin-right: auto;
+    }
+    #matchPanel button {
+      color: var(--blue);
+      font-size: 14px;
+      padding: 7px 3px;
+      background: none;
+    }
+    #matchTracks {
+      margin: 7px 0;
+    }
+    .matchRow {
+      display: flex;
+      gap: 10px;
+      border-bottom: 1px solid var(--rule);
+      align-items: center;
+      min-height: 56px;
+    }
+    #matchPanel .matchTrack {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      min-width: 0;
+      flex: 1;
+      text-align: left;
+      color: var(--ink);
+    }
+    .matchTrack::before {
+      content: "▶";
+      display: grid;
+      place-content: center;
+      font-size: 11px;
+      color: var(--blue);
+      background: var(--soft);
+      width: 31px;
+      height: 31px;
+      flex-shrink: 0;
+      border-radius: 50%;
+    }
+    .matchTrack.playing::before {
+      content: "Ⅱ";
+      background: var(--blue);
+      color: white;
+    }
+    .matchTrack span {
+      min-width: 108px;
+    }
+    .matchTrack small {
+      display: block;
+      color: var(--secondary);
+      font-size: 12px;
+      margin-top: 2px;
+    }
+    .matchTrack canvas {
+      height: 32px;
+      min-width: 0;
+      width: 80px;
+      flex: 1;
+    }
+    #matchPanel button[aria-pressed="true"] {
+      font-weight: 600;
+    }
+    #matchPanel #confirmMatch {
+      padding: 0 12px;
+    }
+    #matchNote,
+    #signalCheck {
+      display: block;
+      margin: 8px 0;
+    }
+    #signalCheck {
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    #matchPanel details {
+      font-size: 13px;
+      margin: 8px 0;
+      color: var(--secondary);
+    }
+    #transferAudio {
+      width: 100%;
+    }
   </style>
   <main>
     <div id="shade"></div>
@@ -1685,6 +1789,37 @@
                 >Speak
               </button>
             </div>
+            <div class="soundbar" id="matchBar">
+              <label class="check"
+                ><input id="autoMatch" type="checkbox" />Auto match</label
+              >
+              <small id="matchHint"
+                >Compare two local takes when you press Speak.</small
+              >
+            </div>
+            <div id="matchPanel" hidden>
+              <div class="soundbar">
+                <strong>Listen &amp; compare</strong
+                ><button id="sequence">Play all</button
+                ><button id="blindMatch" aria-pressed="false">
+                  Hide picks
+                </button>
+              </div>
+              <div id="matchTracks"></div>
+              <small id="matchNote" aria-live="polite"></small>
+              <div class="soundbar">
+                <button id="recreate">Recreate original words</button
+                ><button id="keepMatch">Save a copy</button>
+              </div>
+              <div class="entry" hidden id="matchSave">
+                <input
+                  id="matchName"
+                  placeholder="Name the new voice"
+                  aria-label="New voice name"
+                  maxlength="40"
+                /><button id="confirmMatch">Save locally</button>
+              </div>
+            </div>
             <div id="soundAnchor"></div>
             <div id="sound">
               <div class="soundbar" id="transport">
@@ -1740,6 +1875,24 @@
                     here.</small
                   >
                 </div>
+                <details id="transferPanel">
+                  <summary>Use in another speech app</summary>
+                  <small
+                    >Generate five new sentences with the selected voice, pitch
+                    and pace. No room sounds or microphone effects. Only share a
+                    voice you have permission to use. Nothing is
+                    uploaded.</small
+                  >
+                  <button id="sampleExport">Create clean sample</button>
+                  <div id="transferResult" hidden>
+                    <audio controls id="transferAudio"></audio>
+                    <div class="soundbar">
+                      <button id="sampleWav">Download WAV</button
+                      ><button id="sampleText">Transcript</button>
+                    </div>
+                    <small id="transferText"></small>
+                  </div>
+                </details>
                 <details id="connect">
                   <summary>Developers · Terminal &amp; local API</summary>
                   <small
@@ -1949,6 +2102,7 @@
           <canvas width="1200" height="160"></canvas
           ><button class="main" id="mic">Record</button>
           <div id="review" hidden>
+            <div id="signalCheck" role="status" hidden></div>
             <audio controls id="ref"></audio>
             <div id="separation">
               <button id="isolate">Separate speech from noise</button>
@@ -1981,7 +2135,14 @@
                 aria-label="Recording name"
               /><button id="recordSave">Save Voice</button>
             </div>
-            <button class="main" id="test">Compare Voices</button>
+            <label class="check"
+              ><input type="checkbox" id="compareAfterSave" checked />Compare
+              new speech automatically after saving</label
+            >
+            <details>
+              <summary>Advanced model tests</summary>
+              <button class="main" id="test">Compare Voices</button>
+            </details>
           </div>
         </article>
       </section>
@@ -2310,7 +2471,7 @@
       $("engine").disabled = live || value;
       $("role").disabled = $("character").disabled = value;
       for (const b of document.querySelectorAll(
-        "button, #scriptStyle, #copy, #channels select, #channels input, #sound input, #sound select, #useClean",
+        "button, #scriptStyle, #copy, #channels select, #channels input, #sound input, #sound select, #useClean, #compareAfterSave, #autoMatch, #matchName",
       ))
         if (!["quit", "cut", "mirrorStop"].includes(b.id))
           b.disabled =
@@ -2426,6 +2587,8 @@
       frames = [];
       samples = 0;
       voiced = quiet = 0;
+      let quietTime = 0,
+        hotTime = 0;
       let ticks = 0,
         lastInput = performance.now();
       // Firefox can suspend the input graph when a track goes silent. End
@@ -2496,6 +2659,19 @@
         }
         if (++ticks % 9 === 0 && !meter) draw(level);
         if (mode === "record") {
+          const elapsed = x.length / ctx.sampleRate;
+          quietTime = level < 0.006 ? quietTime + elapsed : 0;
+          hotTime = x.some((a) => Math.abs(a) > 0.99)
+            ? 0.7
+            : Math.max(0, hotTime - elapsed);
+          if (ticks % 45 === 0)
+            status(
+              hotTime
+                ? "Clipping. Move back or lower the microphone."
+                : quietTime > 1.2
+                  ? "Very quiet. Check your input or move closer."
+                  : "Recording…",
+            );
           $("timer").textContent =
             (samples / ctx.sampleRate).toFixed(1) + " / 20 s";
           if (samples >= ctx.sampleRate * 19.9) finish();
@@ -2536,18 +2712,8 @@
       stopMic();
       run(async () => {
         status("Transcribing locally…");
-        await post("record", encode(), (e) => {
-          if (e.reference) {
-            resetIsolation();
-            $("ref").src = e.reference;
-            $("review").hidden = false;
-            $("consent").checked = false;
-            $("words").value = e.transcript;
-            $("recordName").value = "";
-            $("review").scrollIntoView({ block: "nearest" });
-            $("mic").textContent = "Record again";
-          }
-        });
+        await post("record", encode(), captureReview);
+        $("mic").textContent = "Record again";
         status("Listen back and correct any words before testing.");
       });
     }
@@ -3613,6 +3779,7 @@
     };
     let ratio = 0;
     function resetAudio() {
+      $("transferAudio").pause();
       endMonitor();
       $("bedListen").textContent = "Listen to room";
       document
@@ -3726,6 +3893,11 @@
         });
       });
     function selectVoice(v, draft = false) {
+      $("transferPanel").open = false;
+      clearTransfer();
+      $("autoMatch").checked =
+        !!v && !v.recipeId && ["recording", "imported"].includes(v.source);
+      matchHint();
       dropTake();
       $("sceneName").value = "";
       $("preferred").hidden = !v || draft;
@@ -3735,6 +3907,7 @@
       $("saveLine").hidden = $("labResult").hidden = true;
       $("labResult").replaceChildren();
       voice = v ? { ...v, draft } : null;
+      if (v?.mix) updateOptions(v.mix);
       setupState();
       showStore(false);
       $("talk").hidden = !v || stage !== "design";
@@ -3744,7 +3917,15 @@
       $("metrics").textContent = v
         ? (v.pitch ? "≈ " + v.pitch + " Hz    /    " : "") +
           v.seconds.toFixed(1) +
-          " s"
+          " s" +
+          (v.recipeId
+            ? " · " +
+              ({
+                large: "1.7B preferred",
+                standard: "0.6B",
+                alternate: "0.6B alternative",
+              }[v.recipeId] || "")
+            : "")
         : "";
       $("caption").textContent = v
         ? v.recipe?.label ||
@@ -3868,11 +4049,13 @@
       const url = URL.createObjectURL(
         new Blob([Uint8Array.from(atob(raw), (c) => c.charCodeAt(0))], {
           type:
-            ext === "json"
-              ? "application/json"
-              : ext === "zip"
-                ? "application/zip"
-                : "audio/wav",
+            ext === "txt"
+              ? "text/plain"
+              : ext === "json"
+                ? "application/json"
+                : ext === "zip"
+                  ? "application/zip"
+                  : "audio/wav",
         }),
       );
       a.href = url;
@@ -3901,6 +4084,7 @@
     $("lab").onclick = () =>
       run(async () => {
         resetAudio();
+        dropTake();
         const out = $("labResult");
         out.replaceChildren();
         out.hidden = false;
@@ -3976,30 +4160,279 @@
           }
         });
       });
-    $("say").onclick = () =>
+    let matchSet = null;
+    function clearMatches() {
+      matchSet = null;
+      $("matchPanel").hidden = $("matchSave").hidden = true;
+      $("matchTracks").replaceChildren();
+      $("blindMatch").setAttribute("aria-pressed", "false");
+    }
+    function matchHint() {
+      $("matchHint").textContent = $("autoMatch").checked
+        ? "Speak checks two takes. Standard delivery, extra rendering time."
+        : "Turn on to compare two local takes.";
+    }
+    $("autoMatch").onchange = () => {
+      matchHint();
+      resetAudio();
+      dropTake();
+    };
+    function receiveTake(e) {
+      if (e.checking)
+        status("Checking " + e.checking + " against your voice and words…");
+      if (e.matches) {
+        matchSet = {
+          rows: e.matches,
+          best: e.best,
+          selected: e.best,
+          order: e.matches.map((_, i) => i),
+        };
+        if (crypto.getRandomValues(new Uint8Array(1))[0] % 2)
+          matchSet.order.reverse();
+      }
+      if (e.dry) {
+        rawTake = e.dry;
+        takeVisual = e.visual || null;
+      }
+      if (e.reading) wetTake = e.reading;
+    }
+    function drawMatches() {
+      const m = matchSet;
+      if (!m) return;
+      $("matchPanel").hidden = false;
+      $("matchTracks").replaceChildren();
+      const blind = $("blindMatch").getAttribute("aria-pressed") === "true";
+      $("blindMatch").textContent = blind ? "Reveal picks" : "Hide picks";
+      function row(label, note, url, wave, index) {
+        const div = document.createElement("div");
+        div.className = "matchRow";
+        const b = document.createElement("button");
+        b.className = "matchTrack";
+        const title = document.createElement("span");
+        title.textContent = label;
+        const hint = document.createElement("small");
+        hint.textContent = note;
+        title.append(hint);
+        const canvas = document.createElement("canvas");
+        canvas.width = 400;
+        canvas.height = 64;
+        const g = canvas.getContext("2d");
+        g.fillStyle = "#8b96a6";
+        for (let j = 0; j < 100; j++) {
+          const h = Math.max(
+            2,
+            Math.sqrt(wave?.[Math.floor((j * wave.length) / 100)] || 0) * 62,
+          );
+          g.fillRect(j * 4, (64 - h) / 2, 2.7, h);
+        }
+        b.append(title, canvas);
+        div.append(b);
+        b.onclick = () => {
+          if (b.classList.contains("playing")) resetAudio();
+          else if (url) play(url, b);
+          else
+            run(async () => {
+              await refreshWet();
+              play(wetTake, b);
+            });
+        };
+        b.dataset.track = "1";
+        b.takeAudio = url;
+        if (index !== undefined && !blind) {
+          const choose = document.createElement("button");
+          choose.textContent = m.selected === index ? "In mix ✓" : "Use take";
+          choose.setAttribute("aria-pressed", String(m.selected === index));
+          choose.onclick = () => useMatch(index);
+          div.append(choose);
+        }
+        $("matchTracks").append(div);
+      }
+      row("Reference", "Original audio", voice.preview, voice.wave);
+      if (m.recreation)
+        row(
+          "Recreation",
+          "Original words",
+          m.recreation.audio,
+          m.recreation.wave,
+        );
+      m.order.forEach((i, j) => {
+        const r = m.rows[i];
+        row(
+          "Take " + String.fromCharCode(65 + j),
+          blind ? "New words" : r.label + (m.best === i ? " · Pick" : ""),
+          r.audio,
+          r.wave,
+          i,
+        );
+      });
+      if (!blind && rawTake)
+        row("Your mix", "With current edits", wetTake, takeVisual?.wave);
+      $("keepMatch").hidden = $("recreate").hidden = blind;
+      if (blind) $("matchSave").hidden = true;
+      const r = m.rows[m.selected];
+      $("matchNote").textContent = blind
+        ? "Listen first, then reveal the model names."
+        : (m.rows.length === 1 ? "Only one take passed the checks. " : "") +
+          (r.errors
+            ? "Check the words. Heard “" + r.heard + "”. "
+            : "Words matched. ") +
+          (m.selected === m.best
+            ? "Picked using transcript and voice similarity."
+            : "You selected this take.") +
+          " Listen for accent and rhythm.";
+    }
+    async function refreshWet() {
+      if (!wetTake && rawTake)
+        await req("remix", { settings: config() }, (e) => {
+          if (e.mixed) wetTake = e.mixed;
+        });
+    }
+    $("sequence").onclick = () =>
       run(async () => {
+        await refreshWet();
+        const tracks = [...$("matchTracks").querySelectorAll(".matchTrack")];
+        function next(i) {
+          if (i >= tracks.length) {
+            resetAudio();
+            return;
+          }
+          const b = tracks[i];
+          play(b.takeAudio || wetTake, b);
+          preview.onended = () => {
+            if (b.isConnected && b.classList.contains("playing")) next(i + 1);
+          };
+        }
+        next(0);
+      });
+    $("blindMatch").onclick = () => {
+      resetAudio();
+      const b = $("blindMatch");
+      b.setAttribute(
+        "aria-pressed",
+        String(b.getAttribute("aria-pressed") !== "true"),
+      );
+      drawMatches();
+    };
+    function useMatch(i) {
+      return run(async () => {
         resetAudio();
         await context();
-        status("Rendering your line…");
-        dropTake();
         await req(
-          "read",
-          { ...refKey(), text: $("copy").value, settings: config() },
-          (e) => {
-            if (e.dry) {
-              rawTake = e.dry;
-              takeVisual = e.visual || null;
-            }
-            if (e.reading) {
-              wetTake = e.reading;
-            }
-          },
+          "take",
+          { ...refKey(), index: i, settings: config() },
+          receiveTake,
         );
+        clearTransfer();
+        if (matchSet.selected !== i) delete matchSet.recreation;
+        matchSet.selected = i;
         $("saveLine").hidden = false;
         updateWav();
+        drawMatches();
         await startMonitor(false);
-        status("Play mix to loop this phrase while editing.");
       });
+    }
+    $("recreate").onclick = () =>
+      run(async () => {
+        resetAudio();
+        status("Recreating the original words…");
+        await req(
+          "recreate",
+          { ...refKey(), index: matchSet.selected },
+          (e) => {
+            if (e.recreation)
+              matchSet.recreation = { audio: e.recreation, wave: e.wave };
+          },
+        );
+        drawMatches();
+        status("Compare the original words in the first two tracks.");
+        const button = $("matchTracks").querySelectorAll(".matchTrack")[1];
+        play(button.takeAudio, button);
+      });
+    $("keepMatch").onclick = () => {
+      $("matchSave").hidden = false;
+      $("matchName").value = voice.name.slice(0, 30) + " matched";
+      $("matchName").focus();
+    };
+    $("confirmMatch").onclick = () =>
+      run(async () => {
+        resetAudio();
+        await req(
+          "keep-match",
+          {
+            ...refKey(),
+            index: matchSet.selected,
+            name: $("matchName").value,
+            settings: config(),
+          },
+          (e) => {
+            if (!e.candidate) return;
+            catalog.unshift(e.candidate);
+            $("filter").value = "";
+            selectVoice(e.candidate);
+            status(
+              "Saved with this model and mix. Press Speak to try a new line.",
+            );
+          },
+        );
+      });
+    $("sampleExport").onclick = () =>
+      run(async () => {
+        resetAudio();
+        status("Recording five sentences locally…");
+        await req(
+          "transfer",
+          {
+            ...refKey(),
+            settings: config(),
+            ...(matchSet ? { index: matchSet.selected } : {}),
+          },
+          (e) => {
+            if (!e.sample) return;
+            $("transferAudio").src = e.sample;
+            $("transferText").textContent = e.script;
+            $("transferResult").hidden = false;
+          },
+        );
+        status("Preview your dry speech before downloading.");
+      });
+    $("sampleWav").onclick = () =>
+      download($("transferAudio").src.split(",")[1], "wav", "-sample");
+    $("sampleText").onclick = () =>
+      download(btoa($("transferText").textContent), "txt", "-sample");
+    $("transferAudio").onplay = () => {
+      preview.pause();
+      endMonitor();
+    };
+    async function speakLine() {
+      resetAudio();
+      await context();
+      dropTake();
+      const auto =
+        $("autoMatch").checked &&
+        ($("copy").value.match(/[a-z0-9’']+/gi) || []).length >= 3;
+      if (auto) {
+        $("performance").value = "standard";
+        showValue("pause");
+      }
+      status(auto ? "Comparing local voices…" : "Rendering your line…");
+      await req(
+        auto ? "match" : "read",
+        { ...refKey(), text: $("copy").value, settings: config() },
+        receiveTake,
+      );
+      $("saveLine").hidden = false;
+      drawMatches();
+      updateWav();
+      await startMonitor(false);
+      status(
+        auto
+          ? "Compare the takes below or edit the selected mix."
+          : $("autoMatch").checked
+            ? "Single take. Type at least three words to compare."
+            : "Play mix to loop this phrase while editing.",
+      );
+    }
+    $("say").onclick = () => run(speakLine);
     $("talk").onclick = () =>
       run(async () => {
         resetAudio();
@@ -4055,6 +4488,16 @@
     }
     function captureReview(e) {
       if (!e.reference) return;
+      $("signalCheck").hidden = !e.diagnostics;
+      if (e.diagnostics) {
+        const d = e.diagnostics;
+        $("signalCheck").textContent =
+          d.duration +
+          " s recorded · " +
+          d.active +
+          " s above the noise threshold. " +
+          d.notes.join(" ");
+      }
       resetIsolation();
       $("ref").src = e.reference;
       $("consent").checked = false;
@@ -4149,7 +4592,6 @@
           await post("import", await f.arrayBuffer(), (e) => {
             if (e.candidate) {
               newDraft(e.candidate);
-              if (e.candidate.mix) updateOptions(e.candidate.mix);
             }
           });
           status("Imported locally. Name this voice to keep it.");
@@ -4209,6 +4651,13 @@
           selectVoice(e.candidate);
           status("Saved on this device.");
         });
+        if ($("compareAfterSave").checked) {
+          $("autoMatch").checked = true;
+          matchHint();
+          $("copy").value =
+            "The train leaves at nine. Can you meet me by the station?";
+          await speakLine();
+        }
       });
     $("tone").onchange = () =>
       run(async () => {
@@ -4354,7 +4803,15 @@
       }
       dropTake();
     }
+    function clearTransfer() {
+      $("transferResult").hidden = true;
+      $("transferAudio").pause();
+      $("transferAudio").removeAttribute("src");
+      $("transferText").textContent = "";
+    }
     function dropTake() {
+      clearMatches();
+      clearTransfer();
       endMonitor();
       takeVisual = null;
       ratio = 0;
@@ -4415,21 +4872,33 @@
       if (stage === "live") clearDirection();
       setupState();
       wetTake = "";
+      if (matchSet) drawMatches();
       refreshMix();
     }
     for (const k in knobs)
       $(k).oninput = () => {
         finishMove(k, true);
         showValue(k);
-        if (["pace", "pitch", "pause"].includes(k) && rawTake) {
+        if (matchSet && ["pace", "pitch"].includes(k)) {
+          clearTransfer();
+          status("Release to hear the edit on the selected take.");
+        } else if (["pace", "pitch", "pause"].includes(k) && rawTake) {
           dropTake();
           status("Press Speak to hear the new delivery.");
         }
         dirty();
         if (stage === "live") focusedKnob = k;
       };
+    for (const id of ["pitch", "pace"])
+      $(id).addEventListener("change", () => {
+        if (matchSet && stage === "design") useMatch(matchSet.selected);
+      });
     $("micType").onchange = $("adapt").onchange = dirty;
     $("performance").onchange = () => {
+      if ($("performance").value !== "standard" && $("autoMatch").checked) {
+        $("autoMatch").checked = false;
+        matchHint();
+      }
       showValue("pause");
       dirty();
       dropTake();
@@ -4453,9 +4922,13 @@
       $("micType").value = "clean";
       $("adapt").checked = false;
       for (const k in knobs) {
+        finishMove(k, true);
         $(k).value = knobs[k][1];
-        $(k).oninput();
+        showValue(k);
       }
+      if (matchSet) useMatch(matchSet.selected);
+      else if (rawTake) dropTake();
+      dirty();
       status("Dry voice. Delivery unchanged.");
     };
     // One continuous source. Parallel paths keep dry/mixed comparisons in phase.
@@ -4674,6 +5147,7 @@
       }
     };
     $("copy").oninput = () => {
+      if (matchSet) resetAudio();
       if (rawTake) dropTake();
     };
     $("scriptStyle").onchange = () => {
@@ -4700,10 +5174,7 @@
     };
     $("saveLine").onclick = () =>
       run(async () => {
-        if (!wetTake)
-          await req("remix", { settings: config() }, (e) => {
-            if (e.mixed) wetTake = e.mixed;
-          });
+        await refreshWet();
         download(wetTake.split(",")[1], "wav", "-mix");
         status("Downloaded the mixed phrase.");
       });
@@ -4716,6 +5187,7 @@
       return output;
     }
     function updateWav() {
+      $("transferPanel").hidden = stage === "live";
       const inCall = stage === "live";
       const ready = inCall ? lastReply.length : rawTake;
       $("audioFile").hidden = !ready;

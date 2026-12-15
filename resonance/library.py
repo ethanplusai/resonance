@@ -151,6 +151,11 @@ def import_pack(raw, folder):
                     "seed": meta["seed"],
                     "prompt": meta["prompt"][:650],
                     "source": "imported",
+                    **(
+                        {"recipeId": meta["recipeId"]}
+                        if meta.get("recipeId") in ("large", "standard", "alternate")
+                        else {}
+                    ),
                     **({"mix": portable_mix(meta["mix"])} if "mix" in meta else {}),
                 },
                 (source / "reference.txt").read_text(encoding="utf-8"),

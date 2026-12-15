@@ -47,6 +47,19 @@ For designed voices, turn on **Screen six takes** to hear up to three finalists.
 
 The [listening experiment](research/voices/README.md) covers 100 generated takes, 96 human comparison clips from [LibriTTS-R](https://www.openslr.org/141/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the ranking method and the limits of automated screening.
 
+### Compare a recording against new speech
+
+Record a single speaker for 8–12 seconds in a quiet place. Watch the microphone guidance, then listen back and correct the transcript. The activity estimate counts short windows above a level threshold. Noise can count as activity. Live replication also trims silence before checking for three seconds of speech in the first turn. It still requires the spoken consent line.
+
+**Compare new speech automatically after saving** keeps the reference and runs a fresh phrase. Uncheck it to save without waiting. The main waveform initially plays the source. To generate new words, type a phrase of at least three words and press **Speak** with **Auto match** checked. Short phrases get one take. Auto match uses standard delivery. Use single takes for conversational or measured delivery.
+
+Studio runs Qwen3-TTS Base 0.6B and 1.7B in sequence when both are installed. With just 0.6B it tries two sampling settings. Whisper checks the words. Among the takes with the fewest word edits, Studio picks the closest speaker embedding by cosine similarity to the recording. If one take fails, the other can still play. This checks one phrase at a time. A high score cannot establish identity, permission or naturalness.
+
+- **Play all** plays the reference and available takes. **Hide picks** hides the model names and selection. Listen to the vowels and timing before revealing the pick.
+- **Use take** puts a different performance in the mixer. Adjust pitch and pace to hear it change. **Recreate original words** generates a new reading of the reference transcript.
+- **Save a copy** keeps the reference, selected model setting and portable mix under a new name. The original stays intact. Future lines use the saved preference, with a fallback to 0.6B if the larger model is unavailable. A preference can sound different on new text. Live conversation uses one selected model per turn.
+- To compare an original synthetic voice, start with **Design** or **Blend**, then enable **Auto match** on the draft. The comparison target is the draft's synthesized reference.
+
 ## Blend and audition
 
 Select a voice, open **Blend**, choose three distinct library entries and adjust their relative weights. **Make Blend** creates one candidate. **Try three variations** explores the requested balance and two nearby settings. Save a favorite, then select it as an input to the next round. **Test Voice** reads three new lines, compares normalized words with Whisper and times rendering. Listen for accent, pacing and identity yourself. The test cannot grade those qualities.
@@ -54,6 +67,10 @@ Select a voice, open **Blend**, choose three distinct library entries and adjust
 The 0.6B Qwen base model extracts three speaker vectors. Resonance interpolates them before synthesis on an isolated model instance, using the audio-only path of mlx-audio 0.6.11. The percentages describe vector weights. Perceived similarity can be nonlinear. A failed script check gets one retry. The resulting reference anchors future reads. Adjusting the text description separately generates a fresh speaker.
 
 ## Use your voices elsewhere
+
+Open **Save & use** under the phrase. A **voice ZIP** lets another Resonance installation generate new speech from the reference. **Download mix** saves the current performance with effects. **Reference WAV** contains the original recording.
+
+For an app that accepts audio prompts, open **Use in another speech app** and create a clean sample. Listen to the five generated sentences, check the transcript and download the WAV and text separately. Pitch and pace carry over. The room and microphone effects are left out. Confirm permission and the destination's terms before transferring anything. Resonance makes no upload and another provider may reproduce the voice differently.
 
 After the setup below, run these commands beside the models directory or pass `--models /path/to/models` before the command. Only conversation uses Ollama.
 

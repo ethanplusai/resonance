@@ -223,6 +223,10 @@ def route(s, path, body, send):
         if data.get("draft")
         else resolve(library, data.get("key"))
     )
+    if path in ("/match", "/take", "/keep-match", "/recreate", "/transfer"):
+        from .optimize import route as optimize
+
+        return optimize(s, path, source, data, send)
     if path == "/tone":
         from .acoustics import tone
 
@@ -338,7 +342,12 @@ def route(s, path, body, send):
     s.release()
     for name in ("reference.wav", "reference.txt"):
         shutil.copyfile(source / name, s.folder / name)
-    s.configs = {"V": {"model": str(s.models[0]), "temp": 0.3}}
+    from .optimize import preferred
+
+    recipe = preferred(source, s.root)
+    s.configs = {"V": {"model": str(s.root / recipe.model), "temp": recipe.temperature}}
+    # A new voice can reuse the V key with a different checkpoint.
+    s.active = None
     if path == "/use":
         from .environment import settings
 
