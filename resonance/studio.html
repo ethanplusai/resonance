@@ -1524,6 +1524,32 @@
     #transferAudio {
       width: 100%;
     }
+    #modeBar {
+      display: flex;
+      width: fit-content;
+      background: var(--soft);
+      padding: 3px;
+      border-radius: 12px;
+      margin: 12px auto;
+    }
+    #modeBar button {
+      color: inherit;
+      background: transparent;
+      border: 0;
+      border-radius: 9px;
+      padding: 7px 14px;
+    }
+    #modeBar button[aria-pressed="true"] {
+      background: var(--panel, Canvas);
+      box-shadow: 0 1px 4px #0002;
+    }
+    #sampleRow {
+      margin: 14px 0;
+    }
+    #sampleLine {
+      flex: 1;
+      min-width: 0;
+    }
   </style>
   <main>
     <div id="shade"></div>
@@ -1658,7 +1684,7 @@
             <path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM9 4v16" />
           </svg></button
         ><span id="heading">Voice Design</span>
-        <button id="talk" title="Starts a microphone conversation" hidden>
+        <button id="talk" title="Design this voice by speaking" hidden>
           <svg
             aria-hidden="true"
             width="24"
@@ -2164,6 +2190,10 @@
       </section>
       <section id="live" hidden>
         <h1 id="liveTitle">Live Conversation</h1>
+        <div id="modeBar" role="group" aria-label="Session mode" hidden>
+          <button id="editMode">Edit voice</button
+          ><button id="chatMode">Conversation</button>
+        </div>
         <div id="engineRow">
           <select id="engine" aria-label="Local conversation model"></select
           ><span id="details"></span>
@@ -2192,6 +2222,20 @@
               aria-label="Custom character"
               placeholder="Describe the person you want to talk to…"
             />
+            <div id="sampleRow" hidden>
+              <label for="sampleLine">Audition line</label>
+              <div class="row">
+                <input
+                  id="sampleLine"
+                  maxlength="180"
+                  value="I saved you a seat by the window. Can you see me?"
+                /><button id="hearLine">Play</button>
+              </div>
+              <small
+                >Describe what should change. Hear this line after each
+                edit.</small
+              >
+            </div>
             <div id="activity">
               <canvas width="1200" height="120" aria-hidden="true"></canvas
               ><span id="liveStatus" role="status">Ready</span>
@@ -2270,7 +2314,7 @@
                 <small id="timing"></small>
               </details>
             </div>
-            <small
+            <small id="roleNote"
               >AI voice · Local role-play only. Changing roles clears the
               conversation.</small
             >
@@ -2295,9 +2339,7 @@
             </div>
             <div id="direction">
               <div class="row">
-                <label class="check"
-                  ><input type="checkbox" id="direct" checked />Edit by
-                  voice</label
+                <strong>Voice controls</strong
                 ><button id="undoEdit" hidden>Undo</button>
               </div>
               <div id="speakerBar">
@@ -2314,8 +2356,8 @@
                 ><button id="cycle">Next voice</button>
               </div>
               <small id="examples"
-                >Try “Switch to a man’s voice and slow down”, “A little warmer”
-                or “Undo that”.</small
+                >Try “Like a late night radio host”, “That’s too much” or “Undo
+                that”.</small
               >
               <small id="changes" role="status"></small>
             </div>
@@ -2872,7 +2914,7 @@
       };
       pendingCaption = probe;
       captionBusy = true;
-      post("caption", probe.audio, (e) => {
+      post(editing ? "edit-caption" : "caption", probe.audio, (e) => {
         if (e.caption) probe.text = e.caption;
       })
         .catch((error) => {
@@ -3132,7 +3174,7 @@
         });
       });
     function mirrorCommand(text) {
-      if (!fromDesign) return false;
+      if (!fromDesign || (directorAvailable && !editing)) return false;
       const t = text
         .toLowerCase()
         .replace(/[^a-z ]/g, "")
@@ -3211,7 +3253,9 @@
       muteBed();
       stopMic();
       $("engine").disabled = busy;
-      $("start").textContent = "Start conversation";
+      $("start").textContent = editing
+        ? "Start listening"
+        : "Start conversation";
       $("start").classList.remove("hot");
     }
     function listen() {
@@ -3242,10 +3286,14 @@
       $("sendNow").hidden = false;
       listen();
       $("start").classList.add("hot");
-      $("start").textContent = "End conversation";
+      $("start").textContent = editing ? "Stop listening" : "End conversation";
     }
     function validRole() {
-      if ($("role").value !== "custom" || $("character").value.trim())
+      if (
+        editing ||
+        $("role").value !== "custom" ||
+        $("character").value.trim()
+      )
         return true;
       $("character").focus();
       status("Describe your character first.");
@@ -3254,7 +3302,7 @@
     function newScenario() {
       clearDirection();
       clearReply();
-      $("character").hidden = $("role").value !== "custom";
+      $("character").hidden = editing || $("role").value !== "custom";
       $("log").replaceChildren();
       $("timing").textContent = "";
       discardSpeech();
@@ -3344,9 +3392,38 @@
       for (const row of document.querySelectorAll(".mKnob.changed"))
         row.classList.remove("changed");
     }
-    $("direct").onchange = () => {
-      $("examples").hidden = !$("direct").checked;
+    function setMode(edit) {
+      editing = fromDesign && directorAvailable && edit;
+      $("modeBar").hidden = !directorAvailable || !fromDesign;
+      $("editMode").setAttribute("aria-pressed", String(editing));
+      $("chatMode").setAttribute("aria-pressed", String(!editing));
+      $("role").hidden = editing;
+      $("roleNote").hidden = editing;
+      if (stage === "live")
+        $("heading").textContent = editing ? "Voice editor" : "Conversation";
+      $("start").textContent = editing
+        ? live
+          ? "Stop listening"
+          : "Start listening"
+        : live
+          ? "End conversation"
+          : "Start conversation";
+      $("sampleRow").hidden = !editing;
+      $("direction").hidden = directorAvailable && !editing;
+      $("message").placeholder = editing
+        ? "Try “a little less raspy”…"
+        : "Or type a message…";
+      $("waitTime").value = editing ? ".55" : ".18";
+      newScenario();
+      if (engineInfo) showEngine(engineInfo);
+    }
+    $("editMode").onclick = () => {
+      if (!busy && !waiting && !editing) setMode(true);
     };
+    $("chatMode").onclick = () => {
+      if (!busy && !waiting && editing) setMode(false);
+    };
+    $("hearLine").onclick = () => turn("audition", "Play audition line");
     $("undoEdit").onclick = () => turn("edit", "Undo that");
     function applyDirection(cfg, before, speaker) {
       const old = voice;
@@ -3433,6 +3510,7 @@
       $("stats").open = false;
     }
     function showEngine(e) {
+      engineInfo = e;
       groups = e.groups || {};
       syncSpeaker();
       $("engine").replaceChildren(
@@ -3452,7 +3530,7 @@
       $("engine").hidden = e.engines.length < 2;
       $("details").textContent =
         "Local · Whisper " +
-        e.recognizer +
+        (editing ? "Small" : e.recognizer) +
         ($("engine").hidden ? " · " + e.brain : "") +
         " · Qwen speech";
     }
@@ -3556,8 +3634,15 @@
             text: body,
             mirroring: !!mirror,
             mirrorPreview: path === "preview",
-            direct:
-              fromDesign && ($("direct").checked || path === "edit" || !!pick),
+            direct: fromDesign && (!directorAvailable || editing),
+            mode:
+              fromDesign && directorAvailable
+                ? editing
+                  ? "edit"
+                  : "chat"
+                : undefined,
+            sampleLine: $("sampleLine").value.trim(),
+            previewOnly: path === "audition",
             pick: pick?.key,
             pickDraft: pick?.draft,
             restore: priorSpeaker,
@@ -3578,7 +3663,9 @@
               if (e.speaker && mirror) closeMirror(false);
               matched = e.matched;
               changed = true;
-              applyDirection(e.edit, cfg, e.speaker);
+              if (path === "audition")
+                $("changes").textContent = "Playing current settings";
+              else applyDirection(e.edit, cfg, e.speaker);
               if (action) action.textContent = $("changes").textContent;
               if (e.matched) $("changes").textContent += " · Same take";
             }
@@ -3680,6 +3767,9 @@
     let catalog = [],
       drafts = [],
       voice = null,
+      editing = false,
+      directorAvailable = false,
+      engineInfo = null,
       fromDesign = false,
       example = 0;
     const ideas = [
@@ -3938,7 +4028,7 @@
               }[v.source] || "Synthetic voice")
         : "Write a description to begin.";
       $("sleeve").hidden = $("mode").hidden = $("usable").hidden = !v;
-      $("talkLabel").textContent = "Talk with " + v?.name;
+      $("talkLabel").textContent = "Edit by voice";
       $("newName").value = "";
       $("tone").hidden = !v;
       $("tone").value = "";
@@ -4447,7 +4537,8 @@
             fromDesign = true;
             startBed();
             go("live");
-            $("log").replaceChildren();
+            directorAvailable = !!e.director;
+            setMode(true);
             showEngine(e);
           }
         });
@@ -4718,6 +4809,7 @@
     $("home").onclick = () => visit("design");
     $("clone").onclick = () => {
       fromDesign = false;
+      setMode(false);
       visit("record");
     };
     new ResizeObserver(() => {

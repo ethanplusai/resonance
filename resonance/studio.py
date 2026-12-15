@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 import soundfile as sf
 
-from . import environment, mirror
+from . import director, environment, mirror
 from .backend import WINDOWS
 from .direction import GROUPS, control_request, direct, interpret, voice_request
 from .engine import RATE, render
@@ -261,6 +261,7 @@ class Studio:
         self.active = None
         self.model = None
         self.history = []
+        self.directions = []
         self.scenario = None
         self.cancel = threading.Event()
 
@@ -287,6 +288,7 @@ class Studio:
     def engine_info(self):
         return {
             "brain": self.brain,
+            "director": True,
             "engines": self.available,
             "groups": GROUPS,
             "recognizer": "Tiny" if self.use_tiny else "Small",
@@ -358,6 +360,7 @@ class Studio:
         self.speaker_folder = None
         self.live_ref = None
         self.history = []
+        self.directions = []
         gc.collect()
 
     def packets(self, sentence, delivery):
@@ -607,10 +610,11 @@ class Studio:
                     if np.asarray(packet.audio).size:
                         break
             send(self.engine_info())
-        elif path == "/caption":
+        elif path in ("/caption", "/edit-caption"):
             if not self.active:
                 raise ValueError("Choose a voice first.")
-            send({"caption": self.listen_live(pcm(body))})
+            recognize = self.transcribe if path == "/edit-caption" else self.listen_live
+            send({"caption": recognize(pcm(body))})
         elif path in ("/talk", "/text", "/rehearse"):
             if not self.active:
                 raise ValueError("Choose a voice first.")
@@ -621,12 +625,25 @@ class Studio:
                     )
                 }
             )
+            mode = None
             scenario = ""
             if path == "/rehearse":
                 data = json.loads(body)
                 if not isinstance(data, dict) or not isinstance(data.get("text"), str):
                     raise ValueError("Send a spoken or typed line.")
-                scenario = instructions_for(data.get("role"), data.get("custom"))
+                mode = data.get("mode")
+                if mode not in (None, "edit", "chat") or (
+                    mode == "edit" and self.active != "V"
+                ):
+                    raise ValueError("Choose a library voice and a valid mode.")
+                if mode == "edit":
+                    scenario = ("edit",)
+                    line = data.get("sampleLine") or director.SAMPLE
+                    if not isinstance(line, str) or len(line) > 180:
+                        raise ValueError("Choose a shorter audition line.")
+                    line = " ".join(line.split()) or director.SAMPLE
+                else:
+                    scenario = instructions_for(data.get("role"), data.get("custom"))
                 cfg = environment.settings(data.get("settings", {}))
                 message = data["text"].strip()
             else:
@@ -648,6 +665,7 @@ class Studio:
                 self.last_take = None
                 self.last_line = None
                 self.history = []
+                self.directions = []
                 self.scenario = scenario
             if not 1 <= len(message) <= 1200:
                 raise ValueError("Please use a shorter message.")
@@ -657,7 +675,41 @@ class Studio:
             notice = None
             if path == "/rehearse" and self.active == "V":
                 enabled = data.get("direct") is True
-                if enabled:
+                if mode == "edit":
+                    if data.get("previewOnly") is True:
+                        edit = cfg
+                    else:
+                        switched, notice = self.switch_speaker(message, data)
+                        if switched:
+                            mirror.clear(self)
+                        if not notice:
+                            edit, notice = director.plan(
+                                message,
+                                cfg,
+                                data.get("previous"),
+                                data.get("focus")
+                                if isinstance(data.get("focus"), str)
+                                else None,
+                                self.directions,
+                                self.brain,
+                                OLLAMA,
+                                bool(switched),
+                            )
+                            if switched and edit is None:
+                                edit, notice = cfg, None
+                            if edit and edit != cfg:
+                                self.directions = (
+                                    self.directions
+                                    + [
+                                        {
+                                            "request": message[:180],
+                                            "changed": [
+                                                k for k in cfg if cfg[k] != edit[k]
+                                            ],
+                                        }
+                                    ]
+                                )[-3:]
+                elif mode is None and enabled:
                     switched, notice = self.switch_speaker(message, data)
                     edit = direct(
                         message,
@@ -674,7 +726,12 @@ class Studio:
                         notice = None
                     elif edit is None and notice is None:
                         edit = interpret(message, cfg, self.brain, OLLAMA)
-                if edit is None and notice is None and control_request(message):
+                if (
+                    mode is None
+                    and edit is None
+                    and notice is None
+                    and control_request(message)
+                ):
                     notice = (
                         "Try a voice from the list, or tell me which slider to change."
                         if enabled
@@ -693,7 +750,11 @@ class Studio:
             elif notice:
                 lines = [notice]
             elif edit is not None:
-                if self.last_take and self.last_take[0] == edit["performance"]:
+                if (
+                    self.last_take
+                    and self.last_take[0] == edit["performance"]
+                    and (mode != "edit" or line == self.last_line)
+                ):
                     same_take = self.last_take[1]
                 send({"edit": edit, "matched": bool(same_take), "speaker": switched})
                 lines = [
@@ -705,6 +766,8 @@ class Studio:
                     lines = [
                         self.last_line or "Here's how I sound now. What do you think?"
                     ]
+                if mode == "edit":
+                    lines = re.split(r"(?<=[.!?]) +", line, maxsplit=5)
                 cfg = edit
             else:
                 history = self.history[-10:] + [{"role": "user", "content": message}]
@@ -721,7 +784,7 @@ class Studio:
             # Reapply edits to original unpitched audio, never the last processed output.
             if same_take:
                 lines = (text for text, _ in same_take)
-            else:
+            elif mode != "edit":
                 lines = phrases(lines, cfg)
             for sentence in lines:
                 if self.cancel.is_set():
@@ -815,6 +878,7 @@ class Handler(BaseHTTPRequestHandler):
             "/detect",
             "/engine",
             "/caption",
+            "/edit-caption",
             "/mirror",
             "/rehearse",
             "/cancel",

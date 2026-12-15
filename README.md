@@ -24,7 +24,7 @@ One performance by **June**, one of 26 synthetic voices included with Studio. Li
 
 ## Direct the next take
 
-Choose **Talk with June**, put on headphones and try these in order. With **Edit by voice** enabled, you can speak or type.
+Choose June, put on headphones and select **Edit by voice**. Press **Play** to hear the audition line, then speak or type a change. Switch to **Conversation** to try a role without editing by speech.
 
 | Say | Watch and listen for |
 | --- | --- |

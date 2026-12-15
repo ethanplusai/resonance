@@ -20,7 +20,7 @@ ollama pull qwen3:1.7b
 zsh "./Open Resonance.command"
 ```
 
-For subsequent launches run just the last line. Wear headphones. Select a library voice and **Talk with** it. Allow microphone access or type. Try “slow down”, then listen again. Use **Save & use** to keep a setup and see export options.
+For subsequent launches run just the last line. Wear headphones. Select a library voice and choose **Edit by voice**. Allow microphone access or type. Try “slow down”, then listen again. Use **Save & use** to keep a setup and see export options.
 
 ### Try your own voice during a conversation
 
@@ -108,7 +108,11 @@ For a speech recording or imported voice WAV use **Separate speech from noise**.
 
 ### Edit the voice in conversation
 
-Open a library voice and choose **Talk with**. With **Edit by voice** enabled, say or type “Pitch up and pace down”, “Make it warmer”, “Put me in a café” or “Undo that”. Select a slider and say “Turn this up”. For a description like “Speak like a storyteller”, local Ollama can choose from a short list of styles. Check the displayed changes. Ordinary conversation continues in the selected role. Turn editing off to discuss sound without moving controls.
+Choose **Edit by voice**. Type a short audition line and press **Play**. Describe a change by voice or text. Try “A little less raspy”, “Like a late night radio host but keep the pitch the same”, “That’s too much” or “Undo that”. Select a slider and say “Turn this up”. Watch the highlighted controls and listen to the same words. Studio reuses the dry take when possible. Changing the speaker, delivery or line can require a new recording.
+
+The editor uses local Whisper Small. Direct requests use mixer controls. For indirect descriptions the selected local Qwen model can suggest a preset using the current settings and up to three recent edit requests. The preset can move several controls. It can approximate a sound and may misinterpret feedback. It cannot remove every vocal texture or invent new controls. Check **What I heard & changed** and use **Undo** if needed.
+
+Choose **Conversation** to try the voice in a role without spoken mixer commands. Switching modes keeps the mix and clears the previous turn context and undo. Return to **Edit voice** to make another adjustment.
 
 Say “Switch to a man's voice, raise the pitch and slow down” to change the reference and mix in the same turn. The Male, Female and Neutral shortcuts choose from labeled synthetic presets. The list also lets you select a particular voice. “Next voice” cycles through alternatives. Speaker changes synthesize the previous line again with the new reference. A switch can take longer than a pitch edit. Save on Mac to keep the combination.
 
@@ -190,7 +194,7 @@ After the model setup below, open Ollama with Qwen3 1.7B or 8B installed locally
 
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test the installed Qwen3-TTS sizes. Windows defaults to 0.6B. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
-3. Select **Talk with** beside a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Talk requests microphone access immediately. If access is denied, type a message or retry with **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
+3. Select **Edit by voice** and then **Conversation** for a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Studio requests microphone access immediately. If access is denied, type a message or retry with **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
 4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone samples are temporary unless you explicitly save a voice. Saved profiles persist after reset and shutdown. Use only your own speech or a consenting speaker.
 
 Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
