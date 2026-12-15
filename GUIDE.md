@@ -4,7 +4,7 @@
 
 Design a voice by talking to it. Start with a synthetic speaker, direct the next take out loud, then keep a reusable voice and room setup on your Mac.
 
-Experimental English studio for Apple Silicon and Python 3.12. Models run locally through MLX, Whisper and Ollama. No Resonance account or telemetry. [Review the evidence and release limits](EVALUATION.md).
+Experimental English studio for Apple Silicon and Python 3.12. Models run locally through MLX, Whisper and Ollama. No Resonance account or telemetry. [Review the evidence and release limits](RELEASE_REVIEW.md).
 
 ## Start Studio from this checkout
 
