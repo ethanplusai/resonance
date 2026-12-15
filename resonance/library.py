@@ -53,12 +53,23 @@ def resolve(root, key):
     return matches[0]
 
 
-def bundle(folder):
+def portable_mix(value):
+    from .environment import SCENES, settings
+
+    cfg = settings(value)
+    if cfg["environment"] not in SCENES:
+        cfg["environment"] = "studio"
+    return cfg
+
+
+def bundle(folder, mix=None):
     out = io.BytesIO()
     with zipfile.ZipFile(out, "w") as z:
         hashes = {}
         for name in FILES:
             raw = (folder / name).read_bytes()
+            if name == "voice.json" and mix is not None:
+                raw = json.dumps({**json.loads(raw), "mix": portable_mix(mix)}).encode()
             z.writestr(name, raw)
             hashes[name] = hashlib.sha256(raw).hexdigest()
         z.writestr(
@@ -140,6 +151,7 @@ def import_pack(raw, folder):
                     "seed": meta["seed"],
                     "prompt": meta["prompt"][:650],
                     "source": "imported",
+                    **({"mix": portable_mix(meta["mix"])} if "mix" in meta else {}),
                 },
                 (source / "reference.txt").read_text(),
             )

@@ -1,5 +1,6 @@
 """Design voices from language. Only explicitly saved synthetic voices persist."""
 
+import io
 import itertools
 import json
 import re
@@ -259,7 +260,7 @@ def route(s, path, body, send):
         raw = (
             (source / "reference.wav").read_bytes()
             if data.get("wav")
-            else bundle(source)
+            else bundle(source, data.get("settings"))
         )
         send({"download": base64.b64encode(raw).decode()})
         return
@@ -307,7 +308,6 @@ def route(s, path, body, send):
                 start = time.monotonic()
                 raw = s.reader.render(source, line)
                 elapsed = round(time.monotonic() - start, 2)
-                import io
 
                 x = sf.read(io.BytesIO(raw), dtype="float32")[0]
                 heard = s.transcribe(resample_poly(x, 2, 3).astype("f"))
@@ -322,7 +322,12 @@ def route(s, path, body, send):
                     }
                 )
             return
-        audio = s.reader.render(source, text)
+        from .environment import render_mix, settings, uri
+
+        cfg = settings(data.get("settings", {}))
+        s.dry = s.reader.perform(source, text, cfg)
+        audio = render_mix(s.root, s.dry, cfg)
+        send({"dry": uri(s.dry), "visual": features(sf.read(io.BytesIO(s.dry))[0])})
         send({"reading": "data:audio/wav;base64," + base64.b64encode(audio).decode()})
         return
     s.release()
@@ -330,5 +335,11 @@ def route(s, path, body, send):
         shutil.copyfile(source / name, s.folder / name)
     s.configs = {"V": {"model": str(s.models[0]), "temp": 0.3}}
     if path == "/use":
+        from .environment import settings
+
+        s.configs["V"]["performance"] = settings(data.get("settings", {}))[
+            "performance"
+        ]
         s.handle("/choose", b"V", send)
+        s.speaker_folder = source
         return
