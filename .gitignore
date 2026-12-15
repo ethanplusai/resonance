@@ -12,3 +12,13 @@ models/
 build/
 dist/
 voices/
+# Personal voice projects and local credentials
+/scenes/
+/environments/
+.env
+.env.*
+*.zip
+*.m4a
+*.mp3
+*.aiff
+*.webm
