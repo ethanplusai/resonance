@@ -86,7 +86,7 @@ def onset(x, chunks):
     }
 
 
-def render(folder, models, lines=LINES):
+def render(folder, models, lines=LINES, progress=None):
     import mlx.core as mx
     from mlx_audio.tts.utils import load_model
 
@@ -110,6 +110,8 @@ def render(folder, models, lines=LINES):
                 sf.write(folder / f"{key}{i}.wav", x, RATE)
                 config["runs"].append(stats)
                 print(key, i, round(stats["play"], 3), flush=True)
+                if progress:
+                    progress()
         del model
         gc.collect()
         mx.clear_cache()

@@ -1,0 +1,349 @@
+"""Local, single-user live voice studio."""
+
+import argparse
+import base64
+import gc
+import json
+import os
+import re
+import secrets
+import tempfile
+import threading
+import webbrowser
+from concurrent.futures import ThreadPoolExecutor
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+import numpy as np
+import soundfile as sf
+
+from .engine import RATE, render
+from .evaluate import evaluate
+from .report import clip
+
+LINES = [
+    "I was just thinking about you. How did it go?",
+    "Give me a second. I left my keys in the kitchen.",
+]
+OLLAMA = "http://127.0.0.1:11434/api/"
+
+
+def pcm(body):
+    x = np.frombuffer(body, dtype="<i2").astype("f") / 32768
+    if not 4800 <= len(x) <= 16000 * 31 or np.std(x) < 0.001:
+        raise ValueError(
+            "I couldn't hear enough speech. Check the microphone and try again."
+        )
+    return x
+
+
+def answer(history, brain):
+    instructions = "You are a friendly voice assistant in a live conversation. Speak English. Respond in one or two short, natural sentences under 35 words. No markdown, role labels or stage directions. You are an AI using a synthetic voice."
+    data = {
+        "model": brain,
+        "messages": [{"role": "system", "content": instructions}] + history,
+        "think": False,
+        "stream": True,
+        "options": {"num_predict": 90, "num_ctx": 2048},
+    }
+    with urlopen(
+        Request(
+            OLLAMA + "chat",
+            json.dumps(data).encode(),
+            {"Content-Type": "application/json"},
+        ),
+        timeout=60,
+    ) as response:
+        text = ""
+        for line in response:
+            item = json.loads(line)
+            if "error" in item:
+                raise ValueError("Local chat model failed. Check Ollama.")
+            text += item["message"]["content"]
+            while boundary := re.search(r"[.!?]\s+", text):
+                yield text[: boundary.end()].strip()
+                text = text[boundary.end() :]
+        if text.strip():
+            yield text.strip()
+
+
+class Studio:
+    def __init__(self, root, session, brain):
+        self.root = root
+        self.folder = session
+        self.brain = brain
+        self.models = [root / "q0.6", root / "q1.7"]
+        self.whisper = None
+        self.configs = {}
+        self.active = None
+        self.model = None
+        self.history = []
+        self.cancel = threading.Event()
+
+    def transcribe(self, x):
+        if self.whisper is None:
+            from faster_whisper import WhisperModel
+
+            self.whisper = WhisperModel(
+                str(self.root / "whisper"),
+                device="cpu",
+                compute_type="int8",
+                cpu_threads=4,
+                local_files_only=True,
+            )
+        parts = self.whisper.transcribe(
+            x, language="en", beam_size=1, condition_on_previous_text=False
+        )[0]
+        text = " ".join(s.text.strip() for s in parts).strip()
+        if not text:
+            raise ValueError("Please speak a little closer to the microphone.")
+        return text
+
+    def release(self):
+        self.active = self.model = None
+        self.history = []
+        gc.collect()
+
+    def handle(self, path, body, send):
+        if path == "/clear":
+            self.release()
+            self.configs = {}
+            for f in self.folder.iterdir():
+                f.unlink()
+            return
+        if path == "/record":
+            x = pcm(body)
+            if not 3 <= len(x) / 16000 <= 20:
+                raise ValueError("Record between 3 and 20 seconds.")
+            text = self.transcribe(x)
+            self.release()
+            self.configs = {}
+            from scipy.signal import resample_poly
+
+            sf.write(self.folder / "reference.wav", resample_poly(x, 3, 2), RATE)
+            send({"transcript": text, "reference": clip(self.folder / "reference.wav")})
+        elif path == "/compare":
+            text = body.decode().strip()
+            if (
+                not 1 <= len(text) <= 800
+                or not (self.folder / "reference.wav").exists()
+            ):
+                raise ValueError("Record and check the transcript first.")
+            self.release()
+            self.configs = {}
+            (self.folder / "reference.txt").write_text(text)
+            count = 0
+
+            def progress():
+                nonlocal count
+                count += 1
+                send({"progress": count})
+
+            render(self.folder, self.models, LINES, progress)
+            d = evaluate(self.folder, self.root / "verify.onnx", self.root / "whisper")
+            self.configs = d["configs"]
+            send(
+                {
+                    "pick": d["pick"],
+                    "takes": {
+                        k: {
+                            "size": Path(c["model"]).name,
+                            "temp": c["temp"],
+                            "summary": c["summary"],
+                            "clips": [
+                                clip(self.folder / f"{k}{i}.wav")
+                                for i in range(len(LINES))
+                            ],
+                        }
+                        for k, c in self.configs.items()
+                    },
+                }
+            )
+        elif path == "/choose":
+            key = body.decode()
+            if key not in self.configs:
+                raise ValueError("Audition the models first.")
+            try:
+                with urlopen(OLLAMA + "tags", timeout=4) as r:
+                    available = [m["name"] for m in json.load(r)["models"]]
+            except OSError as e:
+                raise ValueError("Open Ollama, then try again.") from e
+            if self.brain not in available:
+                raise ValueError("Install the local Ollama model " + self.brain)
+            from mlx_audio.tts.utils import load_model
+
+            if (
+                self.active is None
+                or self.configs[self.active]["model"] != self.configs[key]["model"]
+            ):
+                self.release()
+                self.model = load_model(self.configs[key]["model"])
+            self.active = key
+            self.history = []
+            send({"brain": self.brain})
+        elif path in ("/talk", "/text"):
+            if not self.active:
+                raise ValueError("Choose a voice first.")
+            message = (
+                self.transcribe(pcm(body)) if path == "/talk" else body.decode().strip()
+            )
+            if not 1 <= len(message) <= 1200:
+                raise ValueError("Please use a shorter message.")
+            send({"user": message})
+            history = self.history[-10:] + [{"role": "user", "content": message}]
+            # Interrupting playback must not discard what the speaker said.
+            self.history = history
+            full = []
+            for sentence in answer(history, self.brain):
+                if self.cancel.is_set():
+                    return
+                send({"reply": sentence})
+                full.append(sentence)
+                for part in self.model.generate(
+                    text=sentence,
+                    lang_code="english",
+                    ref_audio=str(self.folder / "reference.wav"),
+                    ref_text=(self.folder / "reference.txt").read_text(),
+                    temperature=self.configs[self.active]["temp"],
+                    max_tokens=400,
+                    stream=True,
+                    streaming_interval=0.32,
+                ):
+                    if self.cancel.is_set():
+                        return
+                    samples = np.asarray(part.audio).flatten()
+                    if samples.size:
+                        send(
+                            {
+                                "audio": base64.b64encode(
+                                    (samples.clip(-1, 1) * 32767)
+                                    .astype("<i2")
+                                    .tobytes()
+                                ).decode()
+                            }
+                        )
+            if not full:
+                raise ValueError("No spoken response from Ollama. Please try again.")
+            self.history = history + [{"role": "assistant", "content": " ".join(full)}]
+
+
+class Handler(BaseHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+    def local(self):
+        return self.headers.get("Host") == self.server.host
+
+    def headers_for(self, mime):
+        self.send_response(200)
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header(
+            "Content-Security-Policy",
+            "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; media-src data:; connect-src 'self'; frame-ancestors 'none'",
+        )
+        self.send_header("Content-Type", mime)
+        self.end_headers()
+
+    def do_GET(self):
+        if not self.local() or self.path != "/":
+            return self.send_error(404)
+        self.headers_for("text/html; charset=utf-8")
+        self.wfile.write(
+            Path(__file__)
+            .with_name("studio.html")
+            .read_text()
+            .replace("__KEY__", self.server.token)
+            .encode()
+        )
+
+    def do_POST(self):
+        if (
+            not self.local()
+            or self.headers.get("Origin") != "http://" + self.server.host
+            or self.headers.get("X-Session") != self.server.token
+        ):
+            return self.send_error(403)
+        if self.path not in (
+            "/record",
+            "/compare",
+            "/choose",
+            "/talk",
+            "/text",
+            "/cancel",
+            "/clear",
+            "/quit",
+        ):
+            return self.send_error(404)
+        length = self.headers.get("Content-Length", "")
+        if not length.isdigit() or len(length) > 7 or int(length) > 1000000:
+            return self.send_error(413)
+        body = self.rfile.read(int(length))
+        self.headers_for("application/x-ndjson")
+
+        def send(obj):
+            self.wfile.write(json.dumps(obj).encode() + b"\n")
+            self.wfile.flush()
+
+        studio = self.server.studio
+        if self.path in ("/cancel", "/quit"):
+            studio.cancel.set()
+            if self.path == "/quit":
+                self.server.shutdown()
+            return
+        if not self.server.gate.acquire(False):
+            return send(
+                {"error": "Still finishing the last request. Try again shortly."}
+            )
+        try:
+            studio.cancel.clear()
+            self.server.worker.submit(studio.handle, self.path, body, send).result()
+            send({"done": True})
+        except (BrokenPipeError, ConnectionResetError):
+            pass
+        except ValueError as e:
+            send({"error": str(e)})
+        except Exception as e:  # noqa: BLE001 -- report worker failure without exposing local paths
+            send(
+                {
+                    "error": f"{type(e).__name__}. Check local models and Ollama, then retry."
+                }
+            )
+        finally:
+            self.server.gate.release()
+
+
+def main():
+    os.environ["HF_HUB_OFFLINE"] = "1"
+    p = argparse.ArgumentParser()
+    p.add_argument("--models", type=Path, default=Path("models"))
+    p.add_argument("--brain", default="qwen3:8b")
+    p.add_argument("--no-browser", action="store_true")
+    a = p.parse_args()
+    root = a.models.resolve()
+    if not all((root / x).exists() for x in ("q0.6", "q1.7", "whisper", "verify.onnx")):
+        p.error("Run resonance-models first.")
+    with (
+        tempfile.TemporaryDirectory(prefix="resonance-") as session,
+        ThreadPoolExecutor(max_workers=1) as worker,
+        ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server,
+    ):
+        server.studio = Studio(root, Path(session), a.brain)
+        server.gate = threading.Lock()
+        server.worker = worker
+        server.host = "127.0.0.1:" + str(server.server_port)
+        server.token = secrets.token_hex(24)
+        print("http://" + server.host, flush=True)
+        if not a.no_browser:
+            webbrowser.open("http://" + server.host)
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.studio.cancel.set()
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Resonance · Voice studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #101110;
+      color: #f4f5ee;
+      font:
+        16px/1.48 -apple-system,
+        BlinkMacSystemFont,
+        Arial,
+        sans-serif;
+    }
+    main {
+      max-width: 950px;
+      margin: auto;
+      padding: 30px 24px 68px;
+    }
+    header,
+    nav,
+    .row,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+    header {
+      padding-bottom: 24px;
+      border-bottom: 1px solid #343633;
+    }
+    b {
+      font-size: 24px;
+      letter-spacing: -1.2px;
+      font-weight: 590;
+    }
+    em {
+      font-style: normal;
+      color: #c3f78e;
+    }
+    small,
+    nav,
+    label {
+      font:
+        12px ui-monospace,
+        monospace;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    nav {
+      margin: 30px 0 48px;
+      color: #92958d;
+    }
+    nav i {
+      background: #393e38;
+      height: 1px;
+      flex: 1;
+    }
+    nav .on {
+      color: #c3f78e;
+    }
+    h1 {
+      font-size: clamp(41px, 7vw, 72px);
+      line-height: 1.03;
+      margin: 0 0 14px;
+      letter-spacing: -0.045em;
+      font-weight: 500;
+    }
+    p,
+    footer {
+      color: #b2b6ae;
+    }
+    p {
+      margin: 6px 0 20px;
+      max-width: 660px;
+    }
+    article {
+      background: #1b1e1b;
+      border: 1px solid #323530;
+      border-radius: 21px;
+      padding: 26px;
+      margin-top: 24px;
+    }
+    blockquote {
+      font-size: clamp(21px, 3.4vw, 31px);
+      line-height: 1.28;
+      letter-spacing: -0.035em;
+      margin: 18px 0;
+      max-width: 740px;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      color: inherit;
+      border: 1px solid #40453e;
+      background: transparent;
+      padding: 12px 18px;
+      border-radius: 12px;
+    }
+    button {
+      cursor: pointer;
+    }
+    button:hover {
+      border-color: #caf797;
+    }
+    button:disabled {
+      opacity: 0.5;
+      cursor: wait;
+    }
+    button.main {
+      background: #c3f78e;
+      color: #122108;
+      border: none;
+      font-weight: 600;
+    }
+    button.quiet {
+      font-size: 14px;
+      padding: 8px 13px;
+    }
+    button.hot {
+      background: #ffab94;
+      color: #190b04;
+    }
+    input,
+    textarea {
+      background: #131513;
+      width: 100%;
+    }
+    textarea {
+      display: block;
+      resize: vertical;
+      margin: 14px 0;
+    }
+    input {
+      flex: 1;
+      min-width: 140px;
+    }
+    audio {
+      width: 100%;
+      height: 40px;
+      margin: 16px 0;
+    }
+    canvas {
+      width: 100%;
+      height: 100px;
+      display: block;
+      margin: 14px 0;
+    }
+    footer {
+      font-size: 13px;
+      margin-top: 24px;
+    }
+    #error {
+      color: #ffb09f;
+    }
+    #status {
+      color: #c3f78e;
+      font-size: 15px;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    #grid article {
+      margin: 0;
+      padding: 20px;
+    }
+    #grid article p {
+      font-size: 14px;
+    }
+    #log {
+      height: 260px;
+      overflow: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    #log div {
+      max-width: 84%;
+      padding: 10px 15px;
+      background: #2b2e29;
+      border-radius: 15px;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+    #log .me {
+      margin-left: auto;
+      background: #c3f78e;
+      color: #161a12;
+    }
+    form {
+      margin: 14px 0;
+    }
+    progress {
+      width: 100%;
+      accent-color: #c3f78e;
+    }
+    button.playing {
+      color: #c3f78e;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    @media (max-width: 600px) {
+      main {
+        padding: 18px 15px;
+      }
+      article {
+        padding: 17px;
+      }
+      nav {
+        font-size: 10px;
+        gap: 7px;
+        margin: 25px 0 36px;
+      }
+      #grid {
+        grid-template-columns: 1fr;
+      }
+      header small {
+        display: none;
+      }
+      button {
+        padding: 10px 13px;
+      }
+      #log {
+        height: 210px;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <b><em>∿</em> Resonance</b><small>Local voice studio</small
+      ><button class="quiet" id="quit">Quit studio</button>
+    </header>
+    <nav>
+      <span class="on">01 Record</span><i></i><span>02 Audition</span><i></i
+      ><span>03 Live</span>
+    </nav>
+    <section id="record">
+      <h1>Start with your voice.</h1>
+      <p>
+        Read this aloud in a quiet room, or speak naturally for 8–15 seconds.
+        Record only your own voice or one you have permission to use.
+      </p>
+      <article>
+        <div class="row">
+          <label>Reading sample</label><small id="timer">00.0 / 20 s</small>
+        </div>
+        <blockquote>
+          “I was walking home last night when the rain stopped. For a moment,
+          the whole street went quiet. Have you ever noticed how different the
+          city sounds after a storm?”
+        </blockquote>
+        <canvas width="1200" height="160"></canvas
+        ><button class="main" id="mic">● &nbsp; Record my voice</button>
+        <div id="review" hidden>
+          <audio controls id="ref"></audio
+          ><label for="words">Check the exact words you spoke</label
+          ><textarea id="words" rows="3"></textarea
+          ><button class="main" id="test">Test both models →</button>
+        </div>
+      </article>
+    </section>
+    <section id="audition" hidden>
+      <h1>Find your voice.</h1>
+      <p id="info">
+        Two Qwen models, two settings each. Every take gets the same two
+        sentences.
+      </p>
+      <progress id="bar" value="0" max="9"></progress>
+      <div id="ready" hidden>
+        <div class="row">
+          <button id="original">▶ Your recording</button
+          ><button id="reveal">Reveal models</button>
+        </div>
+        <p></p>
+        <div id="grid"></div>
+      </div>
+    </section>
+    <section id="live" hidden>
+      <h1>Talk to your voice.</h1>
+      <p id="details"></p>
+      <article>
+        <div id="log" aria-live="polite"></div>
+        <canvas width="1200" height="120"></canvas>
+        <div class="row">
+          <button class="main" id="start">Start conversation</button
+          ><button id="cut" disabled>Interrupt</button
+          ><button id="back">Switch voice</button>
+        </div>
+        <form class="row">
+          <input
+            id="message"
+            placeholder="Or type a message…"
+            maxlength="1200"
+            autocomplete="off"
+            aria-label="Message"
+          /><button>Send</button>
+        </form>
+        <small>AI-generated speech · Input ignored during replies</small>
+      </article>
+    </section>
+    <p id="status" role="status"></p>
+    <p id="error" role="alert"></p>
+    <footer>
+      <span>On this Mac · English · Session cleared on quit</span
+      ><button class="quiet" id="reset">Start over</button>
+    </footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      status = (t) => ($("status").textContent = t);
+    let stage = "record",
+      busy = false,
+      ctx,
+      stream,
+      node,
+      frames = [],
+      samples = 0,
+      noise = 0.004,
+      voiced = 0,
+      quiet = 0,
+      live = false,
+      recording = false,
+      takes,
+      pick,
+      show = false,
+      next = 0,
+      interrupted = false,
+      sources = [],
+      preview = new Audio(),
+      bars = Array(125).fill(0);
+    function go(name) {
+      stage = name;
+      ["record", "audition", "live"].forEach((n, i) => {
+        $(n).hidden = n !== name;
+        document
+          .querySelectorAll("nav span")
+          [i].classList.toggle("on", n === name);
+      });
+      status("");
+      $("error").textContent = "";
+      draw(0);
+    }
+    function draw(v) {
+      bars.push(v);
+      bars.shift();
+      const c = $(stage).querySelector("canvas");
+      if (!c) return;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      bars.forEach((y, i) => {
+        let h = Math.min(c.height, 4 + y * 760);
+        g.fillStyle = y > 0.008 ? "#c3f78e" : "#555e51";
+        g.fillRect(i * 9.6, (c.height - h) / 2, 5, h);
+      });
+    }
+    function controls(value) {
+      busy = value;
+      for (const b of document.querySelectorAll("button"))
+        if (!["quit", "cut"].includes(b.id)) b.disabled = value;
+    }
+    async function post(path, body = "", receive = () => {}) {
+      const response = await fetch("/" + path, {
+        method: "POST",
+        headers: { "X-Session": "__KEY__" },
+        body,
+      });
+      if (!response.ok)
+        throw Error("Restart the local studio and refresh this tab.");
+      const reader = response.body
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+        for (const line of lines) {
+          const evt = JSON.parse(line);
+          if (evt.error) throw Error(evt.error);
+          receive(evt);
+        }
+      }
+    }
+    async function run(fn) {
+      if (busy) return;
+      controls(true);
+      $("error").textContent = "";
+      try {
+        await fn();
+      } catch (e) {
+        stopMic();
+        endLive();
+        status("");
+        $("error").textContent = e.message;
+      } finally {
+        controls(false);
+        $("cut").disabled = true;
+      }
+    }
+    function stopMic() {
+      recording = false;
+      node?.disconnect();
+      node = null;
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      $("mic").textContent = $("ref").src
+        ? "Record again"
+        : "●  Record my voice";
+      $("mic").classList.remove("hot");
+    }
+    async function context() {
+      if (!ctx) ctx = new AudioContext();
+      await ctx.resume();
+    }
+    async function capture(mode) {
+      await context();
+      preview.pause();
+      $("ref").pause();
+      const mic = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+        },
+      });
+      stream = mic;
+      if (!ctx.loaded) {
+        const url = URL.createObjectURL(
+          new Blob(
+            [
+              'class Input extends AudioWorkletProcessor {process(i){if(i[0][0])this.port.postMessage(i[0][0]);return true}} registerProcessor("input",Input)',
+            ],
+            { type: "text/javascript" },
+          ),
+        );
+        try {
+          await ctx.audioWorklet.addModule(url);
+          ctx.loaded = true;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      node = new AudioWorkletNode(ctx, "input");
+      ctx.createMediaStreamSource(stream).connect(node);
+      node.connect(ctx.destination);
+      recording = true;
+      frames = [];
+      samples = 0;
+      voiced = quiet = 0;
+      let ticks = 0;
+      node.port.onmessage = ({ data: x }) => {
+        if (!recording || stream !== mic || busy) return;
+        const level = Math.sqrt(x.reduce((s, n) => s + n * n, 0) / x.length),
+          dt = x.length / ctx.sampleRate;
+        frames.push(x);
+        samples += x.length;
+        if (++ticks % 9 === 0) draw(level);
+        if (mode === "record") {
+          $("timer").textContent =
+            (samples / ctx.sampleRate).toFixed(1) + " / 20 s";
+          if (samples >= ctx.sampleRate * 19.9) finish();
+        } else {
+          if (level > Math.max(0.008, noise * 3)) {
+            voiced += dt;
+            quiet = 0;
+          } else {
+            quiet += dt;
+            if (voiced < 0.1) noise = 0.99 * noise + 0.01 * level;
+          }
+          if (voiced < 0.14 && samples > ctx.sampleRate * 0.5) {
+            samples -= frames.shift().length;
+            if (quiet > 0.22) voiced = 0;
+          }
+          if (voiced >= 0.14) {
+            status("Hearing you…");
+            if (quiet > 0.8 || samples > ctx.sampleRate * 29)
+              turn("talk", encode());
+          }
+        }
+      };
+    }
+    function encode() {
+      const all = new Float32Array(samples);
+      let offset = 0;
+      for (const f of frames) {
+        all.set(f, offset);
+        offset += f.length;
+      }
+      const step = ctx.sampleRate / 16000;
+      const out = new Int16Array(Math.floor(samples / step));
+      for (let j = 0; j < out.length; j++) {
+        let sum = 0,
+          a = Math.floor(j * step),
+          b = Math.floor((j + 1) * step);
+        for (let k = a; k < b; k++) sum += all[k];
+        out[j] = Math.max(-1, Math.min(1, sum / (b - a))) * 32767;
+      }
+      frames = [];
+      samples = 0;
+      return out;
+    }
+    function finish() {
+      stopMic();
+      run(async () => {
+        status("Transcribing locally…");
+        await post("record", encode(), (e) => {
+          if (e.reference) {
+            $("ref").src = e.reference;
+            $("review").hidden = false;
+            $("words").value = e.transcript;
+            $("mic").textContent = "Record again";
+          }
+        });
+        status("Listen back and correct any words before testing.");
+      });
+    }
+    $("mic").onclick = () =>
+      recording
+        ? finish()
+        : run(async () => {
+            await capture("record");
+            $("mic").textContent = "■  Stop recording";
+            $("mic").classList.add("hot");
+            status("Recording…");
+          });
+    $("test").onclick = () =>
+      run(async () => {
+        $("ref").pause();
+        go("audition");
+        $("bar").hidden = false;
+        $("bar").value = 0;
+        $("ready").hidden = true;
+        status("Warming the first model. This may take a minute.");
+        try {
+          await post("compare", $("words").value, (e) => {
+            if (e.progress) {
+              $("bar").value = e.progress;
+              status(
+                e.progress === 8
+                  ? "Checking transcripts and speaker similarity…"
+                  : "Generated " + e.progress + " of 8 clips…",
+              );
+            }
+            if (e.takes) {
+              takes = e.takes;
+              pick = e.pick;
+              show = false;
+              grid();
+              $("ready").hidden = false;
+              $("bar").hidden = true;
+              status(
+                "Listen blind, then choose any take to start a conversation.",
+              );
+            }
+          });
+        } catch (e) {
+          go("record");
+          throw e;
+        }
+      });
+    function play(url, b) {
+      preview.pause();
+      document
+        .querySelectorAll(".playing")
+        .forEach((n) => n.classList.remove("playing"));
+      preview.src = url;
+      b.classList.add("playing");
+      preview.onended = () => b.classList.remove("playing");
+      preview.play();
+    }
+    $("original").onclick = () => play($("ref").src, $("original"));
+    $("reveal").onclick = () => {
+      show = !show;
+      grid();
+    };
+    function grid() {
+      $("grid").replaceChildren();
+      $("reveal").textContent = show ? "Hide models" : "Reveal models";
+      for (const [k, c] of Object.entries(takes)) {
+        const a = document.createElement("article");
+        $("grid").append(a);
+        const m = c.summary;
+        a.innerHTML =
+          '<label></label><p></p><div class="row"><button>▶ Line 1</button><button>▶ Line 2</button></div><br><button class="main">Use this voice →</button>';
+        a.querySelector("label").textContent =
+          "Take " + k + (show && k === pick ? " · Suggested" : "");
+        a.querySelector("p").textContent = show
+          ? "Qwen " +
+            c.size.slice(1) +
+            "B · Temp " +
+            c.temp +
+            " · " +
+            Math.round(m.onset * 1000) +
+            " ms estimated · " +
+            m.similarity.toFixed(3) +
+            " similarity · " +
+            m.flags +
+            " flags"
+          : "Two sentences · Same reference";
+        a.querySelectorAll(".row button").forEach(
+          (b, i) => (b.onclick = () => play(c.clips[i], b)),
+        );
+        a.querySelector(".main").onclick = () =>
+          run(async () => {
+            preview.pause();
+            await context();
+            status("Preparing the voice and checking Ollama…");
+            await post("choose", k, (e) => {
+              if (e.brain) {
+                go("live");
+                $("log").replaceChildren();
+                $("details").textContent =
+                  "Take " +
+                  k +
+                  " · Qwen " +
+                  c.size.slice(1) +
+                  "B voice · " +
+                  e.brain +
+                  " replies. Speak and pause to send. Headphones recommended.";
+              }
+            });
+          });
+      }
+    }
+    function endLive() {
+      live = false;
+      stopMic();
+      $("start").textContent = "Start conversation";
+      $("start").classList.remove("hot");
+    }
+    function listen() {
+      frames = [];
+      samples = voiced = quiet = 0;
+      status("Listening…");
+    }
+    $("start").onclick = () =>
+      run(async () => {
+        if (live) {
+          endLive();
+          status("Mic off.");
+          return;
+        }
+        await capture("live");
+        live = true;
+        listen();
+        $("start").classList.add("hot");
+        $("start").textContent = "End conversation";
+      });
+    function bubble(text, me) {
+      const e = document.createElement("div");
+      if (me) e.className = "me";
+      e.textContent = text;
+      $("log").append(e);
+      $("log").scrollTop = $("log").scrollHeight;
+      return e;
+    }
+    function queue(str) {
+      const bytes = Uint8Array.from(atob(str), (x) => x.charCodeAt(0)),
+        x = new Int16Array(bytes.buffer);
+      const b = ctx.createBuffer(1, x.length, 24000);
+      b.copyToChannel(
+        Float32Array.from(x, (n) => n / 32768),
+        0,
+      );
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      src.connect(ctx.destination);
+      next = Math.max(ctx.currentTime + 0.035, next);
+      src.start(next);
+      next += b.duration;
+      sources.push(src);
+    }
+    function halt() {
+      interrupted = true;
+      for (const s of sources) s.stop();
+      sources = [];
+      next = 0;
+    }
+    $("cut").onclick = () => {
+      halt();
+      post("cancel").catch(() => {});
+      status("Stopping…");
+    };
+    function turn(path, body) {
+      run(async () => {
+        await context();
+        interrupted = false;
+        sources = [];
+        next = 0;
+        $("cut").disabled = false;
+        status(path === "talk" ? "Transcribing…" : "Thinking…");
+        let bot;
+        await post(path, body, (e) => {
+          if (interrupted) return;
+          if (e.user) {
+            bubble(e.user, true);
+            status("Thinking…");
+          }
+          if (e.reply) {
+            if (!bot) bot = bubble("", false);
+            bot.textContent += e.reply + " ";
+            $("log").scrollTop = $("log").scrollHeight;
+            status("Preparing speech…");
+          }
+          if (e.audio) {
+            status("Speaking…");
+            queue(e.audio);
+          }
+        });
+        while (!interrupted && ctx.currentTime < next + 0.25)
+          await new Promise((r) => setTimeout(r, 50));
+        if (live) listen();
+        else status("Mic off. Type or start talking.");
+      });
+    }
+    $("message").form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!busy && $("message").value.trim()) {
+        turn("text", $("message").value);
+        $("message").value = "";
+      }
+    };
+    $("back").onclick = () => {
+      endLive();
+      go("audition");
+    };
+    $("reset").onclick = () =>
+      run(async () => {
+        endLive();
+        preview.pause();
+        $("ref").pause();
+        await post("clear");
+        location.reload();
+      });
+    $("quit").onclick = async () => {
+      halt();
+      endLive();
+      preview.pause();
+      $("ref").pause();
+      await post("quit");
+      document.querySelector("main").textContent =
+        "Studio closed. You can close this tab.";
+    };
+    window.onpagehide = () => {
+      stopMic();
+      halt();
+    };
+    draw(0);
+  </script>
+</html>

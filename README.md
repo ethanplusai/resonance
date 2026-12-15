@@ -2,7 +2,18 @@
 
 Hear your own voice through different local speech settings. Choose a take blind, check the timing and word accuracy, then use that take to speak new text.
 
-An experimental English calibration tool for Apple Silicon and Python 3.12. The browser plays an offline report. Model inference runs locally through MLX. There is no account, paid endpoint, server or telemetry in Resonance.
+An experimental English calibration tool for Apple Silicon and Python 3.12. The browser supports microphone conversations and offline listening reports. Model inference runs locally through MLX. There is no account, paid endpoint or telemetry in Resonance.
+
+## Use the local studio
+
+After the model setup below, open Ollama with a local Qwen3 8B chat model installed. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
+
+1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
+2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
+3. Start a conversation, speak, then pause for about 0.8 seconds. The app ignores microphone input during responses. Use Interrupt to stop playback. Type instead if preferred. Switching voices starts a fresh chat.
+4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. No voice profile is saved permanently. Use only your own speech or a consenting speaker.
+
+Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
 
 ## Try it
 
