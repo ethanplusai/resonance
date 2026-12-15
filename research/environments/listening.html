@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance · Room tests</title>
+<style>
+*{box-sizing:border-box}body{background:#f5f5f7;color:#1d1d1f;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;letter-spacing:-.015em}
+main{max-width:740px;padding:30px 16px;margin:auto}header,.line,.actions,.pair{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header{font-size:20px;font-weight:600;letter-spacing:-.04em;margin-bottom:32px}small,footer,p{font-weight:400;color:#606066;letter-spacing:normal}small,footer{font-size:13px}
+h1{font-size:clamp(32px,6vw,48px);letter-spacing:-.05em;line-height:1.05;margin:18px 0 12px}p{margin:10px 0 20px}
+section{padding:24px;background:white;border-radius:22px;box-shadow:0 4px 16px #00000005;margin:15px 0}
+button,select{font:inherit;font-weight:500;cursor:pointer;font-size:15px;letter-spacing:-.02em;color:#06c;background:#f3f6fb;border:0;border-radius:16px;padding:11px 15px;max-width:100%}
+button:hover{background:#e2ecfd}button:disabled{opacity:.45;cursor:default}.chosen,.primary{background:#0071e3;color:white}.chosen:hover,.primary:hover{background:#005ab5}
+summary{cursor:pointer;font-weight:600}select{background:white;color:#202125}h2{font-size:21px;letter-spacing:-.035em;margin:0 0 10px}.pair{margin-bottom:18px;gap:8px;flex-wrap:nowrap}.pair button{flex:1;text-align:left;font-size:17px;display:flex;align-items:center;gap:10px;overflow:hidden;padding:17px}
+.wave{display:flex;align-items:center;gap:1px;flex:1;height:35px;overflow:hidden}.wave i{width:2%;background:currentColor;border-radius:2px}
+#desc{min-height:48px}#answer{margin:20px 0 4px;line-height:1.65}#guide{font-size:14px;margin-top:14px}#summary{white-space:pre-line;font-size:15px;margin:16px 0}footer{margin-top:23px}
+#back{background:none}#vote,#extra{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 0}
+@media(max-width:480px){section{padding:17px}.pair button{padding:10px;font-size:14px}.actions button,#vote button{font-size:14px;padding:9px 12px}main{padding:15px 5px}}
+</style>
+<main>
+<header>Resonance <small id="count"></small></header>
+<div class="line"><select aria-label="Choose a test" id="tests"></select><button id="save">Save ratings</button></div>
+<h1 id="title"></h1><p id="desc"></p>
+<section>
+<div class="pair"><button id="a"></button><button id="b"></button></div>
+<h2 id="question"></h2>
+<div id="vote"><button>Prefer A</button><button>Prefer B</button><button>No difference</button><button>Neither</button></div>
+<div id="guide">Play both takes to rate or reveal them.</div>
+<div id="answer" hidden></div><div id="extra"></div>
+</section>
+<div class="actions"><button id="back">Previous</button><button id="reveal">Reveal settings</button><button id="next" class="primary">Next test</button></div>
+<div id="summary"></div>
+<footer>Private listening study · Voice generated locally with Qwen3-TTS. Real CC0 field recordings from Freesound. Synthetic mixtures for noise removal. Only your browser holds the ratings until you save them. Headphones recommended.</footer>
+</main>
+<script>
+const data=__DATA__, $=id=>document.getElementById(id),player=new Audio();
+const trials=[
+ ["Background","Does a little office sound help?","Same voice and timing. Listen for whether the background adds presence or makes the voice harder to follow.","June","level24","Silent studio","Office at 24"],
+ ["Level","How much room is too much?","Same recording, same voice. Only the office level changes.","level24","level56","Office at 24","Office at 56"],
+ ["Delivery","Does the pause feel right?","Same words and voice. One take splits the sentences and inserts a fixed gap. The other generates the full thought in one pass with more variation.","standard","June","Standard","Conversational"],
+ ["Microphone","Which mic would you keep?","The vocal performance is identical. One version limits the frequency range to simulate a laptop microphone.","June","laptop","Clean","Laptop"],
+ ["Acoustics","How large does the space feel?","The same voice with the same reflection level. Listen to how long the sound hangs in the air.","size10","size85","Small room","Large room"],
+ ...["office","kitchen","cafe"].map((k,i)=>["Cleanup · "+["Office","Kitchen","Café"][i],"What got lost in cleanup?","We added real noise to a clean voice. Listen for lost consonants and distracting sounds. Reveal the results to hear exactly what was removed.",k+"-input",k+"-clean","Noisy input","DPDFNet2 cleanup",k+"-removed"])
+];
+const choices={},sessions=trials.map(()=>({flip:Math.random()<.5,heard:new Set()})),btn=[...document.querySelectorAll('#vote button')];
+let index=0,active;
+function stop(){player.pause();if(active)active.classList.remove('chosen');active=null}
+function listen(el,key,side){
+ if(el===active){stop();return}
+ stop();active=el;el.classList.add('chosen');player.src=data[key].url;
+ const cur=index;player.onended=()=>{stop();if(cur===index&&side!=null){sessions[cur].heard.add(side);lock()}};
+ player.play().catch(e=>{if(e.name!=='AbortError')$('guide').textContent="Press play again."});
+}
+function lock(){
+ const ready=sessions[index].heard.size===2;
+ btn.forEach(b=>b.disabled=!ready);$('reveal').disabled=!ready;
+ $('guide').textContent=ready?'Rate before revealing for a blind comparison.':'Play both takes to the end to rate or reveal them.';
+}
+function draw(){
+ stop();const t=trials[index],s=sessions[index];$('tests').value=index;
+ $('count').textContent=(index+1)+' of '+trials.length;
+ $('title').textContent=t[1];$('desc').textContent=t[2];
+ $('question').textContent=index>=5?'Which voice is clearer?':'Which sounds more natural?';
+ const order=s.flip?[1,0]:[0,1];
+ for(let j=0;j<2;j++){let k=t[3+order[j]],b=$(j?'b':'a');
+ b.innerHTML='▶ '+(j?'B':'A')+'<span class="wave">'+data[k].peaks.map(x=>'<i style="height:'+x+'%"></i>').join('')+'</span>';
+ b.onclick=()=>listen(b,k,j)}
+ $('answer').hidden=!s.revealed;$('answer').textContent='A · '+t[5+order[0]]+'     /     B · '+t[5+order[1]];
+ $('extra').replaceChildren();if(t[7]&&s.revealed){
+ for(let [label,k] of [['Removed sound',t[7]],['Clean source','June']]){
+ const b=document.createElement('button');b.textContent=label;b.onclick=()=>listen(b,k);$('extra').append(b)}}
+ btn.forEach((b,j)=>{b.classList.toggle('chosen',choices[index]?.choice===j);b.onclick=()=>{choices[index]={test:t[0],choice:j,answer:j<2?t[5+order[j]]:b.textContent,blind:!s.revealed};draw()}});
+ $('summary').textContent='';$('back').disabled=index===0;$('next').textContent=index===trials.length-1?'Results':'Next test';
+ $('reveal').textContent=s.revealed?'Settings shown':'Reveal settings';lock();
+}
+trials.forEach((t,i)=>$('tests').add(new Option(t[0],i)));
+$('tests').onchange=()=>{index=+$('tests').value;draw()};
+$('reveal').onclick=()=>{sessions[index].revealed=true;draw()};
+$('next').onclick=()=>{if(index===trials.length-1){stop();$('summary').textContent=trials.map((t,i)=>t[0]+' — '+(choices[i]?.answer||'Skipped')).join('\n');return}index++;draw()};
+$('back').onclick=()=>{index--;draw()};
+$('save').onclick=()=>{const a=document.createElement('a');a.download='Resonance-room-ratings.json';a.href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(choices,null,2));a.click()};draw()
+</script></html>
