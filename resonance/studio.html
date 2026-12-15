@@ -1,0 +1,5097 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  />
+  <title>Resonance · Voice studio</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: light;
+      --ink: #1d1d1f;
+      --blue: #0066cc;
+      --secondary: #63636b;
+      --rule: #00000016;
+      --soft: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+      color: var(--ink);
+      font-size: 100%;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    body,
+    h1,
+    h2,
+    p,
+    blockquote {
+      margin: 0;
+    }
+    body {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      background: white;
+      letter-spacing: -0.012em;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    button,
+    input,
+    textarea {
+      font: inherit;
+      letter-spacing: inherit;
+      color: inherit;
+      border: 0;
+      background: none;
+      padding: 0;
+    }
+    button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
+      cursor: pointer;
+      font-size: 0.875rem;
+      font-weight: 500;
+      border-radius: 10px;
+      padding: 6px 11px;
+      line-height: 1.25;
+    }
+    button:disabled {
+      opacity: 0.48;
+      cursor: default;
+    }
+    :focus-visible,
+    #track:focus-within {
+      outline: 3px solid #0080ff98;
+      outline-offset: 3px;
+    }
+    button svg {
+      flex: none;
+    }
+    main {
+      display: grid;
+      grid-template-columns: clamp(240px, 21.5vw, 310px) minmax(0, 1fr);
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      background: linear-gradient(160deg, #f0f3f9, #f6f6f8 62%);
+      border-right: 1px solid var(--rule);
+      padding: 26px 15px 16px;
+      overflow: auto;
+    }
+    .brand,
+    .row,
+    .transport,
+    .entry,
+    .tools,
+    .bar,
+    .timing,
+    footer,
+    .subtitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      padding: 0 9px 26px;
+    }
+    .brand svg {
+      color: #0675eb;
+    }
+    nav {
+      display: grid;
+      gap: 4px;
+    }
+    nav button,
+    aside footer button {
+      justify-content: flex-start;
+      gap: 11px;
+      font-weight: 450;
+      min-height: 39px;
+      font-size: 0.94rem;
+    }
+    nav svg {
+      color: #0071e3;
+    }
+    nav button.on {
+      font-weight: 600;
+      background: #0d62e010;
+      color: #005abb;
+    }
+    #catalog {
+      margin-top: 32px;
+      flex: 1;
+      min-height: max-content;
+    }
+    #catalog h2 {
+      font-size: 0.8125rem;
+      color: var(--secondary);
+      padding: 0 11px 10px;
+      font-weight: 600;
+    }
+    #savedShelf {
+      margin: 0 0 20px;
+      display: grid;
+      gap: 3px;
+    }
+    #savedShelf button {
+      color: var(--ink);
+      display: block;
+      text-align: left;
+      font-size: 15px;
+      padding: 8px 10px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      max-width: 100%;
+      min-width: 0;
+      border-radius: 10px;
+    }
+    #savedShelf button::before {
+      content: "♫";
+      color: var(--blue);
+      margin-right: 10px;
+    }
+    #savedShelf button:hover {
+      background: #0d62e010;
+    }
+    #shelf {
+      display: grid;
+      gap: 3px;
+    }
+    .strip {
+      display: flex;
+      min-width: 0;
+      gap: 12px;
+      padding: 10px;
+      justify-content: flex-start;
+      font-weight: 500;
+      border-radius: 13px;
+      font-size: 0.94rem;
+      overflow: hidden;
+    }
+    .strip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .strip svg {
+      padding: 7px;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(145deg, var(--tint), var(--shade));
+      color: white;
+      stroke-linecap: round;
+      box-shadow: inset 0 1px 1px #ffffff60;
+    }
+    .strip[aria-pressed="true"] {
+      background: #fff;
+      box-shadow:
+        0 1px 3px #191b230d,
+        0 3px 12px #191b2309;
+      font-weight: 600;
+    }
+    .strip[aria-pressed="true"]::after {
+      content: "";
+      margin-left: auto;
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #007aff;
+    }
+    aside footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 10px;
+      margin-top: auto;
+      display: grid;
+      gap: 0;
+      color: var(--secondary);
+    }
+    aside footer button {
+      font-size: 0.875rem;
+    }
+    .workspace {
+      min-width: 0;
+    }
+    .bar {
+      min-height: 66px;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--rule);
+    }
+    #heading {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    #drawer,
+    #closeMenu,
+    #shade {
+      display: none;
+    }
+    #heading {
+      margin-right: auto;
+    }
+    #talk,
+    button.main {
+      background: #0071e3;
+      color: white;
+      font-weight: 550;
+      border-radius: 90px;
+      padding: 10px 18px;
+    }
+    #talk {
+      font-size: 0.875rem;
+      padding: 9px 15px;
+      max-width: 56%;
+    }
+    #talkLabel {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    #status,
+    #error {
+      font-size: 0.9rem;
+      text-align: center;
+      color: var(--secondary);
+      padding: 10px 20px 0;
+    }
+    #status:empty,
+    #error:empty {
+      display: none;
+    }
+    #error {
+      color: #be2e24;
+    }
+    section {
+      max-width: 880px;
+      width: 88%;
+      margin: clamp(36px, 7vh, 90px) auto 54px;
+    }
+    h1 {
+      text-align: center;
+      font-weight: 650;
+      font-size: clamp(2rem, 3.2vw, 2.75rem);
+      letter-spacing: -0.048em;
+      line-height: 1.12;
+      overflow-wrap: anywhere;
+      text-wrap: balance;
+    }
+    #design {
+      max-width: 960px;
+    }
+    .subtitle {
+      color: var(--secondary);
+      font-size: 0.9rem;
+      justify-content: center;
+      margin: 9px 0 0;
+      gap: 6px;
+    }
+    #metrics:before {
+      content: "·";
+      margin-right: 6px;
+    }
+    #metrics:empty:before {
+      content: "";
+    }
+    #track {
+      position: relative;
+      margin-top: 36px;
+    }
+    #art {
+      width: 100%;
+      display: block;
+      height: clamp(122px, 18vh, 180px);
+    }
+    #seek {
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+    .timing {
+      margin-top: 9px;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+    }
+    #mode {
+      font-size: 0.8125rem;
+      color: var(--blue);
+      min-height: 26px;
+      padding: 2px 8px;
+    }
+    .transport {
+      justify-content: center;
+      gap: 24px;
+      margin: 0 auto 36px;
+    }
+    .transport button {
+      border-radius: 50%;
+      padding: 0;
+      width: 48px;
+      height: 48px;
+    }
+    #listen {
+      width: 60px;
+      height: 60px;
+      display: grid;
+    }
+    #listen svg {
+      grid-area: 1/1;
+      width: 41px;
+      height: 41px;
+    }
+    #listen svg + svg,
+    #listen.running svg:first-child {
+      opacity: 0;
+    }
+    #listen.running svg + svg {
+      opacity: 1;
+    }
+    #editor {
+      width: min(100%, 680px);
+      margin: 0 auto;
+    }
+    #editor > div {
+      margin-top: 22px;
+    }
+    label,
+    h2 {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.024em;
+    }
+    textarea,
+    input:not([type="range"]) {
+      font-size: 1rem;
+      width: 100%;
+      min-width: 0;
+      line-height: 1.45;
+    }
+    textarea {
+      resize: vertical;
+      display: block;
+    }
+    #editor .box,
+    #usable .entry,
+    #newName,
+    #words,
+    #message {
+      background: var(--soft);
+      border-radius: 17px;
+      padding: 16px 18px;
+      margin-top: 9px;
+      box-shadow: inset 0 0 0 1px #00000007;
+    }
+    .box:focus-within,
+    .entry:focus-within {
+      box-shadow: 0 0 0 3px #007aff40 !important;
+    }
+    .box textarea:focus,
+    .entry input:focus {
+      outline: none;
+    }
+    .tools,
+    .row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .tools {
+      margin-top: 12px;
+      gap: 6px;
+    }
+    #inspire,
+    #mode,
+    #save,
+    #say,
+    #back,
+    #reveal,
+    form button {
+      color: var(--blue);
+    }
+    #inspire {
+      padding-left: 1px;
+    }
+    #create {
+      background: #e0eafc;
+      color: #0055b7;
+      border-radius: 50px;
+      padding: 9px 15px;
+    }
+    #usable .entry {
+      padding: 11px 12px 11px 18px;
+    }
+    #usable button,
+    .entry button {
+      flex-shrink: 0;
+    }
+    #drafts {
+      padding-top: 16px;
+    }
+    #options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    #options .strip {
+      background: var(--soft);
+      font-size: 0.875rem;
+    }
+    #options button[aria-pressed="true"] {
+      background: #e6f1ff;
+      box-shadow: inset 0 0 0 1px #007aff;
+    }
+    #newName {
+      margin: 0;
+    }
+    section > p {
+      max-width: 60ch;
+      margin: 12px auto 24px;
+      text-align: center;
+      color: var(--secondary);
+      text-wrap: pretty;
+    }
+    article {
+      max-width: 700px;
+      margin: 28px auto 0;
+      border-radius: 22px;
+      padding: 24px;
+      background: var(--soft);
+    }
+    small {
+      color: var(--secondary);
+      font-size: 0.8125rem;
+    }
+    blockquote {
+      font-weight: 500;
+      line-height: 1.35;
+      font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+      letter-spacing: -0.03em;
+      margin-top: 20px;
+    }
+    article canvas {
+      width: 100%;
+      height: 82px;
+      margin: 16px 0;
+      display: block;
+    }
+    #mic {
+      display: flex;
+      margin: auto;
+      background: #d92c28;
+    }
+    #review {
+      margin-top: 22px;
+    }
+    audio,
+    progress {
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    #words,
+    #message {
+      background: white;
+    }
+    #test {
+      margin-top: 12px;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    #grid article {
+      width: 100%;
+      margin-top: 12px;
+    }
+    #grid p {
+      color: var(--secondary);
+      margin: 8px 0 12px;
+    }
+    #grid .row {
+      justify-content: start;
+    }
+    #grid .row button,
+    #original,
+    #cut {
+      background: #e8e8ed;
+    }
+    #grid .playing,
+    #original.playing,
+    #say.playing {
+      background: var(--blue);
+      color: white;
+    }
+    form.row {
+      flex-wrap: nowrap;
+      margin: 14px 0;
+    }
+    #message {
+      margin: 0;
+      flex: 1;
+      padding: 10px 14px;
+    }
+    @media (hover: hover) {
+      button:enabled:hover {
+        background-color: #80808e15;
+      }
+      button.main:enabled:hover,
+      #talk:enabled:hover,
+      #create:enabled:hover {
+        filter: brightness(0.95);
+      }
+      .strip[aria-pressed="true"]:hover {
+        background: white;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      button {
+        transition:
+          scale 0.15s ease-out,
+          background-color 0.15s ease-out;
+      }
+      button:enabled:active {
+        scale: 0.96;
+      }
+      #listen svg {
+        transition:
+          opacity 0.3s cubic-bezier(0.2, 0, 0, 1),
+          scale 0.3s cubic-bezier(0.2, 0, 0, 1),
+          filter 0.3s cubic-bezier(0.2, 0, 0, 1);
+      }
+      #listen:not(.running) svg + svg,
+      #listen.running svg:first-child {
+        scale: 0.25;
+        filter: blur(4px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #listen svg {
+        transition: opacity 0.15s ease-out;
+      }
+    }
+    @media (max-width: 800px) {
+      main {
+        display: block;
+      }
+      aside {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 3;
+        width: min(86vw, 310px);
+        display: none;
+        overscroll-behavior: contain;
+      }
+      #drawer,
+      #closeMenu {
+        display: flex;
+        color: var(--blue);
+        padding: 4px;
+      }
+      #closeMenu {
+        margin-left: auto;
+      }
+      .menu aside {
+        display: flex;
+      }
+      .menu #shade {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: #0004;
+        z-index: 2;
+      }
+      .bar {
+        padding: 0 16px;
+        min-height: 58px;
+      }
+      #heading {
+        font-size: 0.875rem;
+      }
+      section {
+        width: 90%;
+        margin-top: 38px;
+      }
+      #track {
+        margin-top: 24px;
+      }
+      .transport {
+        margin-bottom: 18px;
+      }
+      #options .strip {
+        gap: 5px;
+        padding: 8px 5px;
+      }
+      #options .strip svg {
+        width: 23px;
+        height: 23px;
+        padding: 4px;
+      }
+      #grid {
+        grid-template-columns: 1fr;
+      }
+      article {
+        padding: 16px;
+      }
+    }
+    @media (max-width: 440px) {
+      #heading {
+        display: none;
+      }
+      #talk {
+        max-width: 78%;
+      }
+      #editor .box {
+        padding: 14px;
+      }
+      #brief {
+        min-height: 7.2rem;
+      }
+      #inspire,
+      #create {
+        font-size: 0.81rem;
+      }
+      #create {
+        padding: 8px 10px;
+      }
+      .brand {
+        padding-top: 0;
+      }
+      #options .strip[aria-pressed="true"]:after {
+        display: none;
+      }
+    }
+
+    #switcher {
+      display: flex;
+      background: var(--soft);
+      padding: 3px;
+      border-radius: 11px;
+      margin-bottom: 16px;
+    }
+    #switcher button {
+      flex: 1;
+      padding: 6px;
+      border-radius: 9px;
+      font-size: 14px;
+      justify-content: center;
+    }
+    #switcher [aria-pressed="true"] {
+      background: white;
+      box-shadow: 0 1px 4px #0002;
+    }
+    .actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .actions button,
+    #mixer button,
+    #compareTakes {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    .channel {
+      display: grid;
+      grid-template-columns: minmax(75px, 1fr) minmax(80px, 2fr) 44px;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .channel select {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      min-width: 0;
+    }
+    .channel input {
+      position: static;
+      opacity: 1;
+      width: 100%;
+      height: 24px;
+      cursor: pointer;
+      accent-color: #007aff;
+    }
+    .channel output {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #compareTakes {
+      margin-top: 8px;
+    }
+    #mixer small,
+    #labResult {
+      color: var(--secondary);
+    }
+    #mixer #blend {
+      background: var(--blue);
+      color: white;
+      border-radius: 22px;
+      padding: 9px 16px;
+    }
+    #labResult {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    #labResult audio {
+      width: 100%;
+      height: 36px;
+      margin: 5px 0;
+    }
+
+    #addVoice {
+      background: var(--blue);
+      color: white;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+    dialog {
+      padding: 24px;
+      width: min(424px, 92vw);
+      border: none;
+      border-radius: 23px;
+      color: var(--ink);
+      box-shadow: 0 24px 90px #0003;
+    }
+    dialog::backdrop {
+      background: #10152142;
+      backdrop-filter: blur(5px);
+    }
+    dialog h2 {
+      font-size: 22px;
+    }
+    dialog .row {
+      margin-bottom: 12px;
+    }
+    dialog button {
+      display: block;
+      text-align: left;
+      padding: 13px 8px;
+      color: var(--blue);
+    }
+    dialog > button {
+      width: 100%;
+      border-top: 1px solid var(--rule);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    dialog button small {
+      display: block;
+      color: var(--secondary);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    #filter {
+      margin: 2px 0 12px;
+      padding: 8px 12px;
+      background: #00000008;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    #recordName {
+      background: var(--soft);
+      padding: 12px;
+      border-radius: 12px;
+    }
+    #recordSave,
+    #blindTest,
+    #fileBtn {
+      color: var(--blue);
+    }
+    #recordSave {
+      flex-shrink: 0;
+    }
+    #review .entry {
+      margin: 16px 0;
+    }
+    .check {
+      display: flex;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--secondary);
+      font-weight: 400;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .check input[type="checkbox"] {
+      appearance: auto;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+      flex-shrink: 0;
+    }
+    #blindBody button {
+      background: var(--soft);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    #blindBody .row {
+      gap: 8px;
+    }
+    #blindBody {
+      margin-top: 14px;
+    }
+    #newName {
+      min-width: 0;
+    }
+    #drafts {
+      scroll-margin-top: 85px;
+    }
+    #options .strip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #voiceTools {
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    #tone {
+      font: inherit;
+      font-size: 14px;
+      color: var(--blue);
+      background: transparent;
+      border: 0;
+    }
+    #sound {
+      margin-top: 16px;
+      border-block: 1px solid var(--rule);
+      padding: 9px 0;
+    }
+    .soundbar,
+    .mKnob {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #sound select {
+      background: var(--soft);
+      border: none;
+      border-radius: 10px;
+      padding: 8px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      max-width: 100%;
+      min-width: 0;
+    }
+    #sound .soundbar > label {
+      flex: 1;
+      font-size: 15px;
+    }
+    #sound button,
+    #separation button,
+    #liveBed {
+      font-size: 14px;
+      color: var(--blue);
+    }
+    #spacePanel {
+      padding: 8px 0;
+    }
+    #spacePanel .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 15px 0;
+    }
+    #spacePanel .pair label {
+      font-size: 14px;
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .mKnob {
+      display: grid;
+      grid-template-columns: 125px 1fr 40px;
+      padding: 5px 0;
+      font-size: 14px;
+      font-weight: 450;
+    }
+    .mKnob input {
+      accent-color: var(--blue);
+      width: 100%;
+      min-width: 0;
+    }
+    .mKnob output {
+      text-align: right;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    #sound small,
+    #roomHint,
+    #separation small {
+      display: block;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--secondary);
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    #sound .soundbar input {
+      flex: 1;
+      width: 120px;
+      min-width: 90px;
+      background: var(--soft);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    #sound #mixerBtn,
+    #sound #sceneSave,
+    #sound #roomSave {
+      padding-inline: 12px;
+      background: #0071e311;
+      border-radius: 20px;
+    }
+    #sound .actions {
+      gap: 12px;
+      align-items: center;
+    }
+    #sound audio {
+      width: 100%;
+      height: 38px;
+      margin: 10px 0;
+    }
+    #separation {
+      margin: 10px 0;
+    }
+    #separation .actions {
+      gap: 10px;
+    }
+    #separation [aria-pressed="true"] {
+      font-weight: 600;
+      background: var(--soft);
+    }
+    #sound #environment {
+      max-width: 45%;
+    }
+    #sound #scenes {
+      max-width: 52%;
+    }
+    @media (max-width: 450px) {
+      #sound .soundbar {
+        gap: 5px;
+      }
+      #sound .soundbar > label {
+        font-size: 14px;
+      }
+      #sound #environment {
+        max-width: 42%;
+      }
+      .mKnob {
+        grid-template-columns: 101px 1fr 30px;
+      }
+      #sound #scenes {
+        max-width: 100%;
+      }
+    }
+    #scriptStyle {
+      font: inherit;
+      font-size: 14px;
+      color: var(--blue);
+      border: 0;
+      background: transparent;
+      margin-left: auto;
+    }
+    #transport {
+      margin: 6px 0;
+    }
+    #sound #monitor,
+    #sound #bypass[aria-pressed="true"] {
+      background: var(--blue);
+      color: white;
+      padding: 9px 16px;
+      border-radius: 22px;
+      font-weight: 550;
+    }
+    #transport #saveLine,
+    #storeBtn {
+      margin-left: auto;
+    }
+    #storePanel {
+      padding: 6px 0;
+    }
+    #storePanel summary {
+      cursor: pointer;
+      font-size: 14px;
+      padding: 9px 0;
+      color: var(--blue);
+    }
+    #storePanel pre {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      user-select: text;
+      background: var(--soft);
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+    #sound #scenes {
+      flex: 1;
+    }
+    #sound #sceneSave {
+      padding: 8px 12px;
+    }
+    #sound .soundbar {
+      row-gap: 6px;
+    }
+    #sound #sceneKey:empty {
+      display: none;
+    }
+    #sound #storePanel details {
+      border-top: 1px solid var(--rule);
+    }
+    #live {
+      max-width: 1110px;
+      margin-top: 28px;
+    }
+    #engineRow,
+    #feedback,
+    #activity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #engineRow {
+      justify-content: center;
+      margin: 10px 0 22px;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+    #engine {
+      padding: 5px 10px;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 550;
+      border: 0;
+      background: var(--soft);
+      border-radius: 10px;
+    }
+    #activity {
+      justify-content: space-between;
+      min-height: 40px;
+      margin: 10px 0;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+    #activity {
+      flex-direction: column;
+      justify-content: center;
+      min-height: clamp(142px, 21vh, 220px);
+      gap: 16px;
+    }
+    #activity canvas {
+      width: 100%;
+      height: 74px;
+      margin: 0;
+    }
+    #liveStatus {
+      text-align: center;
+      overflow-wrap: anywhere;
+    }
+    #log {
+      font-size: 14px;
+      color: var(--secondary);
+      text-align: center;
+      line-height: 1.45;
+      height: 3em;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      margin-bottom: 12px;
+    }
+    #log:empty::before {
+      content: "Speak or type to try this voice.";
+    }
+    #feedback {
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+    #feedback summary {
+      cursor: pointer;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    #feedback button {
+      padding: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #liveGrid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 24px;
+      align-items: start;
+    }
+    #liveGrid.solo {
+      display: block;
+      max-width: 540px;
+      margin: auto;
+    }
+    #liveGrid > * {
+      min-width: 0;
+      margin: 0;
+      width: 100%;
+      max-width: none;
+    }
+    #liveGrid .row {
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    #liveGrid select {
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      background: var(--soft);
+      border: 0;
+      padding: 9px;
+      border-radius: 10px;
+      max-width: 100%;
+    }
+    #liveGrid small {
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--secondary);
+      display: block;
+      margin: 8px 0;
+    }
+    #liveGrid input#message {
+      flex: 1;
+      min-width: 100px;
+    }
+    #character {
+      width: 100%;
+      background: var(--soft);
+      border-radius: 10px;
+      padding: 10px;
+    }
+    #livePanel button,
+    #back {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #livePanel [aria-pressed="true"] {
+      background: var(--blue);
+      color: white;
+    }
+    #liveMix #transport,
+    #liveMix #sound > small,
+    #liveMix #sound > .soundbar:has(#scenes),
+    #liveMix #spacePanel > .actions,
+    #liveMix #bedListen,
+    #liveMix #roomHint,
+    #liveMix #roomReview,
+    #liveMix #mixerBtn {
+      display: none;
+    }
+    #livePanel #keepMix,
+    #sound #sceneSave {
+      background: var(--blue);
+      color: white;
+      border-radius: 24px;
+      padding: 9px 15px;
+    }
+    #livePanel #keepMix {
+      margin-left: auto;
+    }
+    #mirrorBox {
+      margin: 14px 0;
+      border-top: 1px solid var(--rule);
+      padding: 10px 0 0;
+      font-size: 14px;
+    }
+    #mirrorBox button {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #mirrorBox .row {
+      justify-content: space-between;
+    }
+    #mirrorBox progress {
+      width: 100%;
+      height: 7px;
+      accent-color: var(--blue);
+    }
+    #mirrorBox #mirrorLine {
+      line-height: 1.5;
+      margin: 8px 0;
+      font-weight: 550;
+    }
+    #mirrorBox #mirrorStop {
+      color: #bc3429;
+    }
+    #mirrorBox #mirrorName {
+      width: 60%;
+      min-width: 90px;
+      background: white;
+      border-radius: 9px;
+      font-size: 14px;
+      padding: 9px;
+    }
+    #importTop {
+      display: block;
+      text-align: left;
+      padding: 9px 11px;
+      color: var(--blue);
+      font-size: 14px;
+    }
+    body.dropping #panel {
+      outline: 3px solid var(--blue);
+      outline-offset: -5px;
+    }
+    #speakerBar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0 12px;
+      flex-wrap: wrap;
+    }
+    #speakerChoices {
+      display: flex;
+      padding: 3px;
+      background: var(--soft);
+      border-radius: 12px;
+      flex: 1;
+    }
+    #speakerChoices button {
+      flex: 1;
+      padding: 7px 10px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 9px;
+    }
+    #speakerChoices button[aria-pressed="true"] {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 1px 4px #0002;
+    }
+    #speakerBar select {
+      min-width: 100px;
+      flex: 1;
+    }
+    #speakerBar #cycle {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #liveMix #knobs {
+      margin: 4px 0 14px;
+    }
+    #liveMix #knobs .mKnob {
+      padding: 7px 8px;
+      gap: 10px;
+      transition: background 0.25s;
+    }
+    #liveMix #knobs .mKnob.changed {
+      color: #005abb;
+      background: #007aff0d;
+    }
+    #liveMix #knobs .mKnob.changed output {
+      color: inherit;
+      font-weight: 600;
+    }
+    #liveMix #knobs input {
+      cursor: pointer;
+      height: 18px;
+      margin: 0;
+    }
+    #actionLog {
+      font-size: 13px;
+      margin-top: 16px;
+      color: var(--secondary);
+    }
+    #actionLog summary {
+      cursor: pointer;
+    }
+    #actionLog ol {
+      padding: 0;
+      margin: 6px 0;
+      list-style: none;
+      max-height: 170px;
+      overflow: auto;
+    }
+    #actionLog li {
+      padding: 7px 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      border-top: 1px solid var(--rule);
+    }
+    #actionLog strong {
+      display: block;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    #actionLog button {
+      font-size: 13px;
+      color: var(--blue);
+    }
+    #direction {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    #direction .row {
+      justify-content: space-between;
+    }
+    #direction small,
+    #storePanel small {
+      display: block;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      margin: 6px 0;
+    }
+    #direction #changes {
+      font-variant-numeric: tabular-nums;
+      color: var(--blue);
+    }
+    #sound #sceneName {
+      flex: 1;
+      min-width: 120px;
+    }
+    #sound #storePanel {
+      padding: 12px 0 16px;
+    }
+    #storePanel .useRow {
+      margin: 10px 0 16px;
+    }
+    #storePanel .useRow button {
+      font-weight: 550;
+      padding: 0;
+      color: var(--blue);
+    }
+    #storePanel #savedWhere {
+      color: var(--secondary);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    #liveMix .mKnob.changed {
+      background: var(--soft);
+      border-radius: 7px;
+    }
+    #liveMix #sound {
+      margin: 8px 0;
+    }
+    #liveMix .mKnob {
+      padding: 3px 0;
+    }
+    #knobs .mKnob {
+      grid-template-columns: minmax(94px, 125px) minmax(0, 1fr) 65px;
+    }
+    #liveGrid #timing {
+      font-variant-numeric: tabular-nums;
+    }
+    #liveMix #spacePanel {
+      padding: 0;
+    }
+    #liveMix .pair {
+      margin: 6px 0;
+    }
+    @media (max-width: 1150px) {
+      #liveGrid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <main>
+    <div id="shade"></div>
+    <aside id="panel" aria-label="Voice library">
+      <div class="brand">
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M2 10v4 M6 6v12 M10 2v20 M14 7v10 M18 4v16 M22 10v4" /></svg
+        >Resonance<button id="closeMenu" aria-label="Close sidebar">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 6l12 12M6 18L18 6" />
+          </svg>
+        </button>
+      </div>
+      <nav>
+        <button id="addVoice">＋ New Voice</button
+        ><button id="importTop">Import audio or voice ZIP</button>
+        <button id="home">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6h4V4ZM14 14v6h4v-6Z"
+            /></svg
+          >Voice Design
+        </button>
+        <button id="clone">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"
+            /></svg
+          >Record a Voice
+        </button>
+      </nav>
+      <div id="catalog">
+        <div hidden id="savedSection">
+          <h2>Saved mixes</h2>
+          <div id="savedShelf"></div>
+        </div>
+        <h2>Voice Library</h2>
+        <input
+          type="search"
+          id="filter"
+          placeholder="Search voices"
+          aria-label="Search voices"
+        />
+        <div id="shelf"></div>
+      </div>
+      <footer>
+        <button id="reset">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 10A8 8 0 1 1 6 18M4 4v6h6" /></svg
+          >Start Over</button
+        ><button id="quit">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 2v10M6 5a9 9 0 1 0 12 0" /></svg
+          >Quit Studio
+        </button>
+      </footer>
+    </aside>
+    <div class="workspace">
+      <header class="bar">
+        <button id="drawer" aria-controls="panel" aria-label="Open sidebar">
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM9 4v16" />
+          </svg></button
+        ><span id="heading">Voice Design</span>
+        <button id="talk" title="Starts a microphone conversation" hidden>
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M2 10v4 M6 6v12 M10 2v20 M14 7v10 M18 4v16 M22 10v4"
+            /></svg
+          ><span id="talkLabel"></span>
+        </button>
+      </header>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+      <section id="design">
+        <h1 id="name"></h1>
+        <div class="subtitle">
+          <span id="caption"></span><span id="metrics"></span>
+        </div>
+        <div id="sleeve">
+          <div id="track">
+            <canvas
+              id="art"
+              width="2200"
+              height="310"
+              aria-label="Voice waveform"
+            ></canvas
+            ><input
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              id="seek"
+              aria-label="Playback position"
+            />
+          </div>
+          <div class="timing">
+            <span id="elapsed">0:00</span><button id="mode">Spectrum</button
+            ><span id="remaining"></span>
+          </div>
+          <div class="transport">
+            <button id="prev" aria-label="Previous voice">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+                width="29"
+                height="29"
+                fill="currentColor"
+              >
+                <path
+                  transform="translate(32 0) scale(-1 1)"
+                  d="M2 8Q2 6 4 7L15 14V8Q15 6 17 7L30 15Q31 16 30 17L17 25Q15 26 15 24V18L4 25Q2 26 2 24Z"
+                />
+              </svg>
+            </button>
+            <button id="listen" aria-label="Play voice">
+              <svg
+                viewBox="0 0 32 32"
+                width="34"
+                height="34"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M9 4L29 16L9 28Z" /></svg
+              ><svg
+                viewBox="0 0 32 32"
+                width="34"
+                height="34"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M7 5h6v22H7zM19 5h6v22h-6z" />
+              </svg>
+            </button>
+            <button id="nextVoice" aria-label="Next voice">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+                width="29"
+                height="29"
+                fill="currentColor"
+              >
+                <path
+                  d="M2 8Q2 6 4 7L15 14V8Q15 6 17 7L30 15Q31 16 30 17L17 25Q15 26 15 24V18L4 25Q2 26 2 24Z"
+                />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div id="editor">
+          <div id="usable">
+            <div class="soundbar">
+              <label for="copy">Try a Phrase</label
+              ><select id="scriptStyle" aria-label="Example phrase">
+                <option value="">Examples</option>
+                <option>Conversation</option>
+                <option>Story</option>
+                <option>Question</option>
+                <option>Excitement</option>
+                <option>Numbers</option>
+              </select>
+            </div>
+            <div class="entry">
+              <input
+                id="copy"
+                maxlength="180"
+                value="Hey, I just stepped outside. Can you hear me now?"
+              /><button id="say">
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14"
+                  /></svg
+                >Speak
+              </button>
+            </div>
+            <div id="soundAnchor"></div>
+            <div id="sound">
+              <div class="soundbar" id="transport">
+                <button id="monitor" aria-pressed="false">Play mix</button>
+                <button id="bypass" hidden aria-pressed="false">
+                  Dry voice
+                </button>
+                <small id="playingLine" role="status"></small>
+                <button id="saveLine" hidden>Download mix</button>
+              </div>
+              <small
+                >Play mix loops the sample or your last phrase. Adjust the sound
+                as it plays.</small
+              >
+              <div class="soundbar">
+                <select id="scenes" aria-label="Saved setups">
+                  <option value="">Saved voices &amp; mixes…</option>
+                </select>
+                <button
+                  id="storeBtn"
+                  aria-expanded="false"
+                  aria-controls="storePanel"
+                >
+                  Save &amp; use
+                </button>
+              </div>
+              <div id="storePanel" hidden>
+                <small id="saveHint"></small>
+                <div class="soundbar" id="sceneStore">
+                  <input
+                    id="sceneName"
+                    maxlength="48"
+                    placeholder="Name this voice and mix"
+                    aria-label="Voice and mix name"
+                  />
+                  <button id="sceneSave">Save on Mac</button>
+                </div>
+                <small id="sceneKey" role="status"></small>
+                <div id="location" hidden>
+                  <small id="savedWhere"></small
+                  ><button id="showFinder">Show in Finder</button>
+                </div>
+                <div class="useRow">
+                  <button id="audioFile">Download WAV</button>
+                  <small id="wavHelp"></small>
+                </div>
+                <div class="useRow">
+                  <button id="pack">Download voice ZIP</button>
+                  <small
+                    >To use this voice on another Mac, choose New Voice → Import
+                    in Resonance and open the ZIP. Includes the reference audio,
+                    transcript and mix. Custom room recordings stay here.</small
+                  >
+                </div>
+                <details id="connect">
+                  <summary>Developers · Terminal &amp; local API</summary>
+                  <small
+                    >From your Resonance project folder, paste this into
+                    Terminal on your Mac. Replace the example with text from any
+                    app. To write a WAV, append
+                    <code>-o my-line.wav</code>.</small
+                  >
+                  <pre id="localCode"></pre>
+                  <button id="copyLocal">Copy Mac command</button>
+                  <details id="apiGuide">
+                    <summary>Connect via local API</summary>
+                    <small
+                      >For repeated requests, run this in zsh from the same
+                      folder. Enter a new random key of at least 24 ASCII
+                      characters when prompted. Keep it private. Stop with
+                      Control-C.</small
+                    >
+                    <pre id="startCode"></pre>
+                    <button id="copyStart">Copy start command</button>
+                    <small
+                      >In a second zsh window, enter that same key to send a
+                      line to your saved setup. This writes a WAV to a temporary
+                      file and plays it.</small
+                    >
+                    <pre id="callCode"></pre>
+                    <button id="copyCall">Copy request</button>
+                  </details>
+                </details>
+                <details>
+                  <summary>Original files</summary>
+                  <div class="soundbar">
+                    <button id="wav">Reference WAV</button
+                    ><button id="sceneExport">Settings JSON</button>
+                  </div>
+                  <small
+                    >Original voice sample without the mix. JSON contains local
+                    IDs and controls only.</small
+                  >
+                </details>
+              </div>
+              <div class="soundbar">
+                <label for="environment">Environment</label
+                ><select id="environment">
+                  <option value="studio">Studio · silent</option>
+                  <option value="home">Quiet home</option>
+                  <option value="office">Office</option>
+                  <option value="kitchen">Kitchen</option>
+                  <option value="cafe">Coffee shop</option>
+                  <option value="car">Car</option>
+                  <option value="outdoors">Outdoors</option>
+                  <option value="construction">Construction</option>
+                </select>
+                <button
+                  id="mixerBtn"
+                  aria-expanded="false"
+                  aria-controls="spacePanel"
+                >
+                  Mix
+                </button>
+              </div>
+              <div id="spacePanel" hidden>
+                <div class="soundbar">
+                  <button id="bedListen">Listen to room</button
+                  ><button id="neutral">Reset mix</button>
+                </div>
+                <div class="pair">
+                  <label
+                    >Delivery<select id="performance">
+                      <option value="standard">Standard</option>
+                      <option value="conversation">Conversational</option>
+                      <option value="measured">Measured</option>
+                    </select></label
+                  >
+                  <label
+                    >Microphone<select id="micType">
+                      <option value="clean">Clean</option>
+                      <option value="warm">Warm</option>
+                      <option value="laptop">Laptop</option>
+                      <option value="phone">Phone</option>
+                    </select></label
+                  >
+                </div>
+                <div id="knobs"></div>
+                <label class="check"
+                  ><input type="checkbox" id="adapt" />Lift voice level and
+                  brightness in louder surroundings</label
+                >
+                <div class="actions">
+                  <button id="roomCapture">Record ambience</button
+                  ><button id="roomUpload">Import WAV</button
+                  ><button id="clap">Measure decay</button>
+                </div>
+                <input type="file" accept=".wav" hidden id="roomFile" />
+                <div id="roomReview" hidden>
+                  <audio controls id="roomPlayer"></audio>
+                  <div class="soundbar">
+                    <input
+                      id="roomName"
+                      maxlength="48"
+                      placeholder="Name this recording"
+                      aria-label="Room name"
+                    /><button id="roomSave">Save room</button>
+                  </div>
+                </div>
+                <p id="roomHint" role="status">
+                  For room tone, record 5–30 seconds without speech. For decay,
+                  clap once after a second of silence. Use headphones in
+                  conversation.
+                </p>
+              </div>
+            </div>
+            <div class="actions">
+              <button id="preferred">Use for Reader</button
+              ><button id="lab">Test Voice</button>
+              <select aria-label="Adjust reference tone" id="tone">
+                <option value="">Reference tone</option>
+                <option value="-4">Warmer</option>
+                <option value="4">Brighter</option>
+              </select>
+            </div>
+            <div id="labResult" hidden></div>
+          </div>
+          <div>
+            <div id="switcher">
+              <button id="describeTab" aria-pressed="true">Describe</button
+              ><button id="blendTab" aria-pressed="false">Blend</button>
+            </div>
+            <div id="mixer" class="box" hidden>
+              <small
+                >Choose three voices. Adjust how much each contributes to the
+                mix.</small
+              >
+              <div id="channels"></div>
+              <div class="tools">
+                <button id="explore">Try three variations</button
+                ><button id="blend">Make Blend</button>
+              </div>
+            </div>
+            <div id="description">
+              <label for="brief">Voice Description</label>
+              <div class="box">
+                <textarea
+                  id="brief"
+                  rows="3"
+                  maxlength="650"
+                  placeholder="Describe how this voice should sound…"
+                ></textarea>
+                <label class="check"
+                  ><input id="screen" type="checkbox" />Screen six takes for
+                  complete words, pacing and acoustic outliers. Keep up to
+                  three.</label
+                >
+                <div class="tools">
+                  <button id="inspire">
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 3-3h3m-3-3 3 3-3 3"
+                      /></svg
+                    >Shuffle</button
+                  ><button id="create">Generate Voices</button>
+                </div>
+              </div>
+            </div>
+            <div id="drafts" hidden>
+              <div class="row">
+                <h2>Choose a take</h2>
+                <button id="blindTest">Listen blind</button>
+              </div>
+              <div id="options"></div>
+              <div class="entry">
+                <input
+                  id="newName"
+                  maxlength="40"
+                  placeholder="Name this voice"
+                  aria-label="Voice name"
+                /><button id="save">Save Voice</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="record" hidden>
+        <h1>Record a Voice</h1>
+        <p>
+          Read this aloud in a quiet room, or speak naturally for 8–15 seconds.
+          Record only your own voice or one you have permission to use.
+        </p>
+        <article>
+          <div class="row">
+            <label>Reading sample</label><small id="timer">00.0 / 20 s</small>
+          </div>
+          <blockquote>
+            “I was walking home last night when the rain stopped. For a moment,
+            the whole street went quiet. Have you ever noticed how different the
+            city sounds after a storm?”
+          </blockquote>
+          <canvas width="1200" height="160"></canvas
+          ><button class="main" id="mic">Record</button>
+          <div id="review" hidden>
+            <audio controls id="ref"></audio>
+            <div id="separation">
+              <button id="isolate">Separate speech from noise</button>
+              <div id="isoReview" hidden>
+                <div class="actions">
+                  <button id="cleanPlay">Clean voice</button
+                  ><button id="removedPlay">Removed sound</button>
+                </div>
+                <label class="check"
+                  ><input type="checkbox" id="useClean" />Use cleaned voice for
+                  saving and model tests</label
+                >
+                <small
+                  >Listen for lost syllables or remaining voices. Noise removal
+                  can leave speech in either track.</small
+                >
+              </div>
+            </div>
+            <label for="words">Check the exact words you spoke</label
+            ><textarea id="words" maxlength="800" rows="3"></textarea>
+            <label class="check"
+              ><input id="consent" type="checkbox" />I have permission to save
+              and synthesize this voice.</label
+            >
+            <div class="entry">
+              <input
+                id="recordName"
+                maxlength="40"
+                placeholder="Name this voice"
+                aria-label="Recording name"
+              /><button id="recordSave">Save Voice</button>
+            </div>
+            <button class="main" id="test">Compare Voices</button>
+          </div>
+        </article>
+      </section>
+      <section id="audition" hidden>
+        <h1>Compare Voices</h1>
+        <p id="info">
+          Two Qwen models, two settings each. Every take gets the same two
+          sentences.
+        </p>
+        <progress id="bar" value="0" max="9"></progress>
+        <div id="ready" hidden>
+          <div class="row">
+            <button id="original">▶ Your recording</button
+            ><button id="reveal">Reveal models</button>
+          </div>
+          <p></p>
+          <div id="grid"></div>
+        </div>
+      </section>
+      <section id="live" hidden>
+        <h1 id="liveTitle">Live Conversation</h1>
+        <div id="engineRow">
+          <select id="engine" aria-label="Local conversation model"></select
+          ><span id="details"></span>
+        </div>
+        <div id="liveGrid">
+          <article>
+            <div class="row liveTools">
+              <select id="role" aria-label="Conversation scenario">
+                <option value="casual">Casual conversation</option>
+                <option value="sales">Sales representative</option>
+                <option value="support">Customer support</option>
+                <option value="assistant">Personal assistant</option>
+                <option value="podcast">Podcast host</option>
+                <option value="custom">Custom character</option>
+              </select>
+              <select id="waitTime" aria-label="Pause before sending">
+                <option value=".18" selected>Quick reply</option>
+                <option value=".55">Natural pause</option>
+                <option value="1.05">Long pause</option>
+              </select>
+            </div>
+            <input
+              id="character"
+              hidden
+              maxlength="400"
+              aria-label="Custom character"
+              placeholder="Describe the person you want to talk to…"
+            />
+            <div id="activity">
+              <canvas width="1200" height="120" aria-hidden="true"></canvas
+              ><span id="liveStatus" role="status">Ready</span>
+            </div>
+            <div id="log" aria-label="Your last words"></div>
+            <div class="row">
+              <button class="main" id="start">Start conversation</button
+              ><button id="cut" disabled>Interrupt</button
+              ><button hidden id="sendNow">Send now</button>
+            </div>
+            <form class="row">
+              <input
+                id="message"
+                placeholder="Or type a message…"
+                maxlength="1200"
+                autocomplete="off"
+                aria-label="Message"
+              /><button>Send</button>
+            </form>
+            <label class="check"
+              ><input type="checkbox" id="barge" checked />Speak to interrupt ·
+              headphones recommended</label
+            >
+            <div id="mirrorBox" hidden>
+              <div class="row">
+                <button id="mirrorStart">Replicate my voice</button
+                ><span id="mirrorState">Off</span
+                ><button id="mirrorStop" hidden>Stop &amp; forget</button>
+              </div>
+              <div id="mirrorConsent" hidden>
+                <small
+                  >Only use your own voice. Read a fresh line, then talk
+                  normally. Resonance uses up to 12 seconds of speech on this
+                  Mac. Stop to forget the working sample. Saving is
+                  separate.</small
+                >
+                <button id="mirrorAgree">This is my voice · Start</button>
+                <button id="mirrorCancel">Cancel</button>
+              </div>
+              <div id="mirrorActive" hidden>
+                <progress
+                  id="mirrorProgress"
+                  max="12"
+                  value="0"
+                  aria-label="Seconds of reference audio"
+                ></progress>
+                <div id="mirrorLine" role="status"></div>
+                <small id="mirrorNote"></small>
+                <div id="mirrorTools" hidden>
+                  <div class="row">
+                    <button id="mirrorFreeze">Freeze reference</button
+                    ><button id="mirrorKeep">Save my voice…</button>
+                  </div>
+                  <div id="mirrorStore" hidden>
+                    <p id="mirrorReview"></p>
+                    <small
+                      >Saves the original speech used for this voice, including
+                      the consent line and transcript, in your local library.
+                      Effects stay separate.</small
+                    >
+                    <input
+                      id="mirrorName"
+                      aria-label="My voice name"
+                      maxlength="40"
+                      placeholder="Name your voice"
+                    /><button id="mirrorSave">Save on Mac</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div id="feedback">
+              <button id="replay" hidden>Replay reply</button
+              ><button id="replyWav" hidden>Download reply WAV</button>
+              <details id="stats" hidden>
+                <summary id="latency"></summary>
+                <small id="timing"></small>
+              </details>
+            </div>
+            <small
+              >AI voice · Local role-play only. Changing roles clears the
+              conversation.</small
+            >
+            <details id="actionLog">
+              <summary>What I heard &amp; changed</summary>
+              <ol id="turns"></ol>
+              <small>Last 12 turns in this tab. Cleared when you leave.</small
+              ><button id="clearTurns">Clear activity</button>
+            </details>
+          </article>
+          <div id="livePanel">
+            <div class="row">
+              <button id="dryLive" aria-pressed="false">Dry voice</button
+              ><button hidden id="liveBed">Mute environment</button
+              ><button
+                id="keepMix"
+                aria-controls="storePanel"
+                aria-expanded="false"
+              >
+                Save &amp; use
+              </button>
+            </div>
+            <div id="direction">
+              <div class="row">
+                <label class="check"
+                  ><input type="checkbox" id="direct" checked />Edit by
+                  voice</label
+                ><button id="undoEdit" hidden>Undo</button>
+              </div>
+              <div id="speakerBar">
+                <div
+                  id="speakerChoices"
+                  role="group"
+                  aria-label="Preset voice type"
+                >
+                  <button data-group="male">Male</button
+                  ><button data-group="female">Female</button
+                  ><button data-group="neutral">Neutral</button>
+                </div>
+                <select id="speakerPick" aria-label="Change speaker"></select
+                ><button id="cycle">Next voice</button>
+              </div>
+              <small id="examples"
+                >Try “Switch to a man’s voice and slow down”, “A little warmer”
+                or “Undo that”.</small
+              >
+              <small id="changes" role="status"></small>
+            </div>
+            <div id="liveMix"></div>
+            <small
+              >Room, microphone and tone change as you listen. Delivery, pitch,
+              pace and pauses apply on the next reply.</small
+            >
+          </div>
+        </div>
+        <button id="back">Back to voice</button>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="newDialog" aria-labelledby="newTitle">
+    <div class="row">
+      <h2 id="newTitle">New Voice</h2>
+      <button id="cancelNew">Cancel</button>
+    </div>
+    <button id="fromText">
+      Design<small>Describe a voice and choose your favorite take.</small>
+    </button>
+    <button id="fromMix">
+      Blend<small>Mix three voices from your library.</small>
+    </button>
+    <button id="fromMic">
+      Record<small>Use your microphone and check the words.</small>
+    </button>
+    <button id="fromFile">
+      Import<small>Drop an audio file or Resonance ZIP into Studio.</small>
+    </button>
+    <p>Use only voices you have permission to synthesize.</p>
+  </dialog>
+  <input
+    type="file"
+    id="voiceFile"
+    accept=".zip,.wav,.mp3,.m4a,.ogg,.flac,.webm,audio/*"
+    hidden
+  />
+  <dialog id="blindDialog" aria-labelledby="blindTitle">
+    <div class="row">
+      <h2 id="blindTitle">Listen blind</h2>
+      <button id="closeBlind">Close</button>
+    </div>
+    <p>Same script, shuffled takes. Listen to each before choosing.</p>
+    <div id="blindBody"></div>
+  </dialog>
+  <script>
+    const $ = (id) => document.getElementById(id),
+      status = (t) => {
+        $("status").textContent = stage === "live" ? "" : t;
+        $("liveStatus").textContent = t || "Ready";
+      };
+    let stage = "record",
+      busy = false,
+      ctx,
+      stream,
+      node,
+      frames = [],
+      samples = 0,
+      voiced = 0,
+      quiet = 0,
+      live = false,
+      recording = false,
+      takes,
+      pick,
+      show = false,
+      next = 0,
+      interrupted = false,
+      sources = [],
+      preview = new Audio(),
+      bars = Array(125).fill(0);
+    const narrow = matchMedia("(max-width:800px)");
+    function menu(open) {
+      const wasOpen = document.body.classList.contains("menu");
+      document.body.classList.toggle("menu", open);
+      $("drawer").setAttribute("aria-expanded", String(open));
+      document.querySelector(".workspace").inert = open;
+      if (open) $("closeMenu").focus();
+      else if (wasOpen && narrow.matches) $("drawer").focus();
+    }
+    $("drawer").onclick = () => menu(true);
+    $("closeMenu").onclick = $("shade").onclick = () => menu(false);
+    narrow.onchange = () => menu(false);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") menu(false);
+    });
+    function go(name) {
+      endMonitor();
+      menu(false);
+      $("heading").textContent = {
+        design: "Voice Design",
+        record: "Record a Voice",
+        live: "Conversation",
+        audition: "Compare Voices",
+      }[name];
+      $("talk").hidden = name !== "design" || !voice;
+      $("turns").replaceChildren();
+      stage = name;
+      $("mirrorBox").hidden = name !== "live" || !fromDesign;
+      if (name === "live") {
+        clearReply();
+        clearDirection();
+        showStore(false);
+        $("liveTitle").textContent = fromDesign ? voice.name : "Voice test";
+        $("livePanel").hidden = !fromDesign;
+        $("liveGrid").classList.toggle("solo", !fromDesign);
+        $("timing").textContent = "";
+        if (fromDesign) {
+          $("liveMix").append($("sound"));
+          $("spacePanel").prepend($("knobs"));
+          openMix(true);
+        }
+      } else if ($("liveMix").contains($("sound"))) {
+        $("spacePanel").querySelector(".pair").after($("knobs"));
+        $("soundAnchor").after($("sound"));
+      }
+      for (const n of ["design", "record", "audition", "live"])
+        $(n).hidden = n !== name;
+      $("home").classList.toggle("on", name === "design");
+      $("clone").classList.toggle(
+        "on",
+        name === "record" || name === "audition",
+      );
+      status("");
+      $("error").textContent = "";
+      draw(0);
+    }
+    function draw(v) {
+      bars.push(v);
+      bars.shift();
+      const c = $(stage).querySelector("canvas");
+      if (
+        !c ||
+        stage === "design" ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
+      const g = c.getContext("2d");
+      g.clearRect(0, 0, c.width, c.height);
+      bars.forEach((y, i) => {
+        let h = Math.min(c.height, 4 + y * 760);
+        g.fillStyle = y > 0.008 ? "#007aff" : "#c7c7cc";
+        g.fillRect(i * 9.6, (c.height - h) / 2, 5, h);
+      });
+    }
+    function controls(value) {
+      busy = value;
+      $("brief").readOnly = value;
+      $("tone").disabled = value;
+      $("speakerPick").disabled = value;
+      $("engine").disabled = live || value;
+      $("role").disabled = $("character").disabled = value;
+      for (const b of document.querySelectorAll(
+        "button, #scriptStyle, #copy, #channels select, #channels input, #sound input, #sound select, #useClean",
+      ))
+        if (!["quit", "cut", "mirrorStop"].includes(b.id))
+          b.disabled =
+            value &&
+            !(
+              (responding || replaying) &&
+              ((b.closest("#liveMix") && !b.closest("#storePanel")) ||
+                ["dryLive", "liveBed"].includes(b.id) ||
+                (live && b.id === "start"))
+            );
+    }
+    let studioRequests = Promise.resolve();
+    function post(path, body = "", receive = () => {}) {
+      const send = () => request(path, body, receive);
+      if (["cancel", "quit", "room-preview", "detect"].includes(path))
+        return send();
+      const result = studioRequests.then(send);
+      studioRequests = result.catch(() => {});
+      return result;
+    }
+    async function request(path, body, receive) {
+      const response = await fetch("/" + path, {
+        method: "POST",
+        headers: { "X-Session": "__KEY__" },
+        body,
+      });
+      if (!response.ok)
+        throw Error("Restart the local studio and refresh this tab.");
+      const reader = response.body
+        .pipeThrough(new TextDecoderStream())
+        .getReader();
+      let buffer = "";
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        buffer += value;
+        const lines = buffer.split("\n");
+        buffer = lines.pop();
+        for (const line of lines) {
+          const evt = JSON.parse(line);
+          if (evt.error) throw Error(evt.error);
+          receive(evt);
+        }
+      }
+    }
+    async function run(fn) {
+      if (busy) return;
+      controls(true);
+      $("error").textContent = "";
+      try {
+        await fn();
+      } catch (e) {
+        stopMic();
+        endLive();
+        status("");
+        $("error").textContent = e.message;
+      } finally {
+        controls(false);
+        $("cut").disabled = true;
+      }
+    }
+    let silenceWatch;
+    function stopMic() {
+      clearInterval(silenceWatch);
+      recording = false;
+      node?.disconnect();
+      node = null;
+      stream?.getTracks().forEach((t) => t.stop());
+      stream = null;
+      $("mic").textContent = $("ref").src
+        ? "Record again"
+        : "●  Record my voice";
+      $("mic").classList.remove("hot");
+    }
+    async function context() {
+      if (!ctx) ctx = new AudioContext();
+      await ctx.resume();
+    }
+    async function capture(mode) {
+      endMonitor();
+      await context();
+      preview.pause();
+      $("ref").pause();
+      const mic = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: mode !== "ambience",
+          noiseSuppression: mode !== "ambience",
+          autoGainControl: mode !== "ambience",
+        },
+      });
+      stream = mic;
+      if (!ctx.loaded) {
+        const url = URL.createObjectURL(
+          new Blob(
+            [
+              'class Input extends AudioWorkletProcessor {process(i){this.port.postMessage(i[0][0] || new Float32Array(128));return true}} registerProcessor("input",Input)',
+            ],
+            { type: "text/javascript" },
+          ),
+        );
+        try {
+          await ctx.audioWorklet.addModule(url);
+          ctx.loaded = true;
+        } finally {
+          URL.revokeObjectURL(url);
+        }
+      }
+      node = new AudioWorkletNode(ctx, "input");
+      ctx.createMediaStreamSource(stream).connect(node);
+      node.connect(ctx.destination);
+      recording = true;
+      frames = [];
+      samples = 0;
+      voiced = quiet = 0;
+      let ticks = 0,
+        lastInput = performance.now();
+      // Firefox can suspend the input graph when a track goes silent. End
+      // an active turn on wall time as well as on explicit silent samples.
+      clearInterval(silenceWatch);
+      if (mode === "live")
+        silenceWatch = setInterval(() => {
+          if (
+            !live ||
+            !recording ||
+            stream !== mic ||
+            busy ||
+            waiting ||
+            voiced < 0.09
+          )
+            return;
+          const gap = (performance.now() - lastInput) / 1000;
+          if (gap < 0.12) return;
+          quiet = Math.max(quiet, gap);
+          if (!pendingCaption) caption();
+          submitCaption();
+        }, 40);
+      if (mode === "live") {
+        mic.getAudioTracks()[0].onended = () => {
+          if (stream === mic) {
+            endLive();
+            status(
+              "Microphone disconnected. Select a microphone and start again.",
+            );
+          }
+        };
+      }
+      node.port.onmessage = ({ data: x }) => {
+        lastInput = performance.now();
+        if (
+          !recording ||
+          stream !== mic ||
+          waiting ||
+          (mode === "live" && !$("mirrorConsent").hidden)
+        )
+          return;
+        if (
+          busy &&
+          !(mode === "live" && responding && live && $("barge").checked)
+        )
+          return;
+        const level = Math.sqrt(x.reduce((s, n) => s + n * n, 0) / x.length);
+        if (mode === "live" && responding) overlap = true;
+        frames.push(x);
+        samples += x.length;
+        if (mode === "ambience") {
+          const t = samples / ctx.sampleRate,
+            clapping = roomMode === "clap";
+          if (++ticks % 12 === 0)
+            $("roomHint").textContent =
+              (clapping
+                ? t < 1
+                  ? "Wait…"
+                  : t < 2
+                    ? "Clap once now"
+                    : "Let it fade…"
+                : "Listening to the room…") +
+              " " +
+              t.toFixed(1) +
+              " s";
+          if (t >= (clapping ? 4 : 29.9)) finishRoom();
+          return;
+        }
+        if (++ticks % 9 === 0 && !meter) draw(level);
+        if (mode === "record") {
+          $("timer").textContent =
+            (samples / ctx.sampleRate).toFixed(1) + " / 20 s";
+          if (samples >= ctx.sampleRate * 19.9) finish();
+        } else {
+          detectSpeech(x.length);
+        }
+      };
+    }
+    function encode(keep = false, seconds = Infinity) {
+      const windowSize = Math.min(
+        samples,
+        Math.round(seconds * ctx.sampleRate),
+      );
+      const all = new Float32Array(windowSize);
+      let offset = windowSize;
+      for (let i = frames.length - 1; i >= 0 && offset > 0; i--) {
+        const f = frames[i],
+          size = Math.min(f.length, offset);
+        offset -= size;
+        all.set(f.subarray(f.length - size), offset);
+      }
+      const step = ctx.sampleRate / 16000;
+      const out = new Int16Array(Math.floor(windowSize / step));
+      for (let j = 0; j < out.length; j++) {
+        let sum = 0,
+          a = Math.floor(j * step),
+          b = Math.floor((j + 1) * step);
+        for (let k = a; k < b; k++) sum += all[k];
+        out[j] = Math.max(-1, Math.min(1, sum / (b - a))) * 32767;
+      }
+      if (!keep) {
+        frames = [];
+        samples = 0;
+      }
+      return out;
+    }
+    function finish() {
+      stopMic();
+      run(async () => {
+        status("Transcribing locally…");
+        await post("record", encode(), (e) => {
+          if (e.reference) {
+            resetIsolation();
+            $("ref").src = e.reference;
+            $("review").hidden = false;
+            $("consent").checked = false;
+            $("words").value = e.transcript;
+            $("recordName").value = "";
+            $("review").scrollIntoView({ block: "nearest" });
+            $("mic").textContent = "Record again";
+          }
+        });
+        status("Listen back and correct any words before testing.");
+      });
+    }
+    $("mic").onclick = () =>
+      recording
+        ? finish()
+        : run(async () => {
+            await capture("record");
+            $("mic").textContent = "■  Stop recording";
+            $("mic").classList.add("hot");
+            status("Recording…");
+          });
+    $("test").onclick = () =>
+      run(async () => {
+        $("ref").pause();
+        go("audition");
+        $("bar").hidden = false;
+        $("bar").value = 0;
+        $("ready").hidden = true;
+        status("Warming the first model. This may take a minute.");
+        try {
+          await post("compare", $("words").value, (e) => {
+            if (e.progress) {
+              $("bar").value = e.progress;
+              status(
+                e.progress === 8
+                  ? "Checking transcripts and speaker similarity…"
+                  : "Generated " + e.progress + " of 8 clips…",
+              );
+            }
+            if (e.takes) {
+              takes = e.takes;
+              pick = e.pick;
+              show = false;
+              grid();
+              $("ready").hidden = false;
+              $("bar").hidden = true;
+              status(
+                "Listen blind, then choose any take to start a conversation.",
+              );
+            }
+          });
+        } catch (e) {
+          go("record");
+          throw e;
+        }
+      });
+    function play(url, b) {
+      resetAudio();
+      preview.pause();
+      $("roomPlayer").pause();
+      $("bedListen").textContent = "Listen to room";
+      document
+        .querySelectorAll(".playing")
+        .forEach((n) => n.classList.remove("playing"));
+      preview.src = url;
+      b.classList.add("playing");
+      preview.onended = () => {
+        b.classList.remove("playing");
+        $("bedListen").textContent = "Listen to room";
+      };
+      preview.play().catch((e) => {
+        if (e.name !== "AbortError")
+          $("error").textContent = "Playback failed. Try again.";
+      });
+    }
+    $("original").onclick = () => play($("ref").src, $("original"));
+    $("reveal").onclick = () => {
+      show = !show;
+      grid();
+    };
+    function grid() {
+      $("grid").replaceChildren();
+      $("reveal").textContent = show ? "Hide models" : "Reveal models";
+      for (const [k, c] of Object.entries(takes)) {
+        const a = document.createElement("article");
+        $("grid").append(a);
+        const m = c.summary;
+        a.innerHTML =
+          '<label></label><p></p><div class="row"><button>▶ Line 1</button><button>▶ Line 2</button></div><br><button class="main">Use this voice →</button>';
+        a.querySelector("label").textContent =
+          "Take " + k + (show && k === pick ? " · Suggested" : "");
+        a.querySelector("p").textContent = show
+          ? "Qwen " +
+            c.size.slice(1) +
+            "B · Temp " +
+            c.temp +
+            " · " +
+            Math.round(m.onset * 1000) +
+            " ms estimated · " +
+            m.similarity.toFixed(3) +
+            " similarity · " +
+            m.flags +
+            " flags"
+          : "Two sentences · Same reference";
+        a.querySelectorAll(".row button").forEach(
+          (b, i) => (b.onclick = () => play(c.clips[i], b)),
+        );
+        a.querySelector(".main").onclick = () =>
+          run(async () => {
+            preview.pause();
+            await context();
+            status("Preparing the voice and checking Ollama…");
+            await post("choose", k, (e) => {
+              if (e.warming) status("Warming up this voice…");
+              if (e.preparing) status("Loading local chat and speech models…");
+              if (e.brain) {
+                go("live");
+                $("log").replaceChildren();
+                showEngine(e);
+                $("liveTitle").textContent = "Take " + k;
+                $("details").textContent =
+                  "Take " +
+                  k +
+                  " · Qwen " +
+                  c.size.slice(1) +
+                  "B voice · " +
+                  e.brain +
+                  " replies. Speak and pause to send. Headphones recommended.";
+              }
+            });
+          });
+      }
+    }
+    let responding = false,
+      pendingCaption = null,
+      captionBusy = false,
+      waiting = false;
+    let detectionEpoch = 0,
+      detectionSamples = 0,
+      detecting = false;
+    let overlap = false;
+    function discardSpeech() {
+      overlap = false;
+      detectionEpoch++;
+      detectionSamples = 0;
+      detecting = false;
+      frames = [];
+      samples = voiced = quiet = 0;
+      pendingCaption = null;
+      waiting = false;
+    }
+    function caption() {
+      if (
+        captionBusy ||
+        pendingCaption ||
+        busy ||
+        samples < ctx.sampleRate * 0.3
+      )
+        return;
+      const probe = {
+        overlap,
+        at: performance.now() - quiet * 1000,
+        audio: encode(true, waiting && voiced < 0.09 ? 6 : Infinity),
+      };
+      pendingCaption = probe;
+      captionBusy = true;
+      post("caption", probe.audio, (e) => {
+        if (e.caption) probe.text = e.caption;
+      })
+        .catch((error) => {
+          probe.error = error.message;
+        })
+        .finally(() => {
+          captionBusy = false;
+          if (!live || probe !== pendingCaption) return;
+          probe.ready = true;
+          submitCaption();
+        });
+    }
+    function submitCaption() {
+      if (
+        !pendingCaption?.ready ||
+        busy ||
+        (!waiting && quiet < Number($("waitTime").value))
+      )
+        return;
+      const probe = pendingCaption;
+      if (mirror && !mirror.seconds && !waiting && quiet < 0.85) return;
+      // Avoid treating a greeting, a hesitation or an unfinished edit as a whole turn.
+      if (
+        !waiting &&
+        quiet < 0.57 &&
+        /(?:^(?:hey|um|uh|okay|so|can you|could you|let.s|hey can you)|\b(?:and|then|into a|change this to|switch to|turn the|make it|give me a))[.!?, ]*$/i.test(
+          probe.text || "",
+        )
+      ) {
+        status("Listening…");
+        return;
+      }
+      discardSpeech();
+      if (!probe.text) {
+        status(probe.error || "Please try that again.");
+        return;
+      }
+      if (mirrorCommand(probe.text)) return;
+      if (
+        mirror &&
+        !mirror.frozen &&
+        probe.audio.length <= 16 * 16000 &&
+        !probe.overlap
+      ) {
+        sampleMirror(probe);
+        return;
+      }
+      if (mirror && !mirror.seconds) {
+        status("Read the line again without other audio.");
+        return;
+      }
+      turn("talk", probe.text, probe.at);
+    }
+    // Classify a rolling window independently of transcription and synthesis.
+    // Keep only pre-roll until speech is confirmed. Never build an HTTP backlog.
+    function detectSpeech(count) {
+      if (samples > ctx.sampleRate * 29) {
+        discardSpeech();
+        status("Too much audio. Please repeat a shorter phrase.");
+        return;
+      }
+      if (voiced < 0.09) {
+        // Manual send can recover the last six seconds even if the detector misses a soft voice.
+        const retain = voiced > 0 ? 0.8 : 6;
+        while (samples > ctx.sampleRate * retain)
+          samples -= frames.shift().length;
+      }
+      detectionSamples += count;
+      if (detecting || detectionSamples < ctx.sampleRate * 0.064) return;
+      const epoch = detectionEpoch,
+        dt = detectionSamples / ctx.sampleRate;
+      detecting = true;
+      detectionSamples = 0;
+      const input = encode(true, 0.768);
+      if (!input.subarray(-1024).some((v) => Math.abs(v) > 12)) {
+        detecting = false;
+        hear(0, Math.min(0.14, dt));
+        return;
+      }
+      post("detect", input, (e) => {
+        if (epoch !== detectionEpoch || !live || waiting) return;
+        if (e.probability !== undefined)
+          hear(e.probability, Math.min(0.14, dt));
+      })
+        .catch((err) => {
+          if (epoch === detectionEpoch && live) status(err.message);
+        })
+        .finally(() => {
+          if (epoch === detectionEpoch) detecting = false;
+        });
+    }
+    function hear(probability, dt) {
+      if (probability > (voiced >= 0.09 ? 0.38 : 0.64)) {
+        voiced += dt;
+        quiet = 0;
+        pendingCaption = null;
+      } else {
+        quiet += dt;
+        if (voiced < 0.09 && quiet > 0.14) voiced = 0;
+      }
+      if (voiced < 0.09) return;
+      if (responding && !interrupted) {
+        if (voiced < 0.17) return;
+        interrupt();
+      }
+      if (busy) return;
+      if (samples > ctx.sampleRate * 27) {
+        sendSpeech();
+        return;
+      }
+      if (quiet < 0.06) {
+        status("Hearing you…");
+        return;
+      }
+      if (!pendingCaption) caption();
+      if (quiet >= Number($("waitTime").value)) {
+        status("Transcribing…");
+        submitCaption();
+      }
+    }
+    function sendSpeech() {
+      if (!live || busy || waiting) return;
+      if (samples < ctx.sampleRate * 0.3) {
+        status("Say a little more first.");
+        return;
+      }
+      waiting = true;
+      status("Transcribing…");
+      if (!pendingCaption) {
+        if (captionBusy) {
+          const id = detectionEpoch;
+          waiting = false;
+          setTimeout(() => {
+            if (live && id === detectionEpoch) sendSpeech();
+          }, 60);
+          return;
+        }
+        caption();
+      }
+      submitCaption();
+    }
+    $("sendNow").onclick = sendSpeech;
+    let mirror = null,
+      mirrorTimer,
+      mirrorEpoch = 0;
+    function closeMirror(remote = true) {
+      const existed = !!mirror;
+      clearTimeout(mirrorTimer);
+      mirrorEpoch++;
+      mirror = null;
+      $("mirrorReview").textContent = "";
+      $("mirrorConsent").hidden =
+        $("mirrorActive").hidden =
+        $("mirrorStore").hidden =
+        $("mirrorStop").hidden =
+          true;
+      $("mirrorName").value = "";
+      $("mirrorStart").hidden = false;
+      $("mirrorState").textContent = "Off";
+      if (!existed) return;
+      if (remote) req("mirror", { op: "off" }).catch(() => {});
+      $("mirrorLine").textContent = $("mirrorNote").textContent = "";
+      $("liveTitle").textContent = voice?.name || "Voice test";
+      $("keepMix").hidden = $("speakerBar").hidden = false;
+      clearReply();
+      clearDirection();
+      discardSpeech();
+      $("turns").replaceChildren();
+      $("log").textContent = "";
+      if (live) listen();
+    }
+    function drawMirror(e) {
+      if (!e.mirror) return;
+      mirror = e.mirror;
+      $("mirrorReview").textContent = mirror.review || "";
+      if (!mirror.frozen) $("mirrorStore").hidden = true;
+      $("mirrorStart").hidden = $("mirrorConsent").hidden = true;
+      $("mirrorActive").hidden = $("mirrorStop").hidden = false;
+      $("keepMix").hidden = $("speakerBar").hidden = true;
+      $("mirrorState").textContent = mirror.seconds
+        ? (mirror.frozen ? "Locked · " : "Using ") +
+          mirror.seconds.toFixed(1) +
+          " s"
+        : "Read aloud";
+      $("mirrorLine").textContent = mirror.prompt;
+      $("mirrorNote").textContent =
+        mirror.note || "Speak alone, in one go. Use headphones.";
+      $("mirrorTools").hidden = !mirror.seconds;
+      $("mirrorProgress").value = mirror.seconds;
+      $("mirrorFreeze").textContent = mirror.frozen
+        ? "Resume updates"
+        : "Freeze reference";
+      $("mirrorFreeze").hidden = mirror.seconds >= 10;
+      if (mirror.seconds) $("liveTitle").textContent = "My voice";
+      renewMirror();
+    }
+    function renewMirror() {
+      clearTimeout(mirrorTimer);
+      mirrorTimer = setTimeout(() => {
+        closeMirror();
+        status("Mirror ended after five minutes.");
+      }, 300000);
+    }
+    function offerMirror() {
+      if (mirror || !fromDesign || busy) return;
+      discardSpeech();
+      $("mirrorConsent").hidden = false;
+      $("mirrorStart").hidden = true;
+      status("Confirm before capturing your voice.");
+    }
+    $("mirrorStart").onclick = offerMirror;
+    $("mirrorCancel").onclick = () => {
+      closeMirror();
+      if (live) listen();
+      else status("Mic off.");
+    };
+    $("mirrorStop").onclick = () => {
+      if (responding) interrupt();
+      if (replaying) halt();
+      closeMirror();
+    };
+    $("mirrorAgree").onclick = () =>
+      run(async () => {
+        if (!live) await beginConversation();
+        clearReply();
+        clearDirection();
+        showStore(false);
+        discardSpeech();
+        await req("mirror", { op: "start", consent: true }, drawMirror);
+        status("Read the line below.");
+      });
+    $("mirrorFreeze").onclick = () =>
+      run(() => req("mirror", { op: "freeze" }, drawMirror));
+    $("mirrorKeep").onclick = () =>
+      run(async () => {
+        if (!mirror.frozen) await req("mirror", { op: "freeze" }, drawMirror);
+        $("mirrorStore").hidden = !$("mirrorStore").hidden;
+        if (!$("mirrorStore").hidden) $("mirrorName").focus();
+      });
+    $("mirrorSave").onclick = () =>
+      run(async () => {
+        const name = $("mirrorName").value.trim();
+        if (!name || name.toLowerCase() === "default") {
+          $("mirrorNote").textContent = "Choose a name other than default.";
+          return;
+        }
+        await req("mirror", { op: "save", consent: true, name }, (e) => {
+          if (!e.candidate) return;
+          catalog.unshift(e.candidate);
+          filterVoices();
+          syncSpeaker();
+          $("mirrorStore").hidden = true;
+          $("mirrorNote").textContent =
+            "Saved “" +
+            name +
+            "” in Voice Library. Stopping removes only the working reference.";
+        });
+      });
+    function mirrorCommand(text) {
+      if (!fromDesign) return false;
+      const t = text
+        .toLowerCase()
+        .replace(/[^a-z ]/g, "")
+        .trim();
+      if (
+        mirror &&
+        /^(?:(?:hey|please|okay) )*(?:stop|end|turn off|disable) (?:mirror(?: mode)?|voice mirror|(?:replicating|mirroring|copying|cloning|using) my voice)$/.test(
+          t,
+        )
+      ) {
+        $("mirrorStop").click();
+        return true;
+      }
+      if (
+        mirror?.seconds &&
+        /^(?:freeze|lock|resume|pause) (?:mirror|the reference|my voice|updates|reference)$/.test(
+          t,
+        )
+      ) {
+        if (
+          mirror.frozen === t.startsWith("resume") &&
+          !$("mirrorFreeze").hidden
+        )
+          $("mirrorFreeze").click();
+        return true;
+      }
+      if (
+        /^(?:(?:hey|okay|ok|please|could you|can you|lets|now|start to|start) )*(?:(?:replicate|copy|clone|mirror|use|mimic|replicating|copying|cloning) my voice|(?:enable |turn on )?mirror mode)(?: please| now)?$/.test(
+          t,
+        )
+      ) {
+        offerMirror();
+        return true;
+      }
+      return false;
+    }
+    async function sampleMirror(probe) {
+      const epoch = mirrorEpoch,
+        first = !mirror.seconds;
+      let raw = "";
+      const bytes = new Uint8Array(
+        probe.audio.buffer,
+        probe.audio.byteOffset,
+        probe.audio.byteLength,
+      );
+      for (let i = 0; i < bytes.length; i += 8192)
+        raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      waiting = true;
+      try {
+        await req("mirror", { op: "sample", audio: btoa(raw) }, (e) => {
+          if (epoch === mirrorEpoch) drawMirror(e);
+        });
+        if (epoch !== mirrorEpoch || !live) return;
+        waiting = false;
+        if (!mirror.seconds) {
+          listen();
+          return;
+        }
+        turn(
+          first ? "preview" : "talk",
+          first ? "Voice preview" : probe.text,
+          probe.at,
+        );
+      } catch (e) {
+        closeMirror();
+        status(e.message);
+      } finally {
+        if (epoch === mirrorEpoch) waiting = false;
+      }
+    }
+    function endLive() {
+      closeMirror();
+      live = false;
+      $("sendNow").hidden = true;
+      discardSpeech();
+      muteBed();
+      stopMic();
+      $("engine").disabled = busy;
+      $("start").textContent = "Start conversation";
+      $("start").classList.remove("hot");
+    }
+    function listen() {
+      discardSpeech();
+      status("Listening…");
+    }
+    function interrupt() {
+      if (interrupted || !responding) return;
+      halt();
+      post("cancel").catch(() => {});
+      status("Stopping…");
+    }
+    $("start").onclick = () => {
+      if (live) {
+        if (replaying) halt();
+        else interrupt();
+        endLive();
+        status("Mic off.");
+        return;
+      }
+      run(beginConversation);
+    };
+    async function beginConversation() {
+      if (!validRole() || live) return;
+      await capture("live");
+      startBed();
+      live = true;
+      $("sendNow").hidden = false;
+      listen();
+      $("start").classList.add("hot");
+      $("start").textContent = "End conversation";
+    }
+    function validRole() {
+      if ($("role").value !== "custom" || $("character").value.trim())
+        return true;
+      $("character").focus();
+      status("Describe your character first.");
+      return false;
+    }
+    function newScenario() {
+      clearDirection();
+      clearReply();
+      $("character").hidden = $("role").value !== "custom";
+      $("log").replaceChildren();
+      $("timing").textContent = "";
+      discardSpeech();
+    }
+    $("role").onchange = newScenario;
+    $("character").oninput = newScenario;
+    let groups = {},
+      priorSpeaker = null;
+    const moves = new Map();
+    function finishMove(k, manual = false) {
+      const motion = moves.get(k);
+      if (!motion) return;
+      cancelAnimationFrame(motion.frame);
+      moves.delete(k);
+      if (!manual) {
+        $(k).value = motion.to;
+        showValue(k);
+      }
+    }
+    function moveSlider(k, from, to) {
+      finishMove(k);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const start = performance.now(),
+        motion = { to };
+      moves.set(k, motion);
+      function step(now) {
+        const x = Math.max(0, Math.min(1, (now - start) / 540));
+        $(k).value = Math.round(from + (to - from) * (1 - Math.pow(1 - x, 3)));
+        showValue(k);
+        if (x < 1) motion.frame = requestAnimationFrame(step);
+        else moves.delete(k);
+      }
+      step(start);
+    }
+    function syncSpeaker() {
+      if (!fromDesign || !voice) return;
+      const list = $("speakerPick");
+      list.replaceChildren(
+        ...[voice, ...catalog, ...drafts]
+          .filter((v, i, arr) => arr.findIndex((w) => w.key === v.key) === i)
+          .map((v) => new Option(v.name, v.key)),
+      );
+      list.value = voice.key;
+      for (const b of $("speakerChoices").children)
+        b.setAttribute(
+          "aria-pressed",
+          String(!voice.draft && groups[b.dataset.group]?.includes(voice.name)),
+        );
+    }
+    for (const b of $("speakerChoices").children)
+      b.onclick = () =>
+        turn("edit", "Switch to a " + b.dataset.group + " voice");
+    $("cycle").onclick = () => turn("edit", "Next voice");
+    $("speakerPick").onchange = () => {
+      const key = $("speakerPick").value,
+        v = [...catalog, ...drafts].find((v) => v.key === key);
+      if (v)
+        turn("pick", "Switch to " + v.name, null, {
+          key,
+          draft: drafts.some((v) => v.key === key),
+        });
+    };
+    $("clearTurns").onclick = () => {
+      $("turns").replaceChildren();
+      $("log").textContent = "";
+    };
+    function trace(text) {
+      const row = document.createElement("li"),
+        heard = document.createElement("strong"),
+        result = document.createElement("span");
+      heard.textContent = text;
+      result.textContent = "Listening";
+      row.append(heard, result);
+      $("turns").prepend(row);
+      if ($("turns").children.length > 12) $("turns").lastChild.remove();
+      return result;
+    }
+    let focusedKnob = null,
+      previousMix = null,
+      storagePath = "";
+    function clearDirection() {
+      priorSpeaker = null;
+      previousMix = null;
+      focusedKnob = null;
+      $("undoEdit").hidden = true;
+      $("changes").textContent = "";
+      for (const row of document.querySelectorAll(".mKnob.changed"))
+        row.classList.remove("changed");
+    }
+    $("direct").onchange = () => {
+      $("examples").hidden = !$("direct").checked;
+    };
+    $("undoEdit").onclick = () => turn("edit", "Undo that");
+    function applyDirection(cfg, before, speaker) {
+      const old = voice;
+      if (speaker) {
+        selectVoice(speaker, speaker.draft);
+        syncSpeaker();
+        $("liveTitle").textContent = voice.name;
+      }
+      const keys = Object.keys(cfg).filter((k) => cfg[k] !== before[k]);
+      if (!keys.length && !speaker) {
+        $("changes").textContent = "Already at that setting.";
+        return;
+      }
+      clearDirection();
+      if (speaker) priorSpeaker = { key: old.key, draft: old.draft };
+      previousMix = before;
+      $("undoEdit").hidden = false;
+      updateOptions(cfg);
+      setupState();
+      const changes = keys.map((k) => {
+        if (k in knobs) {
+          $(k).closest("label").classList.add("changed");
+          return (
+            (k === "color" ? "Tone" : knobs[k][0]) +
+            " " +
+            $(k).nextElementSibling.textContent
+          );
+        }
+        if (k === "adapt") return cfg.adapt ? "Adapt on" : "Adapt off";
+        return (
+          $(k === "mic" ? "micType" : k).selectedOptions[0]?.textContent ||
+          cfg[k]
+        );
+      });
+      if (speaker) changes.unshift(old.name + " → " + voice.name);
+      $("changes").textContent = changes.join(" · ");
+      for (const k of keys) if (k in knobs) moveSlider(k, before[k], cfg[k]);
+      if (voiceBus) {
+        voiceBus.bypass = false;
+        if (keys.includes("environment") || keys.includes("level")) startBed();
+      }
+      refreshMix();
+    }
+    $("keepMix").onclick = () => showStore($("storePanel").hidden);
+    let meter, meterFrame;
+    function stopMeter() {
+      cancelAnimationFrame(meterFrame);
+      meter?.disconnect();
+      meter = null;
+      bars.fill(0);
+      if (stage === "live") draw(0);
+    }
+    function voiceMeter() {
+      if (meter) return meter;
+      meter = ctx.createAnalyser();
+      meter.fftSize = 1024;
+      meter.connect(voiceBus?.source || ctx.destination);
+      const data = new Float32Array(meter.fftSize);
+      bars.fill(0);
+      function paint() {
+        meter.getFloatTimeDomainData(data);
+        const level = Math.sqrt(
+          data.reduce((sum, x) => sum + x * x, 0) / data.length,
+        );
+        if (
+          level > 0.001 &&
+          !replaying &&
+          $("liveStatus").textContent !== "Speaking…"
+        )
+          status("Speaking…");
+        draw(level);
+        meterFrame = requestAnimationFrame(paint);
+      }
+      paint();
+      return meter;
+    }
+    let lastReply = [],
+      replaying = false;
+    function clearReply() {
+      lastReply = [];
+      $("replyWav").hidden = $("replay").hidden = true;
+      updateWav();
+      $("stats").hidden = true;
+      $("stats").open = false;
+    }
+    function showEngine(e) {
+      groups = e.groups || {};
+      syncSpeaker();
+      $("engine").replaceChildren(
+        ...e.engines.map(
+          (name) =>
+            new Option(
+              name === "qwen3:1.7b"
+                ? "Fast · Qwen 1.7B"
+                : name === "qwen3:8b"
+                  ? "Full · Qwen 8B"
+                  : name,
+              name,
+            ),
+        ),
+      );
+      $("engine").value = e.brain;
+      $("engine").hidden = e.engines.length < 2;
+      $("details").textContent =
+        "Local · Whisper " +
+        e.recognizer +
+        ($("engine").hidden ? " · " + e.brain : "") +
+        " · Qwen speech";
+    }
+    $("engine").onchange = () =>
+      run(async () => {
+        status("Preparing local model…");
+        await post("engine", $("engine").value, (e) => {
+          if (e.brain) showEngine(e);
+        });
+        status("");
+      });
+    $("replay").onclick = () =>
+      run(async () => {
+        if (!lastReply.length) return;
+        discardSpeech();
+        replaying = true;
+        controls(true);
+        sources = [];
+        next = 0;
+        interrupted = false;
+        $("cut").disabled = false;
+        try {
+          await context();
+          status("Replaying…");
+          for (const str of lastReply) queue(str);
+          while (!interrupted && ctx.currentTime < next + 0.09)
+            await new Promise((r) => setTimeout(r, 35));
+        } finally {
+          stopMeter();
+          replaying = false;
+          if (live) listen();
+          else status("Mic off.");
+        }
+      });
+    function queue(str, matched = false) {
+      const bytes = Uint8Array.from(atob(str), (x) => x.charCodeAt(0)),
+        x = new Int16Array(bytes.buffer);
+      const b = ctx.createBuffer(1, x.length, 24000);
+      b.copyToChannel(
+        Float32Array.from(x, (n) => n / 32768),
+        0,
+      );
+      const src = ctx.createBufferSource();
+      src.buffer = b;
+      src.connect(voiceMeter());
+      // Reserve a small lead once. Later blocks use the exact previous end,
+      // even if only a few milliseconds remain before the boundary.
+      next =
+        next > ctx.currentTime
+          ? next
+          : ctx.currentTime +
+            (replaying || matched ? 0.025 : Math.max(0.075, 0.31 - b.duration));
+      src.start(next);
+      next += b.duration;
+      sources.push(src);
+      const onset = x.findIndex((n) => Math.abs(n) > 490);
+      return onset < 0
+        ? 0
+        : performance.now() +
+            1000 * (next - b.duration - ctx.currentTime + onset / 24000);
+    }
+    function halt() {
+      interrupted = true;
+      for (const s of sources) s.stop();
+      stopMeter();
+      sources = [];
+      next = 0;
+    }
+    $("cut").onclick = () => (replaying ? halt() : interrupt());
+    function turn(path, body, captionAt, pick = null) {
+      if (busy || waiting || !validRole()) return;
+      if (path === "text" && mirrorCommand(body)) return;
+      if (!$("mirrorConsent").hidden || (mirror && !mirror.seconds)) {
+        status("Complete or cancel voice setup first.");
+        return;
+      }
+      if (mirror) renewMirror();
+      responding = true;
+      interrupted = false;
+      discardSpeech();
+      run(async () => {
+        await context();
+        if (interrupted) return;
+        sources = [];
+        next = 0;
+        $("cut").disabled = false;
+        status("One moment…");
+        const began = performance.now();
+        clearReply();
+        let first,
+          phraseAt,
+          matched = false;
+        const buffered = [];
+        $("timing").textContent = "";
+        const cfg = fromDesign ? config() : {};
+        let action = null,
+          changed = false;
+        await post(
+          "rehearse",
+          JSON.stringify({
+            text: body,
+            mirroring: !!mirror,
+            mirrorPreview: path === "preview",
+            direct:
+              fromDesign && ($("direct").checked || path === "edit" || !!pick),
+            pick: pick?.key,
+            pickDraft: pick?.draft,
+            restore: priorSpeaker,
+            previous: fromDesign ? previousMix : null,
+            focus: focusedKnob,
+            role: $("role").value,
+            custom: $("character").value,
+            settings: cfg,
+          }),
+          (e) => {
+            if (interrupted && !e.speaker) return;
+            if (e.notice) {
+              changed = true;
+              $("changes").textContent = e.notice;
+              if (action) action.textContent = "No change · " + e.notice;
+            }
+            if (e.edit) {
+              if (e.speaker && mirror) closeMirror(false);
+              matched = e.matched;
+              changed = true;
+              applyDirection(e.edit, cfg, e.speaker);
+              if (action) action.textContent = $("changes").textContent;
+              if (e.matched) $("changes").textContent += " · Same take";
+            }
+            if (e.user) {
+              $("log").textContent = e.user;
+              action = trace(e.user);
+            }
+
+            if (e.synthesizing && !phraseAt) {
+              phraseAt = performance.now();
+              if (action && !changed)
+                action.textContent = "Conversation · " + $("engine").value;
+            }
+            if (e.audio) {
+              buffered.push(e.audio);
+              const scheduled = queue(e.audio, matched);
+              if (!first && scheduled) {
+                first = scheduled;
+                $("latency").textContent =
+                  ((first - (captionAt || began)) / 1000).toFixed(2) +
+                  " s to speech";
+                $("stats").hidden = false;
+                $("timing").textContent =
+                  (captionAt
+                    ? "Input " + Math.round(began - captionAt) + " ms · "
+                    : "") +
+                  "Reply " +
+                  Math.round(phraseAt - began) +
+                  " ms · Voice " +
+                  Math.round(first - phraseAt) +
+                  " ms. Estimated playback onset before the speaker or headphone delay.";
+              }
+            }
+          },
+        );
+        while (!interrupted && ctx.currentTime < next + 0.09)
+          await new Promise((r) => setTimeout(r, 50));
+        if (!interrupted && buffered.length) {
+          lastReply = buffered;
+          $("replyWav").hidden = !fromDesign;
+          $("replay").hidden = false;
+          updateWav();
+        }
+        if (live) {
+          if (!interrupted) listen();
+          else status("Listening…");
+        } else status("Mic off. Type or start talking.");
+      }).finally(() => {
+        stopMeter();
+        responding = false;
+      });
+    }
+    $("message").form.onsubmit = (e) => {
+      e.preventDefault();
+      if (!busy && $("message").value.trim() && validRole()) {
+        turn("text", $("message").value);
+        $("message").value = "";
+      }
+    };
+    $("back").onclick = () => {
+      showStore(false);
+      endLive();
+      stopBus();
+      go(fromDesign ? "design" : "audition");
+      if (fromDesign) ink(voice);
+    };
+    $("reset").onclick = () =>
+      run(async () => {
+        endLive();
+        preview.pause();
+        $("ref").pause();
+        stopBus();
+        await post("clear");
+        location.reload();
+      });
+    $("quit").onclick = async () => {
+      halt();
+      endLive();
+      preview.pause();
+      $("ref").pause();
+      stopBus();
+      $("roomPlayer").pause();
+      await post("quit");
+      document.querySelector("main").textContent =
+        "Studio closed. You can close this tab.";
+    };
+    window.onpagehide = () => {
+      if (mirror)
+        fetch("/mirror", {
+          method: "POST",
+          headers: { "X-Session": "__KEY__" },
+          body: JSON.stringify({ op: "off" }),
+          keepalive: true,
+        }).catch(() => {});
+      stopBus();
+      stopMic();
+      halt();
+    };
+    let catalog = [],
+      drafts = [],
+      voice = null,
+      fromDesign = false,
+      example = 0;
+    const ideas = [
+      "A woman in her early thirties, warm and close, low mid register, lightly husky, unhurried, with a subtle southern British accent and a dry smile. Conversational, no announcer projection.",
+      "A thoughtful older man, deep and grainy, American Midwest. Patient pauses, intimate late-night radio, gently amused, never booming.",
+      "A young adult woman with a clear bright Dublin accent, lively and precise consonants, quick changes in pitch, speaking excitedly to a close friend.",
+      "A man in his thirties with an airy light tenor, gentle West Coast American vowels and quick conversational timing. Easy, playful and curious.",
+      "A woman in her fifties with precise English, a resonant dark alto and a measured, matter-of-fact delivery. Crisp consonants. Quietly authoritative.",
+      "An adult male with a soft, breathy London voice. Slightly rough and bright at the top. Relaxed pauses, a private aside, understated and mischievous.",
+    ];
+
+    let spectrum = false;
+    function clock(seconds) {
+      return (
+        "0:" +
+        Math.floor(seconds).toString().padStart(2, "0") +
+        "." +
+        (Math.floor(seconds * 10) % 10)
+      );
+    }
+    function ink(v) {
+      if (v && takeVisual) v = takeVisual;
+      const g = $("art").getContext("2d");
+      g.clearRect(0, 0, 2200, 310);
+      if (!v) return;
+      if (spectrum) {
+        for (let j = 0; j < v.bands[0].length; j++) {
+          g.beginPath();
+          v.bands.forEach((b, i) => {
+            const x = (i * 2200) / (v.bands.length - 1),
+              y = 58 + j * 7 - Math.pow(b[b.length - 1 - j] / 255, 2) * 57;
+            g.lineTo(x, y);
+          });
+          g.lineTo(2200, 310);
+          g.lineTo(0, 310);
+          g.fillStyle = "#ffffff";
+          g.fill();
+          g.strokeStyle = "#303035";
+          g.lineWidth = 2;
+          g.stroke();
+        }
+      } else {
+        const n = Math.min(
+          260,
+          Math.max(70, Math.floor($("track").clientWidth / 3.6)),
+        );
+        g.lineWidth = (2200 / n) * 0.58;
+        g.lineCap = "round";
+        for (let i = 0; i < n; i++) {
+          const sample = Math.max(
+            ...v.wave.slice(
+              Math.floor((i * 440) / n),
+              Math.floor(((i + 1) * 440) / n),
+            ),
+          );
+          const y = Math.max(1, Math.pow(sample, 0.83) * 135);
+          const x = ((i + 0.5) * 2200) / n;
+          g.strokeStyle = i / n < ratio ? "#007aff" : "#303035";
+          g.beginPath();
+          g.moveTo(x, 155 - y);
+          g.lineTo(x, 155 + y);
+          g.stroke();
+        }
+      }
+      $("elapsed").textContent = clock(v.seconds * ratio);
+      $("remaining").textContent = "−" + clock(v.seconds * (1 - ratio));
+      g.fillStyle = "#007aff";
+      g.fillRect(2194 * ratio, 0, 6, 310);
+      $("seek").value = Math.round(1000 * ratio);
+      $("seek").setAttribute(
+        "aria-valuetext",
+        (v.seconds * ratio).toFixed(1) + " seconds",
+      );
+    }
+    $("mode").onclick = () => {
+      spectrum = !spectrum;
+      $("mode").textContent = spectrum ? "Waveform" : "Spectrum";
+      $("art").setAttribute(
+        "aria-label",
+        spectrum ? "Voice spectrum" : "Voice waveform",
+      );
+      ink(voice);
+    };
+    $("seek").oninput = () => {
+      if (!voice) return;
+      ratio = Number($("seek").value) / 1000;
+      if (monitor) {
+        if (busy) return;
+        const loop = monitor.source.loop,
+          offset = ratio;
+        run(() => startMonitor(loop, offset));
+        return;
+      }
+      if (preview.src === voice.preview)
+        preview.currentTime = ratio * voice.seconds;
+      ink(voice);
+    };
+    let ratio = 0;
+    function resetAudio() {
+      endMonitor();
+      $("bedListen").textContent = "Listen to room";
+      document
+        .querySelectorAll(".playing")
+        .forEach((el) => el.classList.remove("playing"));
+      preview.pause();
+      preview.currentTime = 0;
+      ratio = 0;
+      $("listen").classList.remove("running");
+      $("listen").setAttribute("aria-label", "Play voice");
+      ink(voice);
+    }
+    function audition() {
+      if (monitor) {
+        endMonitor();
+        return;
+      }
+      if (!voice) return;
+      if (
+        rawTake ||
+        config().environment !== "studio" ||
+        config().mic !== "clean" ||
+        config().reverb ||
+        config().distance
+      ) {
+        const offset = ratio;
+        return run(() => startMonitor(false, offset));
+      }
+      if (!preview.paused && preview.src === voice.preview) {
+        preview.pause();
+        $("listen").classList.remove("running");
+        $("listen").setAttribute("aria-label", "Play voice");
+        return;
+      }
+      document
+        .querySelectorAll(".playing")
+        .forEach((el) => el.classList.remove("playing"));
+      if (preview.src !== voice.preview) preview.src = voice.preview;
+      preview.currentTime = ratio * voice.seconds;
+      preview.onended = resetAudio;
+      preview.ontimeupdate = () => {
+        if (stage === "design" && preview.src === voice?.preview) {
+          ratio = preview.currentTime / preview.duration || 0;
+          ink(voice);
+        }
+      };
+      $("listen").classList.add("running");
+      $("listen").setAttribute("aria-label", "Pause voice");
+      preview.play().catch(resetAudio);
+    }
+    function strip(v, draft) {
+      const b = document.createElement("button");
+      b.className = "strip";
+      b.setAttribute("aria-pressed", String(voice?.key === v.key));
+      b.innerHTML =
+        '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" fill="none" stroke-width="2"/></svg><span></span>';
+      b.querySelector("span").textContent = v.name;
+      b.querySelector("path").setAttribute(
+        "d",
+        Array.from({ length: 8 }, (_, i) => {
+          let n = 2 + 11 * (v.envelope?.[i] ?? 0.5);
+          return "M" + (2 + i * 3.6) + " " + (15 - n) + "v" + 2 * n;
+        }).join(""),
+      );
+      const colors = [
+        ["#65b4ff", "#2562db"],
+        ["#bb97ff", "#7540ca"],
+        ["#fc9c86", "#e54856"],
+        ["#59cabc", "#008489"],
+        ["#ffb759", "#ec6721"],
+        ["#91a0b8", "#475678"],
+      ];
+      const color = colors[v.seed % colors.length];
+      b.style.setProperty("--tint", color[0]);
+      b.style.setProperty("--shade", color[1]);
+      b.disabled = busy;
+      b.onclick = () =>
+        run(async () => {
+          if (stage !== "design" || recording) visit("design");
+          if (draft) selectVoice(v, true);
+          else await loadVoice(v.key);
+          audition();
+        });
+      return b;
+    }
+    function filterVoices() {
+      const q = $("filter").value.toLowerCase().trim();
+      const shown = catalog.filter((v) => v.name.toLowerCase().includes(q));
+      $("shelf").replaceChildren(...shown.map((v) => strip(v, false)));
+      if (!shown.length) $("shelf").textContent = "No matching voices";
+    }
+    $("filter").oninput = filterVoices;
+    function lists() {
+      filterVoices();
+      $("blindTest").hidden = drafts.length < 2;
+      $("options").replaceChildren(...drafts.map((v) => strip(v, true)));
+      $("catalog").hidden = !catalog.length;
+      $("drafts").hidden = !drafts.length;
+      $("newName").hidden = $("save").hidden = !voice?.draft;
+      $("prev").hidden = $("nextVoice").hidden = catalog.length < 2;
+    }
+    let preferred;
+    $("preferred").onclick = () =>
+      run(async () => {
+        await req("default", refKey(), (e) => {
+          if (e.default) {
+            preferred = e.default;
+            $("preferred").textContent = "Reader Voice ✓";
+            status(
+              "Selected for Resonance Reader and local apps using default.",
+            );
+          }
+        });
+      });
+    function selectVoice(v, draft = false) {
+      dropTake();
+      $("sceneName").value = "";
+      $("preferred").hidden = !v || draft;
+      $("preferred").textContent =
+        preferred === v?.key ? "Reader Voice ✓" : "Use for Reader";
+      menu(false);
+      $("saveLine").hidden = $("labResult").hidden = true;
+      $("labResult").replaceChildren();
+      voice = v ? { ...v, draft } : null;
+      setupState();
+      showStore(false);
+      $("talk").hidden = !v || stage !== "design";
+      resetAudio();
+      $("name").textContent = v?.name || "New voice";
+      $("brief").value = v ? v.prompt : ideas[0];
+      $("metrics").textContent = v
+        ? (v.pitch ? "≈ " + v.pitch + " Hz    /    " : "") +
+          v.seconds.toFixed(1) +
+          " s"
+        : "";
+      $("caption").textContent = v
+        ? v.recipe?.label ||
+          (draft
+            ? "Unsaved take"
+            : {
+                recording: "Saved recording",
+                imported: "Imported voice",
+                blend: "Blended voice",
+              }[v.source] || "Synthetic voice")
+        : "Write a description to begin.";
+      $("sleeve").hidden = $("mode").hidden = $("usable").hidden = !v;
+      $("talkLabel").textContent = "Talk with " + v?.name;
+      $("newName").value = "";
+      $("tone").hidden = !v;
+      $("tone").value = "";
+      lists();
+      status("");
+    }
+    const req = (route, obj, fn) => post(route, JSON.stringify(obj), fn);
+    const loadVoice = (key) =>
+      req("sample", { key }, (e) => {
+        if (e.candidate) selectVoice(e.candidate);
+      });
+    const refKey = () => ({ key: voice.key, draft: voice.draft });
+    async function library() {
+      await post("library", "", (e) => {
+        if (e.library) {
+          catalog = e.library;
+          preferred = e.default;
+        }
+      });
+      if (catalog.length)
+        await loadVoice(
+          catalog.find((v) => v.key === preferred)?.key || catalog[0].key,
+        );
+      else selectVoice(null);
+    }
+
+    function tab(blend) {
+      $("mixer").hidden = !blend;
+      $("description").hidden = blend;
+      $("blendTab").setAttribute("aria-pressed", String(blend));
+      $("describeTab").setAttribute("aria-pressed", String(!blend));
+      if (!blend) return;
+      const order = [...catalog].sort(
+        (a, b) => Number(b.key === voice?.key) - Number(a.key === voice?.key),
+      );
+      const recipe = voice?.recipe;
+      const rows = [0, 1, 2].map((i) => {
+        const row = document.createElement("div");
+        row.className = "channel";
+        const sel = document.createElement("select");
+        sel.setAttribute("aria-label", "Voice " + (i + 1));
+        for (const item of order) sel.add(new Option(item.name, item.key));
+        sel.value = recipe?.keys[i] || order[i].key;
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = 0;
+        input.max = 100;
+        input.value = recipe
+          ? Math.round(recipe.weights[i] * 100)
+          : [50, 30, 20][i];
+        input.setAttribute("aria-label", "Weight " + (i + 1));
+        input.oninput = updateMix;
+        row.append(sel, input, document.createElement("output"));
+        return row;
+      });
+      $("channels").replaceChildren(...rows);
+      updateMix();
+    }
+    function updateMix() {
+      const sliders = [...$("channels").querySelectorAll("input")];
+      const sum = sliders.reduce((a, b) => a + Number(b.value), 0);
+      sliders.forEach(
+        (s) =>
+          (s.nextSibling.textContent =
+            Math.round((100 * s.value) / (sum || 1)) + "%"),
+      );
+    }
+    $("describeTab").onclick = () => tab(false);
+    $("blendTab").onclick = () => tab(true);
+    $("blend").onclick = () => blend(false);
+    $("explore").onclick = () => blend(true);
+    function blend(explore) {
+      run(async () => {
+        const keys = Array.from(
+          $("channels").querySelectorAll("select"),
+          (x) => x.value,
+        );
+        const weights = Array.from(
+          $("channels").querySelectorAll("input"),
+          (x) => Number(x.value),
+        );
+        if (new Set(keys).size !== 3 || !weights.some(Boolean))
+          throw Error(
+            "Choose three different voices and raise at least one level.",
+          );
+        resetAudio();
+        drafts = [];
+        lists();
+        status("Blending voices and checking the words…");
+        await req("blend", { keys, weights, explore }, (e) => {
+          if (!e.candidate) return;
+          drafts.push(e.candidate);
+          if (drafts.length === 1) selectVoice(e.candidate, true);
+          lists();
+          status(drafts.length + " verified…");
+        });
+        if (!drafts.length)
+          throw Error("No complete take. Adjust the balance and try again.");
+        status(
+          "Listen to the result. Save a favorite to use in your next blend.",
+        );
+        showDrafts();
+        audition();
+      });
+    }
+    function download(raw, ext, suffix = "") {
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(
+        new Blob([Uint8Array.from(atob(raw), (c) => c.charCodeAt(0))], {
+          type:
+            ext === "json"
+              ? "application/json"
+              : ext === "zip"
+                ? "application/zip"
+                : "audio/wav",
+        }),
+      );
+      a.href = url;
+      a.download =
+        voice.name.replace(/[^a-zA-Z0-9 _-]/g, "_") + suffix + "." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    for (const id of ["pack", "wav"])
+      $(id).onclick = () =>
+        run(async () => {
+          await req(
+            "export",
+            { ...refKey(), settings: config(), wav: id === "wav" },
+            (e) => {
+              if (e.download)
+                download(e.download, id === "wav" ? "wav" : "zip");
+            },
+          );
+          status(
+            id === "wav"
+              ? "Reference recording only."
+              : "Voice pack includes WAV, transcript and settings for Resonance.",
+          );
+        });
+    $("lab").onclick = () =>
+      run(async () => {
+        resetAudio();
+        const out = $("labResult");
+        out.replaceChildren();
+        out.hidden = false;
+        status("Reading three lines and checking pronunciation…");
+        await req("lab", refKey(), (e) => {
+          if (!e.reading) return;
+          const line = document.createElement("div"),
+            a = document.createElement("audio");
+          line.textContent =
+            e.line +
+            " · " +
+            (e.match ? "Words matched" : "Heard “" + e.heard + "”") +
+            " · " +
+            e.seconds +
+            " s to render";
+          a.src = e.reading;
+          a.controls = true;
+          out.append(line, a);
+        });
+        status("Check the delivery by ear. Transcription can make mistakes.");
+      });
+    $("prev").onclick = () => move(-1);
+    $("nextVoice").onclick = () => move(1);
+    function move(delta) {
+      run(async () => {
+        const i = catalog.findIndex((v) => v.key === voice?.key);
+        await loadVoice(
+          catalog[(Math.max(0, i) + delta + catalog.length) % catalog.length]
+            .key,
+        );
+      });
+    }
+    $("listen").onclick = audition;
+    $("inspire").onclick = () => {
+      $("brief").value = ideas[++example % ideas.length];
+      $("brief").focus();
+    };
+    $("create").onclick = () =>
+      run(async () => {
+        resetAudio();
+        drafts = [];
+        lists();
+        const prompt = $("brief").value;
+        status("Generating on your Mac…");
+        await req("design", { prompt, select: $("screen").checked }, (e) => {
+          if (e.attempt)
+            status("Checking take " + e.attempt + " of " + e.count + "…");
+          if (e.candidate) {
+            drafts.push(e.candidate);
+            if (drafts.length === 1) selectVoice(e.candidate, true);
+            lists();
+            status(drafts.length + " verified. Still generating…");
+          }
+        });
+        if (!drafts.length)
+          throw Error(
+            "None matched the script. Try a simpler voice description.",
+          );
+        status("Choose a take, name it and save it.");
+        showDrafts();
+      });
+    $("save").onclick = () =>
+      run(async () => {
+        await req("save", { ...refKey(), name: $("newName").value }, (e) => {
+          if (e.candidate) {
+            drafts = [];
+            $("filter").value = "";
+            catalog.unshift(e.candidate);
+            selectVoice(e.candidate);
+            status("Voice saved. Name your setup to keep these settings.");
+            showStore(true);
+            $("sceneName").focus();
+          }
+        });
+      });
+    $("say").onclick = () =>
+      run(async () => {
+        resetAudio();
+        await context();
+        status("Rendering your line…");
+        dropTake();
+        await req(
+          "read",
+          { ...refKey(), text: $("copy").value, settings: config() },
+          (e) => {
+            if (e.dry) {
+              rawTake = e.dry;
+              takeVisual = e.visual || null;
+            }
+            if (e.reading) {
+              wetTake = e.reading;
+            }
+          },
+        );
+        $("saveLine").hidden = false;
+        updateWav();
+        await startMonitor(false);
+        status("Play mix to loop this phrase while editing.");
+      });
+    $("talk").onclick = () =>
+      run(async () => {
+        resetAudio();
+        await context();
+        status("Preparing the voice…");
+        dropTake();
+        await prepareBus();
+        await req("use", { ...refKey(), settings: config() }, (e) => {
+          if (e.warming) status("Warming up this voice…");
+          if (e.preparing) status("Loading local chat and speech models…");
+          if (e.brain) {
+            fromDesign = true;
+            startBed();
+            go("live");
+            $("log").replaceChildren();
+            showEngine(e);
+          }
+        });
+        try {
+          await beginConversation();
+        } catch {
+          endLive();
+          status(
+            "Mic unavailable. Allow microphone access and retry, or type below.",
+          );
+        }
+      });
+    function visit(name) {
+      stopBus();
+      $("roomPlayer").pause();
+      endLive();
+      resetAudio();
+      $("ref").pause();
+      go(name);
+      if (name === "design") ink(voice);
+    }
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.code === "Space" &&
+        e.target === document.body &&
+        stage === "design" &&
+        !busy &&
+        voice &&
+        !document.body.classList.contains("menu")
+      ) {
+        e.preventDefault();
+        audition();
+      }
+    });
+    function showDrafts() {
+      $("drafts").scrollIntoView({ block: "nearest" });
+      $("newName").focus({ preventScroll: true });
+    }
+    function captureReview(e) {
+      if (!e.reference) return;
+      resetIsolation();
+      $("ref").src = e.reference;
+      $("consent").checked = false;
+      $("recordName").value = "";
+      $("review").hidden = false;
+      $("words").value = e.transcript;
+      $("review").scrollIntoView({ block: "nearest" });
+    }
+    function newDraft(c) {
+      visit("design");
+      drafts = [c];
+      selectVoice(c, true);
+      showDrafts();
+    }
+    $("addVoice").onclick = () => {
+      resetAudio();
+      menu(false);
+      if (recording) stopMic();
+      resetAudio();
+      stopBus();
+      $("newDialog").showModal();
+    };
+    $("cancelNew").onclick = () => $("newDialog").close();
+    function startNew() {
+      $("newDialog").close();
+      if (recording) stopMic();
+      visit("design");
+      drafts = [];
+      selectVoice(null);
+      $("brief").value = "";
+      $("filter").value = "";
+      filterVoices();
+    }
+    $("fromText").onclick = () => {
+      startNew();
+      tab(false);
+      $("brief").focus();
+    };
+    $("fromMix").onclick = () => {
+      const selected = voice;
+      startNew();
+      if (selected && !selected.draft) selectVoice(selected);
+      tab(true);
+      $("mixer").scrollIntoView({ block: "nearest" });
+    };
+    $("fromMic").onclick = () => {
+      $("newDialog").close();
+      $("clone").click();
+      $("review").hidden = true;
+      $("mic").textContent = "Record";
+    };
+    $("fromFile").onclick = () => {
+      $("newDialog").close();
+      $("voiceFile").value = "";
+      $("voiceFile").click();
+    };
+    $("importTop").onclick = () => {
+      $("voiceFile").value = "";
+      $("voiceFile").click();
+    };
+    $("voiceFile").onchange = () => importVoice($("voiceFile").files[0]);
+    document.addEventListener("dragover", (e) => {
+      if (e.dataTransfer.types.includes("Files")) {
+        e.preventDefault();
+        document.body.classList.add("dropping");
+      }
+    });
+    document.addEventListener("dragleave", (e) => {
+      if (!e.relatedTarget) document.body.classList.remove("dropping");
+    });
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      document.body.classList.remove("dropping");
+      if (!busy && !capturing && e.dataTransfer.files.length)
+        importVoice(e.dataTransfer.files[0]);
+    });
+    function importVoice(f) {
+      if (!f || busy || capturing) return;
+      if (
+        !confirm(
+          "Only import your own voice or a voice you have permission to synthesize. Do you have that permission for this file?",
+        )
+      )
+        return;
+      if ($("newDialog").open) $("newDialog").close();
+      if (stage !== "design" || recording) visit("design");
+      return run(async () => {
+        if (!f) return;
+        if (recording) stopMic();
+        if (f.name.toLowerCase().endsWith(".zip")) {
+          if (f.size > 1100000) throw Error("Voice pack is too large.");
+          await post("import", await f.arrayBuffer(), (e) => {
+            if (e.candidate) {
+              newDraft(e.candidate);
+              if (e.candidate.mix) updateOptions(e.candidate.mix);
+            }
+          });
+          status("Imported locally. Name this voice to keep it.");
+          return;
+        }
+        if (
+          f.size > 16000000 ||
+          !/\.(wav|flac|mp3|m4a|webm|ogg)$/i.test(f.name)
+        )
+          throw Error("Choose audio up to 16 MB or a Resonance ZIP.");
+        const raw = await f.arrayBuffer();
+
+        const offline = new OfflineAudioContext(1, 1, 16000);
+        const buf = await offline.decodeAudioData(raw).catch(() => {
+          throw Error(
+            "This browser could not decode that audio. Try WAV or MP3.",
+          );
+        });
+        if (buf.duration < 3 || buf.duration > 20)
+          throw Error("Choose a clip containing 3–20 seconds of speech.");
+        const mono = new Float32Array(buf.length);
+        for (let j = 0; j < buf.numberOfChannels; j++) {
+          const samples = buf.getChannelData(j);
+          for (let i = 0; i < mono.length; i++)
+            mono[i] += samples[i] / buf.numberOfChannels;
+        }
+        visit("record");
+        $("review").hidden = true;
+        status("Checking the recording…");
+        await post(
+          "record",
+          Int16Array.from(mono, (x) => Math.max(-1, Math.min(1, x)) * 32767),
+          captureReview,
+        );
+        status("Check the transcript and name the voice.");
+      });
+    }
+    $("recordSave").onclick = () =>
+      run(async () => {
+        const name = $("recordName").value.trim();
+        if (!name || !$("consent").checked)
+          throw Error("Name the voice and confirm permission first.");
+        let result;
+        await req(
+          "recording",
+          { text: $("words").value, consent: true },
+          (e) => {
+            if (e.candidate) result = e.candidate;
+          },
+        );
+        await req("save", { key: result.key, draft: true, name }, (e) => {
+          if (!e.candidate) return;
+          $("filter").value = "";
+          drafts = [];
+          catalog.unshift(e.candidate);
+          visit("design");
+          selectVoice(e.candidate);
+          status("Saved on this Mac.");
+        });
+      });
+    $("tone").onchange = () =>
+      run(async () => {
+        const db = Number($("tone").value);
+        if (!db) return;
+        await req("tone", { ...refKey(), db }, (e) => {
+          if (e.candidate) newDraft(e.candidate);
+        });
+        status("Reference EQ adjusted. Try a new line before saving.");
+        audition();
+      });
+    $("blindTest").onclick = () => {
+      resetAudio();
+      const shuffled = drafts.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const heard = new Set(),
+        choose = [];
+      $("blindBody").replaceChildren(
+        ...shuffled.map((v, i) => {
+          const row = document.createElement("div"),
+            listen = document.createElement("button"),
+            pick = document.createElement("button");
+          row.className = "row";
+          const letter = String.fromCharCode(65 + i);
+          listen.textContent = "▶  Play " + letter;
+          pick.textContent = "Choose " + letter;
+          pick.disabled = true;
+          choose.push(pick);
+          listen.onclick = () => {
+            play(v.preview, listen);
+            preview.onplaying = () => {
+              heard.add(i);
+              if (heard.size === shuffled.length)
+                choose.forEach((b) => (b.disabled = false));
+            };
+          };
+          pick.onclick = () => {
+            $("blindDialog").close();
+            selectVoice(v, true);
+            showDrafts();
+            status("You picked " + v.name + ". Name it to save it.");
+          };
+          row.append(listen, pick);
+          return row;
+        }),
+      );
+      $("blindDialog").showModal();
+    };
+    $("closeBlind").onclick = () => $("blindDialog").close();
+    $("blindDialog").onclose = () => {
+      preview.onplaying = null;
+      resetAudio();
+    };
+
+    $("home").onclick = () => visit("design");
+    $("clone").onclick = () => {
+      fromDesign = false;
+      visit("record");
+    };
+    new ResizeObserver(() => {
+      if ($("art")) ink(voice);
+    }).observe($("track"));
+    const knobs = {
+      pitch: ["Pitch", 50],
+      pace: ["Pace", 50],
+      pause: ["Sentence gap", 50],
+      color: ["Warm / bright", 50],
+      level: ["Background", 22],
+      size: ["Room size", 35],
+      reverb: ["Reflections", 0],
+      distance: ["Mic distance", 0],
+      variation: ["Variation", 25],
+    };
+    let takeVisual = null,
+      rawTake = "",
+      wetTake = "",
+      voiceBus = null,
+      roomMode = "",
+      setups = [],
+      cleanTake = "",
+      residual = "",
+      capturing = false;
+    function showValue(k) {
+      const v = Number($(k).value),
+        offset = v - 50;
+      const text =
+        {
+          pace: Math.round(100 + offset / 3) + "%",
+          pitch: (offset > 0 ? "+" : "") + (offset / 25).toFixed(1) + " st",
+          pause:
+            Math.round(v * ($("performance").value === "measured" ? 5.6 : 3)) +
+            " ms",
+          color:
+            offset === 0
+              ? "Neutral"
+              : offset < 0
+                ? "Warm " + -offset
+                : "Bright " + offset,
+        }[k] ?? String(v);
+      $(k).nextElementSibling.textContent = text;
+      $(k).setAttribute("aria-valuetext", text.replace(" st", " semitones"));
+    }
+    for (const [k, [title, value]] of Object.entries(knobs)) {
+      const label = document.createElement("label");
+      label.className = "mKnob";
+      label.innerHTML =
+        title +
+        '<input id="' +
+        k +
+        '" type="range" min="0" max="100" value="' +
+        value +
+        '"><output>' +
+        value +
+        "</output>";
+      $("knobs").append(label);
+      $(k).onfocus = () => {
+        if (stage === "live") focusedKnob = k;
+      };
+      showValue(k);
+    }
+    function config() {
+      const v = {
+        environment: $("environment").value,
+        mic: $("micType").value,
+        performance: $("performance").value,
+        adapt: $("adapt").checked,
+      };
+      for (const k in knobs) v[k] = moves.get(k)?.to ?? Number($(k).value);
+      return v;
+    }
+    function updateOptions(cfg) {
+      $("environment").value = cfg.environment;
+      $("performance").value = cfg.performance;
+      $("micType").value = cfg.mic;
+      $("adapt").checked = cfg.adapt;
+      for (const k in knobs) {
+        finishMove(k);
+        $(k).value = cfg[k] ?? knobs[k][1];
+        showValue(k);
+      }
+      dropTake();
+    }
+    function dropTake() {
+      endMonitor();
+      takeVisual = null;
+      ratio = 0;
+      ink(voice);
+      rawTake = wetTake = "";
+      $("saveLine").hidden = true;
+      updateWav();
+    }
+    function resetIsolation() {
+      cleanTake = residual = "";
+      $("isoReview").hidden = true;
+      $("isolate").hidden = false;
+      $("useClean").checked = false;
+    }
+    $("isolate").onclick = () =>
+      run(async () => {
+        $("ref").pause();
+        status("Separating speech on this Mac…");
+        await post("isolate", "", (e) => {
+          if (e.clean) {
+            cleanTake = e.clean;
+            residual = e.removed;
+            $("isoReview").hidden = false;
+            $("isolate").hidden = true;
+          }
+        });
+        status("Compare the tracks. Your original is still selected.");
+      });
+    $("cleanPlay").onclick = () => {
+      $("ref").pause();
+      play(cleanTake, $("cleanPlay"));
+    };
+    $("removedPlay").onclick = () => {
+      $("ref").pause();
+      play(residual, $("removedPlay"));
+    };
+    $("ref").onplay = () => preview.pause();
+    $("roomPlayer").onplay = () => {
+      endMonitor();
+      preview.pause();
+    };
+    $("useClean").onchange = () =>
+      run(async () => {
+        const check = $("useClean");
+        try {
+          await req("isolate-use", { clean: check.checked });
+          status(
+            check.checked
+              ? "Cleaned reference selected."
+              : "Original reference selected.",
+          );
+        } catch (error) {
+          check.checked = !check.checked;
+          throw error;
+        }
+      });
+    function dirty() {
+      if (stage === "live") clearDirection();
+      setupState();
+      wetTake = "";
+      refreshMix();
+    }
+    for (const k in knobs)
+      $(k).oninput = () => {
+        finishMove(k, true);
+        showValue(k);
+        if (["pace", "pitch", "pause"].includes(k) && rawTake) {
+          dropTake();
+          status("Press Speak to hear the new delivery.");
+        }
+        dirty();
+        if (stage === "live") focusedKnob = k;
+      };
+    $("micType").onchange = $("adapt").onchange = dirty;
+    $("performance").onchange = () => {
+      showValue("pause");
+      dirty();
+      dropTake();
+      if (stage !== "live")
+        status(
+          "Delivery changes the performance. Press Speak for a fresh take.",
+        );
+    };
+    $("environment").onchange = () => {
+      dirty();
+      if ($("environment").value !== "studio") openMix(true);
+    };
+    function openMix(expand) {
+      $("spacePanel").hidden = !expand;
+      $("mixerBtn").setAttribute("aria-expanded", String(expand));
+      $("mixerBtn").textContent = expand ? "Close" : "Mix";
+    }
+    $("mixerBtn").onclick = () => openMix($("spacePanel").hidden);
+    $("neutral").onclick = () => {
+      $("environment").value = "studio";
+      $("micType").value = "clean";
+      $("adapt").checked = false;
+      for (const k in knobs) {
+        $(k).value = knobs[k][1];
+        $(k).oninput();
+      }
+      status("Dry voice. Delivery unchanged.");
+    };
+    // One continuous source. Parallel paths keep dry/mixed comparisons in phase.
+    let monitor = null,
+      monitorVersion = 0,
+      mixTimer;
+    const decode = (raw) =>
+      ctx.decodeAudioData(
+        Uint8Array.from(atob(raw.split(",")[1]), (c) => c.charCodeAt(0)).buffer,
+      );
+    function fade(node, value) {
+      node.gain.setTargetAtTime(value, ctx.currentTime, 0.012);
+    }
+    function endMonitor() {
+      monitorVersion++;
+      clearTimeout(mixTimer);
+      if (monitor) {
+        const m = monitor;
+        monitor = null;
+        clearInterval(m.tick);
+        ratio = 0;
+        ink(voice);
+        $("listen").classList.remove("running");
+        $("listen").setAttribute("aria-label", "Play voice");
+        fade(m.master, 0);
+        if (m.started) m.source.stop(ctx.currentTime + 0.06);
+        if (m.started) m.room?.source.stop(ctx.currentTime + 0.06);
+        setTimeout(() => m.master.disconnect(), 100);
+      }
+      $("monitor").textContent = "Play mix";
+      $("monitor").setAttribute("aria-pressed", "false");
+      $("bypass").hidden = true;
+      $("playingLine").textContent = "";
+    }
+    function levels() {
+      const m = monitor || voiceBus;
+      if (!m) return;
+      const c = config();
+      fade(m.dry, m.bypass ? 1 : 0);
+      fade(m.wet, m.bypass ? 0 : 1);
+      if (m.room)
+        fade(
+          m.room.gain,
+          !m.muted && c.level && c.environment !== "studio"
+            ? 10 ** (((c.level - 100) * 0.039) / 2)
+            : 0,
+        );
+      if (m === voiceBus) {
+        $("liveBed").hidden = c.environment === "studio";
+        $("liveBed").textContent = m.muted
+          ? "Hear environment"
+          : "Mute environment";
+        $("dryLive").setAttribute("aria-pressed", String(m.bypass));
+        return;
+      }
+      $("bypass").setAttribute("aria-pressed", String(m.bypass));
+      $("playingLine").textContent =
+        (m.bypass ? "Dry · " : "Mix · ") +
+        (rawTake ? "Your phrase" : "Voice sample");
+    }
+    function refreshMix(initial = false) {
+      if (!monitor && !voiceBus) return;
+      levels();
+      clearTimeout(mixTimer);
+      const m = monitor || voiceBus,
+        c = config(),
+        revision = ++m.revision;
+      const bedKey = c.environment + "-" + c.variation;
+      const filterKey = JSON.stringify([
+        c.mic,
+        c.color,
+        c.distance,
+        c.reverb,
+        c.size,
+        c.adapt && c.environment !== "studio" ? c.level : 0,
+      ]);
+      const stale = () =>
+        m !== (monitor || voiceBus) || revision !== m.revision;
+      const applyMix = async () => {
+        if (stale() || (filterKey === m.filterKey && bedKey === m.bedKey))
+          return;
+        try {
+          const needBed = c.environment !== "studio" && bedKey !== m.bedKey;
+          // Request the bed at full level once. Gain changes stay on the audio thread.
+          const opts = needBed && !c.adapt ? { ...c, level: 100 } : c;
+          const data = await roomData(opts, !needBed || c.adapt);
+          if (stale()) return;
+          if (filterKey !== m.filterKey) {
+            const buffer = data.ir ? await decode(data.ir) : null;
+            if (stale()) return;
+            const gain = ctx.createGain();
+            gain.gain.value = 0;
+            const input = buffer ? ctx.createConvolver() : gain;
+            if (buffer) {
+              input.normalize = false;
+              input.buffer = buffer;
+              input.connect(gain);
+            }
+            m.source.connect(input);
+            gain.connect(m.wet);
+            const amplitude = buffer ? (data.gain * 24000) / ctx.sampleRate : 1;
+            if (initial) gain.gain.value = amplitude;
+            else fade(gain, amplitude);
+            const old = m.filter;
+            if (old) {
+              fade(old.gain, 0);
+              setTimeout(() => {
+                m.source.disconnect(old.input);
+                old.gain.disconnect();
+              }, 100);
+            }
+            m.filter = { gain, input };
+            m.filterKey = filterKey;
+          }
+          if (bedKey !== m.bedKey) {
+            let buffer;
+            if (needBed) {
+              const full = c.adapt
+                ? await roomData({ ...c, level: 100 })
+                : data;
+              if (stale()) return;
+              buffer = await decode(full.bed);
+              if (stale()) return;
+            }
+            if (m.room) {
+              fade(m.room.gain, 0);
+              m.room.source.stop(ctx.currentTime + 0.09);
+              m.room = null;
+            }
+            if (buffer) {
+              const source = ctx.createBufferSource(),
+                gain = ctx.createGain();
+              source.buffer = buffer;
+              source.loop = true;
+              gain.gain.value = 0;
+              source.connect(gain);
+              gain.connect(m.wet);
+              if (!initial)
+                source.start(0, (ctx.currentTime - m.start) % buffer.duration);
+              m.room = { gain, source };
+            }
+            m.bedKey = bedKey;
+          }
+          levels();
+        } catch (err) {
+          if (!stale()) {
+            $("error").textContent = err.message;
+            if (m === voiceBus) {
+              if (initial) stopBus();
+            } else endMonitor();
+          }
+        }
+      };
+      if (initial) return applyMix();
+      mixTimer = setTimeout(applyMix, 45);
+    }
+    async function startMonitor(loop, offset = 0) {
+      resetAudio();
+      const id = monitorVersion;
+      await context();
+      const buffer = await decode(rawTake || voice.preview);
+      if (id !== monitorVersion) return;
+      const source = ctx.createBufferSource(),
+        master = ctx.createGain(),
+        dry = ctx.createGain(),
+        wet = ctx.createGain();
+      source.buffer = buffer;
+      source.loop = loop;
+      source.connect(dry);
+      dry.gain.value = 0;
+      dry.connect(master);
+      wet.connect(master);
+      master.connect(ctx.destination);
+      const m = (monitor = {
+        source,
+        master,
+        dry,
+        wet,
+        revision: 0,
+        started: false,
+        bypass: false,
+      });
+      source.onended = () => {
+        if (m === monitor) endMonitor();
+      };
+      $("playingLine").textContent = "Preparing mix…";
+      await refreshMix(true);
+      if (m !== monitor) return;
+      m.started = true;
+      m.start = ctx.currentTime - offset * buffer.duration;
+      m.room?.source.start(
+        0,
+        (offset * buffer.duration) % m.room.source.buffer.duration,
+      );
+
+      source.start(0, offset * buffer.duration);
+      m.tick = setInterval(() => {
+        ratio = ((ctx.currentTime - m.start) / buffer.duration) % 1;
+        ink(voice);
+      }, 50);
+      $("listen").classList.add("running");
+      $("listen").setAttribute("aria-label", "Stop mix");
+      $("monitor").textContent = "Stop";
+      $("monitor").setAttribute("aria-pressed", "true");
+      $("bypass").hidden = false;
+    }
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && monitor) endMonitor();
+    });
+    $("monitor").onclick = () =>
+      monitor ? endMonitor() : run(() => startMonitor(true));
+    $("bypass").onclick = () => {
+      if (monitor) {
+        monitor.bypass = !monitor.bypass;
+        levels();
+      }
+    };
+    $("copy").oninput = () => {
+      if (rawTake) dropTake();
+    };
+    $("scriptStyle").onchange = () => {
+      const examples = {
+        Conversation:
+          "Hey, it's me. I've got a few minutes before my train gets here. How did everything go?",
+        Story:
+          "By the time the last boat came in, the fog had lifted. Across the water, a single light was still on.",
+        Question:
+          "Wait, are you saying you knew the whole time? Why didn't you tell me?",
+        Excitement:
+          "Oh wow, we actually did it! I can't believe I'm looking at our name up there.",
+        Numbers:
+          "The first train leaves at 8:45 on Friday. Two tickets come to $32.50.",
+      };
+      if (!examples[$("scriptStyle").value]) return;
+      $("copy").value = examples[$("scriptStyle").value];
+      $("copy").oninput();
+      $("scriptStyle").value = "";
+      $("say").focus();
+    };
+    $("copy").onkeydown = (e) => {
+      if (e.key === "Enter") $("say").click();
+    };
+    $("saveLine").onclick = () =>
+      run(async () => {
+        if (!wetTake)
+          await req("remix", { settings: config() }, (e) => {
+            if (e.mixed) wetTake = e.mixed;
+          });
+        download(wetTake.split(",")[1], "wav", "-mix");
+        status("Downloaded the mixed phrase.");
+      });
+
+    async function roomData(settings = config(), filters_only = false) {
+      let output;
+      await req("room-preview", { settings, filters_only }, (e) => {
+        if ("bed" in e) output = e;
+      });
+      return output;
+    }
+    function updateWav() {
+      const inCall = stage === "live";
+      const ready = inCall ? lastReply.length : rawTake;
+      $("audioFile").hidden = !ready;
+      $("wavHelp").textContent = ready
+        ? "Drag the downloaded WAV from Finder into Final Cut, Logic or your editor. It's one " +
+          (inCall ? "reply" : "line") +
+          " with the current effects."
+        : inCall
+          ? "Start talking or type a message to download a spoken reply as WAV."
+          : "Type a line and press Speak to download it as a WAV.";
+    }
+    $("audioFile").onclick = () =>
+      $(stage === "live" ? "replyWav" : "saveLine").click();
+    $("replyWav").onclick = () =>
+      run(async () => {
+        await req("remix", { settings: config() }, (e) => {
+          if (e.mixed) download(e.mixed.split(",")[1], "wav", "-reply");
+        });
+        status(live ? "Listening…" : "Reply downloaded");
+      });
+    $("showFinder").onclick = () =>
+      run(() => req("scene-show", { key: $("scenes").value }));
+    function showStore(open) {
+      $("storePanel").hidden = !open;
+      $("storeBtn").setAttribute("aria-expanded", String(open));
+      $("keepMix").setAttribute("aria-expanded", String(open));
+      $("keepMix").textContent = open ? "Close save options" : "Save & use";
+      if (open) {
+        updateWav();
+        if (!$("scenes").value) $("sceneName").focus();
+      }
+    }
+    $("storeBtn").onclick = () => showStore($("storePanel").hidden);
+    $("sceneName").onkeydown = (e) => {
+      if (e.key === "Enter") $("sceneSave").click();
+    };
+    $("newName").onkeydown = (e) => {
+      if (e.key === "Enter") $("save").click();
+    };
+    function setupState(key = "") {
+      $("scenes").value = key;
+      $("sceneKey").textContent = key
+        ? "Saved “" +
+          $("scenes").selectedOptions[0].textContent +
+          "” on this Mac. Find it under Saved mixes in the sidebar."
+        : "";
+      $("location").hidden = !key;
+      $("savedWhere").textContent = key
+        ? storagePath + "/scenes/" + key + "/scene.json"
+        : "";
+      $("saveHint").textContent = key
+        ? "Save another copy or choose a file below."
+        : voice?.draft
+          ? "Save the new voice and this mix together in Resonance."
+          : "Save this voice, its delivery and room in Resonance. Your original stays unchanged.";
+      $("sceneName").maxLength = voice?.draft ? 40 : 48;
+      $("sceneExport").hidden = !!voice?.draft;
+      $("apiGuide").open = false;
+      $("connect").hidden = !key;
+      if (!key) $("connect").open = false;
+      $("storeBtn").textContent = key ? "Use saved voice" : "Save & use";
+      $("keepMix").textContent = $("storePanel").hidden
+        ? "Save & use"
+        : "Close save options";
+      $("callCode").textContent = "";
+      if (!key) return;
+      $("localCode").textContent = [
+        'R="$HOME/Library/Application Support/Resonance"',
+        'echo "Hello from my Mac." | "$R/.venv/bin/python" -B -m resonance.speech --models "$R/models" say --scene ' +
+          key,
+      ].join("\n");
+      $("startCode").textContent = [
+        'R="$HOME/Library/Application Support/Resonance"',
+        'read -rs "RESONANCE_TOKEN?Private key (24+ ASCII characters): " && export RESONANCE_TOKEN',
+        '"$R/.venv/bin/python" -B -m resonance.speech --models "$R/models" serve',
+      ].join("\n");
+      $("callCode").textContent = [
+        'read -rs "RESONANCE_TOKEN?Same private key: "',
+        'out="$(mktemp)"',
+        "curl -fsS http://127.0.0.1:8765/v1/audio/speech " +
+          String.fromCharCode(92),
+        '  -H "Authorization: Bearer $RESONANCE_TOKEN" ' +
+          String.fromCharCode(92),
+        '  -H "Content-Type: application/json" ' + String.fromCharCode(92),
+        "  -d '" +
+          JSON.stringify({
+            scene: key,
+            input: "This is my voice in another app.",
+          }) +
+          '\' -o "$out" && afplay "$out"',
+        'rm -f "$out"',
+      ].join("\n");
+    }
+    for (const [button, code] of [
+      ["copyLocal", "localCode"],
+      ["copyStart", "startCode"],
+      ["copyCall", "callCode"],
+    ]) {
+      $(button).onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($(code).textContent);
+          const old = $(button).textContent;
+          $(button).textContent = "Copied";
+          setTimeout(() => ($(button).textContent = old), 1300);
+        } catch {
+          status("Select the command and copy it manually.");
+        }
+      };
+    }
+    $("bedListen").onclick = () =>
+      run(async () => {
+        endMonitor();
+        if (!preview.paused) {
+          resetAudio();
+          $("bedListen").textContent = "Listen to room";
+          return;
+        }
+        if (config().environment === "studio" || !config().level)
+          throw Error("Choose a room and raise Background first.");
+        const data = await roomData();
+        preview.ontimeupdate = null;
+        play(data.bed, $("bedListen"));
+        $("bedListen").textContent = "Stop room";
+      });
+    async function prepareBus() {
+      stopBus();
+      await context();
+      const source = ctx.createGain(),
+        dry = ctx.createGain(),
+        wet = ctx.createGain(),
+        master = ctx.createGain();
+      source.connect(dry);
+      dry.gain.value = 0;
+      dry.connect(master);
+      wet.connect(master);
+      master.connect(ctx.destination);
+      const m = (voiceBus = {
+        source,
+        master,
+        dry,
+        wet,
+        revision: 0,
+        bypass: false,
+        start: ctx.currentTime,
+        muted: false,
+      });
+      await refreshMix(true);
+      if (m !== voiceBus) throw Error("Unable to prepare this room.");
+      m.start = ctx.currentTime;
+      m.room?.source.start();
+    }
+    function startBed() {
+      if (voiceBus) {
+        voiceBus.muted = false;
+        levels();
+      }
+    }
+    function muteBed() {
+      if (voiceBus) {
+        voiceBus.muted = true;
+        levels();
+      }
+    }
+    function stopBus() {
+      const m = voiceBus;
+      voiceBus = null;
+      if (m) {
+        m.room?.source.stop();
+        m.master.disconnect();
+        m.source.disconnect();
+      }
+      $("liveBed").hidden = true;
+    }
+    $("liveBed").onclick = () => (voiceBus?.muted ? startBed() : muteBed());
+    $("dryLive").onclick = () => {
+      if (voiceBus) {
+        voiceBus.bypass = !voiceBus.bypass;
+        levels();
+      }
+    };
+    function addRoom(room) {
+      $("environment").add(new Option(room.name, room.key));
+    }
+    function addScene(s) {
+      setups.push(s);
+      $("savedSection").hidden = false;
+      const link = document.createElement("button");
+      link.textContent = s.name;
+      link.title = "Open " + s.name;
+      link.onclick = () => openScene(s);
+      $("savedShelf").prepend(link);
+      $("scenes").add(new Option(s.name, s.key));
+    }
+    async function fetchRooms() {
+      await post("rooms", "", (e) => {
+        if (e.rooms) {
+          storagePath = e.storage;
+          e.rooms.forEach(addRoom);
+          e.scenes.forEach(addScene);
+        }
+      });
+    }
+    $("scenes").onchange = () =>
+      openScene(setups.find((v) => v.key === $("scenes").value));
+    function openScene(s) {
+      return run(async () => {
+        if (!s) {
+          setupState();
+          return;
+        }
+        if (stage !== "design" || recording) visit("design");
+        await loadVoice(s.voice);
+        updateOptions(s.settings);
+        $("scenes").value = s.key;
+        setupState(s.key);
+        showStore(true);
+        status("Mix loaded. Press Speak or Talk to try it.");
+      });
+    }
+    for (const action of ["Save", "Export"])
+      $("scene" + action).onclick = () =>
+        run(async () => {
+          if (!voice) return;
+          if (action === "Save" && !$("sceneName").value.trim()) {
+            $("sceneName").focus();
+            $("sceneKey").textContent =
+              "Enter a name to find this voice again.";
+            return;
+          }
+          if (action === "Save" && voice.draft) {
+            const name = $("sceneName").value.trim();
+            await req("save", { ...refKey(), name }, (e) => {
+              if (!e.candidate) return;
+              catalog.unshift(e.candidate);
+              drafts = [];
+              $("filter").value = "";
+              selectVoice(e.candidate);
+              $("liveTitle").textContent = e.candidate.name;
+              syncSpeaker();
+              $("sceneName").value = name;
+              showStore(true);
+            });
+          }
+          await req(
+            "scene-" + action.toLowerCase(),
+            {
+              voice: voice.key,
+              settings: config(),
+              name: $("sceneName").value,
+            },
+            (e) => {
+              if (e.file) download(e.file, "json");
+              if (e.scene) {
+                addScene(e.scene);
+                $("scenes").value = e.scene.key;
+                setupState(e.scene.key);
+                $("connect").open = false;
+                $("sceneName").value = "";
+                status(live ? "Listening…" : "Saved on this Mac.");
+              }
+            },
+          );
+        });
+    function captureLock(on) {
+      capturing = on;
+      for (const e of document.querySelectorAll("button,select,input,textarea"))
+        if (e.id !== "quit") e.disabled = on;
+      if (on) $(roomMode === "clap" ? "clap" : "roomCapture").disabled = false;
+      $("cut").disabled = true;
+    }
+    async function startRoom(mode) {
+      if (capturing) {
+        finishRoom();
+        return;
+      }
+      if (busy) return;
+      $("error").textContent = "";
+      roomMode = mode;
+      captureLock(true);
+      resetAudio();
+      $("roomPlayer").pause();
+      $("roomReview").hidden = true;
+      try {
+        await capture("ambience");
+        $(mode === "clap" ? "clap" : "roomCapture").textContent = "Stop";
+      } catch (e) {
+        stopMic();
+        captureLock(false);
+        $("error").textContent = e.message;
+      }
+    }
+    function finishRoom() {
+      if (!capturing) return;
+      const mode = roomMode;
+      stopMic();
+      captureLock(false);
+      roomMode = "";
+      $("roomCapture").textContent = "Record ambience";
+      $("clap").textContent = "Measure decay";
+      $("roomHint").textContent = "Capture ended.";
+      const pcm = encode();
+      run(() => post(mode, pcm, reviewRoom));
+    }
+    function reviewRoom(e) {
+      if (e.captured) {
+        $("roomReview").hidden = false;
+        $("roomPlayer").src = e.captured;
+        $("roomHint").textContent =
+          "Listen for private speech before saving this recording locally.";
+      }
+      if (e.calibration) {
+        $("size").value = e.calibration.size;
+        $("size").oninput();
+        if (!$("reverb").valueAsNumber) {
+          $("reverb").value = 30;
+          $("reverb").oninput();
+        }
+        $("roomHint").textContent =
+          "Estimated decay " +
+          e.calibration.seconds +
+          " s. Room size adjusted. This is an approximation.";
+      }
+    }
+    $("roomCapture").onclick = () => startRoom("room-capture");
+    $("clap").onclick = () => startRoom("clap");
+    $("roomUpload").onclick = () => {
+      $("roomFile").value = "";
+      $("roomFile").click();
+    };
+    $("roomFile").onchange = () =>
+      run(async () => {
+        const f = $("roomFile").files[0];
+        if (!f) return;
+        if (!f.name.toLowerCase().endsWith(".wav") || f.size > 24000000)
+          throw Error("Choose a WAV up to 24 MB.");
+        const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
+          await f.arrayBuffer(),
+        );
+        if (buf.duration < 5 || buf.duration > 30)
+          throw Error("Choose 5–30 seconds of ambience.");
+        const x = new Float32Array(buf.length);
+        for (let j = 0; j < buf.numberOfChannels; j++) {
+          const ch = buf.getChannelData(j);
+          for (let i = 0; i < x.length; i++)
+            x[i] += ch[i] / buf.numberOfChannels;
+        }
+        await post(
+          "room-capture",
+          Int16Array.from(x, (v) => 32767 * Math.max(-1, Math.min(1, v))),
+          reviewRoom,
+        );
+      });
+    $("roomSave").onclick = () =>
+      run(async () => {
+        await req("room-save", { name: $("roomName").value }, (e) => {
+          if (e.room) {
+            addRoom(e.room);
+            $("environment").value = e.room.key;
+            $("roomPlayer").pause();
+            $("roomReview").hidden = true;
+            $("roomName").value = "";
+            dirty();
+            $("roomHint").textContent = "Room saved locally and selected.";
+          }
+        });
+      });
+
+    go("design");
+    run(async () => {
+      await library();
+      await fetchRooms();
+      if ("__LIVE_VERSION__" !== "8") {
+        $("error").textContent =
+          "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
+      }
+    });
+  </script>
+</html>
