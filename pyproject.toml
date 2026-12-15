@@ -12,7 +12,11 @@ dependencies = ["mlx-audio==0.6.11", "numpy", "scipy", "soundfile", "sherpa-onnx
 [project.scripts]
 resonance = "resonance.__main__:main"
 resonance-models = "resonance.setup_models:main"
+resonance-voice = "resonance.speech:main"
 resonance-studio = "resonance.studio:main"
 
 [tool.setuptools.package-data]
-resonance = ["listen.html","studio.html"]
+resonance = ["listen.html","studio.html","presets/*/*"]
+
+[tool.setuptools]
+packages = ["resonance"]

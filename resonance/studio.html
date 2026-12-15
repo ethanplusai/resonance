@@ -674,6 +674,85 @@
         display: none;
       }
     }
+
+    #switcher {
+      display: flex;
+      background: var(--soft);
+      padding: 3px;
+      border-radius: 11px;
+      margin-bottom: 16px;
+    }
+    #switcher button {
+      flex: 1;
+      padding: 6px;
+      border-radius: 9px;
+      font-size: 14px;
+      justify-content: center;
+    }
+    #switcher [aria-pressed="true"] {
+      background: white;
+      box-shadow: 0 1px 4px #0002;
+    }
+    .actions {
+      display: flex;
+      gap: 14px;
+      flex-wrap: wrap;
+      margin-top: 10px;
+    }
+    .actions button,
+    #mixer button,
+    #compareTakes {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    .channel {
+      display: grid;
+      grid-template-columns: minmax(75px, 1fr) minmax(80px, 2fr) 44px;
+      align-items: center;
+      gap: 12px;
+      margin: 12px 0;
+    }
+    .channel select {
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      min-width: 0;
+    }
+    .channel input {
+      position: static;
+      opacity: 1;
+      width: 100%;
+      height: 24px;
+      cursor: pointer;
+      accent-color: #007aff;
+    }
+    .channel output {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    #compareTakes {
+      margin-top: 8px;
+    }
+    #mixer small,
+    #labResult {
+      color: var(--secondary);
+    }
+    #mixer #blend {
+      background: var(--blue);
+      color: white;
+      border-radius: 22px;
+      padding: 9px 16px;
+    }
+    #labResult {
+      margin-top: 10px;
+      font-size: 14px;
+    }
+    #labResult audio {
+      width: 100%;
+      height: 36px;
+      margin: 5px 0;
+    }
   </style>
   <main>
     <div id="shade"></div>
@@ -917,34 +996,59 @@
                 >Speak
               </button>
             </div>
+            <div class="actions">
+              <button id="preferred">Use for Reader</button
+              ><button id="pack">Export Voice</button
+              ><button id="wav">Reference WAV</button
+              ><button id="saveLine" hidden>Save Phrase</button
+              ><button id="lab">Test Voice</button>
+            </div>
+            <div id="labResult" hidden></div>
           </div>
           <div>
-            <label for="brief">Voice Description</label>
-            <div class="box">
-              <textarea
-                id="brief"
-                rows="3"
-                maxlength="650"
-                placeholder="Describe how this voice should sound…"
-              ></textarea>
+            <div id="switcher">
+              <button id="describeTab" aria-pressed="true">Describe</button
+              ><button id="blendTab" aria-pressed="false">Blend</button>
+            </div>
+            <div id="mixer" class="box" hidden>
+              <small
+                >Choose three voices. Adjust how much each contributes to the
+                mix.</small
+              >
+              <div id="channels"></div>
               <div class="tools">
-                <button id="inspire">
-                  <svg
-                    aria-hidden="true"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 24 24"
-                    stroke="currentColor"
-                    fill="none"
-                    stroke-width="1.75"
-                    stroke-linecap="round"
-                    stroke-linejoin="round"
-                  >
-                    <path
-                      d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 3-3h3m-3-3 3 3-3 3"
-                    /></svg
-                  >Shuffle</button
-                ><button id="create">Generate Voices</button>
+                <button id="explore">Try three variations</button
+                ><button id="blend">Make Blend</button>
+              </div>
+            </div>
+            <div id="description">
+              <label for="brief">Voice Description</label>
+              <div class="box">
+                <textarea
+                  id="brief"
+                  rows="3"
+                  maxlength="650"
+                  placeholder="Describe how this voice should sound…"
+                ></textarea>
+                <div class="tools">
+                  <button id="inspire">
+                    <svg
+                      aria-hidden="true"
+                      width="16"
+                      height="16"
+                      viewBox="0 0 24 24"
+                      stroke="currentColor"
+                      fill="none"
+                      stroke-width="1.75"
+                      stroke-linecap="round"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 3-3h3m-3-3 3 3-3 3"
+                      /></svg
+                    >Shuffle</button
+                  ><button id="create">Generate Voices</button>
+                </div>
               </div>
             </div>
             <div id="drafts" hidden>
@@ -1006,6 +1110,7 @@
       <section id="live" hidden>
         <h1>Live Conversation</h1>
         <p id="details"></p>
+        <small id="timing"></small>
         <article>
           <div id="log" aria-live="polite"></div>
           <canvas width="1200" height="120"></canvas>
@@ -1108,7 +1213,9 @@
     function controls(value) {
       busy = value;
       $("brief").readOnly = value;
-      for (const b of document.querySelectorAll("button"))
+      for (const b of document.querySelectorAll(
+        "button, #channels select, #channels input",
+      ))
         if (!["quit", "cut"].includes(b.id)) b.disabled = value;
     }
     async function post(path, body = "", receive = () => {}) {
@@ -1228,7 +1335,7 @@
           }
           if (voiced >= 0.14) {
             status("Hearing you…");
-            if (quiet > 0.8 || samples > ctx.sampleRate * 29)
+            if (quiet > 0.44 || samples > ctx.sampleRate * 29)
               turn("talk", encode());
           }
         }
@@ -1361,6 +1468,7 @@
             await context();
             status("Preparing the voice and checking Ollama…");
             await post("choose", k, (e) => {
+              if (e.preparing) status("Loading local chat and speech models…");
               if (e.brain) {
                 go("live");
                 $("log").replaceChildren();
@@ -1444,10 +1552,13 @@
         next = 0;
         $("cut").disabled = false;
         status(path === "talk" ? "Transcribing…" : "Thinking…");
-        let bot;
+        const began = performance.now();
+        let bot, recognized, first;
+        $("timing").textContent = "";
         await post(path, body, (e) => {
           if (interrupted) return;
           if (e.user) {
+            recognized = performance.now();
             bubble(e.user, true);
             status("Thinking…");
           }
@@ -1460,9 +1571,19 @@
           if (e.audio) {
             status("Speaking…");
             queue(e.audio);
+            if (!first) {
+              first = performance.now();
+              $("timing").textContent =
+                (path === "talk"
+                  ? "Transcription " + Math.round(recognized - began) + " ms · "
+                  : "") +
+                "First audio packet " +
+                ((first - began) / 1000).toFixed(2) +
+                " s after submission";
+            }
           }
         });
-        while (!interrupted && ctx.currentTime < next + 0.25)
+        while (!interrupted && ctx.currentTime < next + 0.09)
           await new Promise((r) => setTimeout(r, 50));
         if (live) listen();
         else status("Mic off. Type or start talking.");
@@ -1672,8 +1793,26 @@
       $("newName").hidden = $("save").hidden = !voice?.draft;
       $("prev").hidden = $("nextVoice").hidden = catalog.length < 2;
     }
+    let preferred;
+    $("preferred").onclick = () =>
+      run(async () => {
+        await req("default", refKey(), (e) => {
+          if (e.default) {
+            preferred = e.default;
+            $("preferred").textContent = "Reader Voice ✓";
+            status(
+              "Selected for Resonance Reader and local apps using default.",
+            );
+          }
+        });
+      });
     function selectVoice(v, draft = false) {
+      $("preferred").hidden = !v || draft;
+      $("preferred").textContent =
+        preferred === v?.key ? "Reader Voice ✓" : "Use for Reader";
       menu(false);
+      $("saveLine").hidden = $("labResult").hidden = true;
+      $("labResult").replaceChildren();
       voice = v ? { ...v, draft } : null;
       $("talk").hidden = !v;
       resetAudio();
@@ -1685,7 +1824,7 @@
           " s"
         : "";
       $("caption").textContent = v
-        ? "" + (draft ? "Unsaved take" : "Synthetic voice")
+        ? v.recipe?.label || (draft ? "Unsaved take" : "Synthetic voice")
         : "Write a description to begin.";
       $("sleeve").hidden = $("mode").hidden = $("usable").hidden = !v;
       $("talkLabel").textContent = "Talk with " + v?.name;
@@ -1701,11 +1840,144 @@
     const refKey = () => ({ key: voice.key, draft: voice.draft });
     async function library() {
       await post("library", "", (e) => {
-        if (e.library) catalog = e.library;
+        if (e.library) {
+          catalog = e.library;
+          preferred = e.default;
+        }
       });
-      if (catalog.length) await loadVoice(catalog[0].key);
+      if (catalog.length)
+        await loadVoice(
+          catalog.find((v) => v.key === preferred)?.key || catalog[0].key,
+        );
       else selectVoice(null);
     }
+
+    function tab(blend) {
+      $("mixer").hidden = !blend;
+      $("description").hidden = blend;
+      $("blendTab").setAttribute("aria-pressed", String(blend));
+      $("describeTab").setAttribute("aria-pressed", String(!blend));
+      if (!blend) return;
+      const order = [...catalog].sort(
+        (a, b) => Number(b.key === voice?.key) - Number(a.key === voice?.key),
+      );
+      const recipe = voice?.recipe;
+      const rows = [0, 1, 2].map((i) => {
+        const row = document.createElement("div");
+        row.className = "channel";
+        const sel = document.createElement("select");
+        sel.setAttribute("aria-label", "Voice " + (i + 1));
+        for (const item of order) sel.add(new Option(item.name, item.key));
+        sel.value = recipe?.keys[i] || order[i].key;
+        const input = document.createElement("input");
+        input.type = "range";
+        input.min = 0;
+        input.max = 100;
+        input.value = recipe
+          ? Math.round(recipe.weights[i] * 100)
+          : [50, 30, 20][i];
+        input.setAttribute("aria-label", "Weight " + (i + 1));
+        input.oninput = updateMix;
+        row.append(sel, input, document.createElement("output"));
+        return row;
+      });
+      $("channels").replaceChildren(...rows);
+      updateMix();
+    }
+    function updateMix() {
+      const sliders = [...$("channels").querySelectorAll("input")];
+      const sum = sliders.reduce((a, b) => a + Number(b.value), 0);
+      sliders.forEach(
+        (s) =>
+          (s.nextSibling.textContent =
+            Math.round((100 * s.value) / (sum || 1)) + "%"),
+      );
+    }
+    $("describeTab").onclick = () => tab(false);
+    $("blendTab").onclick = () => tab(true);
+    $("blend").onclick = () => blend(false);
+    $("explore").onclick = () => blend(true);
+    function blend(explore) {
+      run(async () => {
+        const keys = Array.from(
+          $("channels").querySelectorAll("select"),
+          (x) => x.value,
+        );
+        const weights = Array.from(
+          $("channels").querySelectorAll("input"),
+          (x) => Number(x.value),
+        );
+        if (new Set(keys).size !== 3 || !weights.some(Boolean))
+          throw Error(
+            "Choose three different voices and raise at least one level.",
+          );
+        resetAudio();
+        drafts = [];
+        lists();
+        status("Blending voices and checking the words…");
+        await req("blend", { keys, weights, explore }, (e) => {
+          if (!e.candidate) return;
+          drafts.push(e.candidate);
+          if (drafts.length === 1) selectVoice(e.candidate, true);
+          lists();
+          status(drafts.length + " verified…");
+        });
+        if (!drafts.length)
+          throw Error("No complete take. Adjust the balance and try again.");
+        status(
+          "Listen to the result. Save a favorite to use in your next blend.",
+        );
+        audition();
+      });
+    }
+    function download(raw, ext) {
+      const a = document.createElement("a");
+      const url = URL.createObjectURL(
+        new Blob([Uint8Array.from(atob(raw), (c) => c.charCodeAt(0))], {
+          type: ext === "zip" ? "application/zip" : "audio/wav",
+        }),
+      );
+      a.href = url;
+      a.download = voice.name.replace(/[^a-zA-Z0-9 _-]/g, "_") + "." + ext;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30000);
+    }
+    for (const id of ["pack", "wav"])
+      $(id).onclick = () =>
+        run(async () => {
+          await req("export", { ...refKey(), wav: id === "wav" }, (e) => {
+            if (e.download) download(e.download, id === "wav" ? "wav" : "zip");
+          });
+          status(
+            id === "wav"
+              ? "Reference recording only."
+              : "Voice pack includes WAV, transcript and settings for Resonance.",
+          );
+        });
+    $("lab").onclick = () =>
+      run(async () => {
+        resetAudio();
+        const out = $("labResult");
+        out.replaceChildren();
+        out.hidden = false;
+        status("Reading three lines and checking pronunciation…");
+        await req("lab", refKey(), (e) => {
+          if (!e.reading) return;
+          const line = document.createElement("div"),
+            a = document.createElement("audio");
+          line.textContent =
+            e.line +
+            " · " +
+            (e.match ? "Words matched" : "Heard “" + e.heard + "”") +
+            " · " +
+            e.seconds +
+            " s to render";
+          a.src = e.reading;
+          a.controls = true;
+          out.append(line, a);
+        });
+        status("Check the delivery by ear. Transcription can make mistakes.");
+      });
     $("prev").onclick = () => move(-1);
     $("nextVoice").onclick = () => move(1);
     function move(delta) {
@@ -1764,6 +2036,9 @@
           if (e.reading) {
             preview.ontimeupdate = null;
             play(e.reading, $("say"));
+            $("saveLine").hidden = false;
+            $("saveLine").onclick = () =>
+              download(e.reading.split(",")[1], "wav");
             status("Generated with the selected voice.");
           }
         });
@@ -1774,6 +2049,7 @@
         await context();
         status("Preparing the voice…");
         await req("use", refKey(), (e) => {
+          if (e.preparing) status("Loading local chat and speech models…");
           if (e.brain) {
             fromDesign = true;
             go("live");

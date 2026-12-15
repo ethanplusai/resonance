@@ -10,7 +10,7 @@ import numpy as np
 import soundfile as sf
 from scipy.signal import resample_poly
 
-from .engine import RATE, synth
+from .engine import RATE
 from .evaluate import tokens
 from .report import clip
 
@@ -92,13 +92,16 @@ def install(root, x, meta):
 
 
 def route(s, path, body, send):
+    import base64
+
+    from .library import bundle, default_key, resolve, voices
+
     library = s.root.parent / "voices"
     draft = s.folder / "drafts"
     if path == "/library":
         result = []
-        for file in sorted(
-            library.glob("*/voice.json"), key=lambda f: f.stat().st_mtime, reverse=True
-        ):
+        for folder in voices(library).values():
+            file = folder / "voice.json"
             meta = json.loads(file.read_text())
             result.append(
                 dict(
@@ -107,7 +110,7 @@ def route(s, path, body, send):
                     envelope=envelope(sf.read(file.parent / "reference.wav")[0]),
                 )
             )
-        send({"library": result})
+        send({"library": result, "default": default_key(library)})
         return
     data = json.loads(body)
     if not isinstance(data, dict):
@@ -155,14 +158,44 @@ def route(s, path, body, send):
             )
             send({"candidate": describe(item)})
         return
-    source = lookup(draft if data.get("draft") else library, data.get("key"))
+    if path == "/blend":
+        from .blend import mix
+
+        return mix(s, data, send)
+    source = (
+        lookup(draft, data.get("key"))
+        if data.get("draft")
+        else resolve(library, data.get("key"))
+    )
+    if path == "/default":
+        if data.get("draft"):
+            raise ValueError("Save this voice first.")
+        library.mkdir(mode=0o700, parents=True, exist_ok=True)
+        tmp = library / secrets.token_hex(12)
+        tmp.write_text(source.name)
+        tmp.replace(library / "default.txt")
+        send({"default": source.name})
+        return
+    if path == "/export":
+        raw = (
+            (source / "reference.wav").read_bytes()
+            if data.get("wav")
+            else bundle(source)
+        )
+        send({"download": base64.b64encode(raw).decode()})
+        return
     if path == "/sample":
         send({"candidate": describe(source)})
         return
     if path == "/save":
         name = data.get("name", "").strip()
-        if not data.get("draft") or not 1 <= len(name) <= 40:
-            raise ValueError("Name this new voice first.")
+        if (
+            not data.get("draft")
+            or not 1 <= len(name) <= 40
+            or name.casefold() == "default"
+            or not name.isprintable()
+        ):
+            raise ValueError("Choose a name other than default.")
         meta = json.loads((source / "voice.json").read_text())
         meta["name"] = name
         dest = install(library, sf.read(source / "reference.wav")[0], meta)
@@ -171,6 +204,43 @@ def route(s, path, body, send):
     text = data.get("text", "").strip()
     if path == "/read" and not 1 <= len(text) <= 180:
         raise ValueError("Use 1–180 characters.")
+    if path in ("/read", "/lab"):
+        from .speech import Speaker
+
+        if s.reader is None:
+            s.release()
+            s.reader = Speaker(s.root)
+        if path == "/lab":
+            import time
+
+            for line in [
+                "Wait, did that really work?",
+                "Move my call to Friday at ten.",
+                "I know it's late. We can finish this tomorrow.",
+            ]:
+                if s.cancel.is_set():
+                    return
+                start = time.monotonic()
+                raw = s.reader.render(source, line)
+                elapsed = round(time.monotonic() - start, 2)
+                import io
+
+                x = sf.read(io.BytesIO(raw), dtype="float32")[0]
+                heard = s.transcribe(resample_poly(x, 2, 3).astype("f"))
+                send(
+                    {
+                        "line": line,
+                        "seconds": elapsed,
+                        "heard": heard,
+                        "match": tokens(line) == tokens(heard),
+                        "reading": "data:audio/wav;base64,"
+                        + base64.b64encode(raw).decode(),
+                    }
+                )
+            return
+        audio = s.reader.render(source, text)
+        send({"reading": "data:audio/wav;base64," + base64.b64encode(audio).decode()})
+        return
     s.release()
     for name in ("reference.wav", "reference.txt"):
         shutil.copyfile(source / name, s.folder / name)
@@ -178,9 +248,3 @@ def route(s, path, body, send):
     if path == "/use":
         s.handle("/choose", b"V", send)
         return
-    from mlx_audio.tts.utils import load_model
-
-    model = load_model(str(s.models[0]))
-    y, _ = synth(model, s.folder, text, 0.3, 41)
-    sf.write(s.folder / "reading.wav", y, RATE)
-    send({"reading": clip(s.folder / "reading.wav")})

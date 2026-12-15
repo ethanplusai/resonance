@@ -30,7 +30,18 @@ LINES = [
 OLLAMA = "http://127.0.0.1:11434/api/"
 
 
-DESIGN_PATHS = ("/design", "/save", "/sample", "/library", "/use", "/read")
+DESIGN_PATHS = (
+    "/default",
+    "/lab",
+    "/blend",
+    "/export",
+    "/design",
+    "/save",
+    "/sample",
+    "/library",
+    "/use",
+    "/read",
+)
 
 
 def pcm(body):
@@ -40,6 +51,21 @@ def pcm(body):
             "I couldn't hear enough speech. Check the microphone and try again."
         )
     return x
+
+
+def preload(brain):
+    payload = json.dumps(
+        {"model": brain, "messages": [], "stream": False, "options": {"num_ctx": 2048}}
+    ).encode()
+    try:
+        with urlopen(
+            Request(OLLAMA + "chat", payload, {"Content-Type": "application/json"}),
+            timeout=90,
+        ) as response:
+            if "error" in json.load(response):
+                raise ValueError("Could not load the local chat model.")
+    except OSError as exc:
+        raise ValueError("Check that Ollama can load " + brain) from exc
 
 
 def answer(history, brain):
@@ -78,7 +104,8 @@ class Studio:
         self.folder = session
         self.brain = brain
         self.models = [root / "q0.6", root / "q1.7"]
-        self.whisper = None
+        self.whisper = self.reader = None
+        self.accel = os.getenv("RESONANCE_ASR", "mps") == "mps"
         self.configs = {}
         self.active = None
         self.model = None
@@ -86,13 +113,23 @@ class Studio:
         self.cancel = threading.Event()
 
     def transcribe(self, x):
+        try:
+            return self._transcribe(x)
+        except (RuntimeError, ValueError) as err:
+            if not self.accel or str(err).startswith("Please speak"):
+                raise
+            self.accel = False
+            self.whisper = None
+            return self._transcribe(x)
+
+    def _transcribe(self, x):
         if self.whisper is None:
             from faster_whisper import WhisperModel
 
             self.whisper = WhisperModel(
                 str(self.root / "whisper"),
-                device="cpu",
-                compute_type="int8",
+                device="mps" if self.accel else "cpu",
+                compute_type="float32" if self.accel else "int8",
                 cpu_threads=4,
                 local_files_only=True,
             )
@@ -105,7 +142,7 @@ class Studio:
         return text
 
     def release(self):
-        self.active = self.model = None
+        self.active = self.model = self.reader = None
         self.history = []
         gc.collect()
 
@@ -184,14 +221,23 @@ class Studio:
                 raise ValueError("Install the local Ollama model " + self.brain)
             from mlx_audio.tts.utils import load_model
 
-            if (
-                self.active is None
-                or self.configs[self.active]["model"] != self.configs[key]["model"]
-            ):
-                self.release()
-                self.model = load_model(self.configs[key]["model"])
-            self.active = key
-            self.history = []
+            send({"preparing": True})
+            with ThreadPoolExecutor(max_workers=1) as pool:
+                ready = pool.submit(preload, self.brain)
+                if (
+                    self.active is None
+                    or self.configs[self.active]["model"] != self.configs[key]["model"]
+                ):
+                    self.release()
+                    self.model = load_model(self.configs[key]["model"])
+                self.active = key
+                self.history = []
+                if self.whisper is None:
+                    try:
+                        self.transcribe(np.zeros(8000, dtype="f"))
+                    except ValueError:
+                        pass
+                ready.result()
             send({"brain": self.brain})
         elif path in ("/talk", "/text"):
             if not self.active:
@@ -219,7 +265,7 @@ class Studio:
                     temperature=self.configs[self.active]["temp"],
                     max_tokens=400,
                     stream=True,
-                    streaming_interval=0.32,
+                    streaming_interval=0.24,
                 ):
                     if self.cancel.is_set():
                         return
