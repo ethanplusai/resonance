@@ -37,6 +37,31 @@ resonance say sessions/first --take A "We can leave whenever you're ready." --ou
 
 Use short English lines up to 200 characters. Keep the local model folders in place. Only load sessions and models you trust. The session contains reference audio, transcript, generated clips and model paths. **The HTML embeds all the audio**, including the reference. Share only with permission and identify synthetic speech when sharing.
 
+## Find a reference in a longer recording
+
+Use 15–120 seconds of one authorized English speaker with short pauses. In the activated environment, run
+
+```sh
+resonance select ~/Downloads/speech.wav --out sessions/source \
+  --asr models/whisper --verifier models/verify.onnx
+```
+
+Listen to the extracted clips and verify each reference.txt. Correct transcription mistakes before generation. The selector looks for quiet boundaries, rejects heavy clipping, keeps the earliest usable baseline and up to three additional non-overlapping phrases of 4–11 seconds. It estimates how representative each excerpt is by comparing it against the rest of the recording. It penalizes low transcription confidence, silence and clipping. Scores in selection.json are experimental. Start and stop indices count 10 ms frames. No speaker separation is performed.
+
+To find out whether the prediction actually helps, give it a separate 3–20 second sample of the same speaker and a text file containing new lines. With at least two candidates, run
+
+```sh
+resonance audition sessions/source --anchor ~/Downloads/separate.wav \
+  --model models/q0.6 --lines my-prompts.txt \
+  --asr models/whisper --verifier models/verify.onnx
+open sessions/source/audition/Listen.html
+resonance say sessions/source/audition --take B "How was your trip?" --out ~/Downloads/trip.wav
+```
+
+Replace B with your listening choice. The comparison uses the same model, temperature and seed per line. The separate sample is only for comparison. Each new line is rendered with the chosen source excerpt. The listening report contains the separate sample and all extracted clips. Keep the session folder intact and private.
+
+The input prediction, highest measured similarity and fastest eligible take can disagree. Prefer your own listening judgment. In an early single-speaker synthetic trial the predicted source produced faster estimated onset while the baseline had higher similarity. This does not establish that selection improves naturalness.
+
 ## What did it measure?
 
 - Each checkpoint speaks the same four lines at temperatures 0.30 and 0.65. Temperature changes the randomness of the model's choices. The seed is shared across candidates for a line. We warm each model before measuring and alternate the order of the settings.
@@ -45,7 +70,7 @@ Use short English lines up to 200 characters. Keep the local model folders in pl
 - We simulate starting playback once 100 ms after the first detected sound is buffered, keeping up to 50 ms before it. We use a 10 ms RMS window and 0.008 threshold. The median estimated onset excludes model loading, device latency, transcription and any chatbot. Playback in the listening test retains original timing with level matching. The say command trims excess opening silence.
 - A candidate with a transcript flag, simulated gap over 1 ms or median speed at or below realtime is ineligible. Of those within 0.02 cosine similarity of the best eligible candidate, we suggest the quickest onset. This margin is a heuristic. A listener can choose any take. If all fail, review manually.
 
-Four lines are a screen. Repeat on unfamiliar phrases before trusting a result. Identical words and seeds can produce different audio across hardware or model versions. The current pilot covers Qwen3-TTS Base only. Reference selection, streaming to an application and automatic hardware selection are future experiments.
+Four lines are a screen. Repeat on unfamiliar phrases before trusting a result. Identical words and seeds can produce different audio across hardware or model versions. The current pilot covers Qwen3-TTS Base only. Streaming to an application and automatic hardware selection are future experiments.
 
 ## Development
 

@@ -32,7 +32,52 @@ def main():
     check = subs.add_parser("check", help="Compare two sessions on different scripts")
     check.add_argument("first", type=Path)
     check.add_argument("second", type=Path)
+    for name, help_text in [
+        ("select", "Extract and rank phrases from one recording"),
+        ("audition", "Compare extracted phrases on new text"),
+    ]:
+        cmd = subs.add_parser(name, help=help_text)
+        cmd.add_argument("input", type=Path)
+        cmd.add_argument("--verifier", type=Path, required=True)
+        cmd.add_argument("--asr", type=Path, required=True)
+        if name == "select":
+            cmd.add_argument("--out", type=Path, required=True)
+        else:
+            cmd.add_argument(
+                "--anchor",
+                type=Path,
+                required=True,
+                help="Separate 3–20 second sample of the same speaker",
+            )
+            cmd.add_argument("--model", type=Path, required=True)
+            cmd.add_argument("--lines", type=Path, required=True)
     a = p.parse_args()
+    if a.cmd in ("select", "audition"):
+        from .select import audition, select
+
+        if not a.verifier.is_file() or not a.asr.is_dir():
+            p.error("Supply a local verifier and Whisper folder")
+        if a.cmd == "select":
+            if a.out.exists():
+                p.error("Choose a new output path")
+            select(a.input, a.out, a.verifier, a.asr)
+        else:
+            lines = [
+                line.strip()
+                for line in a.lines.read_text().splitlines()
+                if line.strip()
+            ]
+            if (
+                not lines
+                or any(len(line) > 200 for line in lines)
+                or not a.model.is_dir()
+            ):
+                p.error("Supply short prompts and a local Qwen model")
+            if (a.input / "audition").exists():
+                p.error("This selection already contains an audition.")
+            audition(a.input, a.anchor, a.model, a.verifier, a.asr, lines)
+            print(a.input / "audition" / "Listen.html")
+        return
     if a.cmd == "check":
         if (a.first / "Compare.html").exists():
             p.error("Compare.html already exists in the first session")
@@ -84,7 +129,12 @@ def main():
             p.error("Restore the local model folder before reusing this session.")
         from mlx_audio.tts.utils import load_model
 
-        x, chunks = synth(load_model(cfg["model"]), a.session, a.text, cfg["temp"], 123)
+        source = a.session
+        if "source" in cfg:
+            if cfg["source"] not in {f"clip-{i}" for i in range(1, 5)}:
+                p.error("Invalid source")
+            source = a.session.parent / cfg["source"]
+        x, chunks = synth(load_model(cfg["model"]), source, a.text, cfg["temp"], 123)
         stats = onset(x, chunks)
         sf.write(a.out, x[round(stats["skip"] * RATE) :], RATE, format="WAV")
 

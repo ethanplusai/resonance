@@ -18,6 +18,8 @@ def clip(path):
 
 def report(folder, other=None):
     state = json.loads((folder / "session.json").read_text())
+    if state.get("audition") and other is not None:
+        raise ValueError("Use check with model comparisons only.")
     alternate = {}
     split = len(state["lines"])
     if other is not None:
@@ -36,6 +38,11 @@ def report(folder, other=None):
         }
     audio = {"ref": clip(folder / "reference.wav")}
     for k, cfg in state["configs"].items():
+        if state.get("audition"):
+            source = cfg["source"]
+            if source not in {f"clip-{i}" for i in range(1, 5)}:
+                raise ValueError("Invalid clip ID")
+            audio["source" + k] = clip(folder.parent / source / "reference.wav")
         key = alternate.get((cfg["model"], cfg["temp"]))
         cfg["model"] = Path(cfg["model"]).name
         for i in range(len(state["lines"])):

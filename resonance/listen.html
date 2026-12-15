@@ -21,6 +21,12 @@ section{margin:25px 0 18px;padding:22px;background:#1a1c1b;border-radius:16px}bl
 const data=/*SESSION*/;
 const el=id=>document.getElementById(id),keys=Object.keys(data.configs),player=el('player'),votes={};
 let i=0;
+if(data.audition){
+ document.querySelector('small').textContent='02 / Reference selection';
+ document.querySelector('h1').textContent='Same voice. Different clips.';
+ document.querySelector('main p').textContent='Every take uses the same model and settings. Only the source excerpt changes. Compare each with a separate recording of the speaker, then reveal which clip you preferred.';
+ el('ref').textContent='▶  Hear the comparison voice';
+}
 function stop(){player.pause();document.querySelectorAll('.active').forEach(b=>b.classList.remove('active'))}
 function play(key,b){stop();player.src=data.audio[key];player.play();b.classList.add('active')}
 player.onended=stop;
@@ -41,6 +47,12 @@ el('next').onclick=()=>{i++;draw()};el('prev').onclick=()=>{i--;draw()};
 function results(){
  const root=el('results');root.replaceChildren();root.hidden=false;
  add(root,'h2',data.pick?'Measured pick · '+data.pick:'Manual review needed');
+ if(data.audition){
+ const predicted=keys.find(k=>data.configs[k].selected);
+ const closest=keys.reduce((a,b)=>data.configs[a].summary.similarity>=data.configs[b].summary.similarity?a:b);
+ add(root,'strong','Predicted from source · '+predicted+'   /   Closest speaker score · '+closest);
+ add(root,'p','The prediction uses only the input recording. The speaker score compares new speech to an independent sample. The measured pick also considers speed. Your vote can differ from all three.');
+ }
  if(data.checks){
  add(root,'strong','Lines 1–'+data.split+' → '+(data.checks[0]||'review')+'   /   Lines '+(data.split+1)+'–'+data.lines.length+' → '+(data.checks[1]||'review'));
  add(root,'p',data.pick?'Both scripts agree.':'The two scripts did not produce a shared winner. Use your listening picks. Scores below cover both scripts together.');
@@ -48,7 +60,10 @@ function results(){
  add(root,'p','The fastest estimated speech onset within 0.02 of the best speaker score, after excluding transcript flags, simulated playback gaps and slower-than-realtime takes. This rule is experimental. Your ears decide.');
  for(const k of keys){
  const c=data.configs[k],s=c.summary,a=add(root,'article','');
- add(a,'strong',k+'  /  '+c.model+'  ·  temperature '+c.temp);
+ if(data.audition){
+ const b=add(a,'button','▶  Source '+k);b.onclick=()=>play('source'+k,b);
+ add(a,'p',k+'  /  '+c.source+(c.selected?'  ·  predicted':''));
+ }else add(a,'strong',k+'  /  '+c.model+'  ·  temperature '+c.temp);
  add(a,'p',Object.values(votes).filter(x=>x===k).length+' picks  ·  '+s.similarity.toFixed(3)+' similarity  ·  '+Math.round(s.onset*1000)+' ms  ·  '+s.speed.toFixed(1)+'× realtime  ·  '+s.flags+' flags');
  const d=add(a,'details','');add(d,'summary','Check each line');
  c.runs.forEach((r,j)=>add(d,'p',(j+1)+' · '+(r.match?'Matched':'Check transcript')+' · '+Math.round(r.play*1000)+' ms · '+r.similarity.toFixed(3)+' similarity · '+Math.round(r.gap*1000)+' ms simulated gap · '+r.heard));

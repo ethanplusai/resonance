@@ -1,3 +1,4 @@
+import itertools
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -103,3 +104,69 @@ class Crosscheck(unittest.TestCase):
         self.assertIsNone(crosscheck(left, right)["pick"])
         with self.assertRaises(ValueError):
             crosscheck(left, left)
+
+
+class ReferenceSelection(unittest.TestCase):
+    def test_choose_distinct_phrases(self):
+        from resonance.select import shortlist, windows
+
+        tone = 0.15 * np.sin(np.arange(24000 * 5) * 0.08)
+        phrases = np.tile(np.r_[tone, np.zeros(24000)], 5)
+        picks = shortlist(windows(phrases))
+        self.assertEqual(len(picks), 4)
+        self.assertEqual(picks[0]["start"], 0)
+        spans = sorted((p["start"], p["stop"]) for p in picks)
+        for (_, end), (start, _) in itertools.pairwise(spans):
+            self.assertLessEqual(end, start)
+
+    def test_reject_bad_recordings(self):
+        from resonance.select import shortlist, windows
+
+        for x in (np.zeros(480000), np.ones(480000), np.ones(480000) * 0.1):
+            with self.assertRaises(ValueError):
+                shortlist(windows(x))
+
+    def test_rank_penalty(self):
+        from resonance.select import rank
+
+        a = {"similarity": 0.92, "confidence": 0.9, "activity": 0.8, "clipped": 0}
+        b = {**a, "similarity": 0.93, "confidence": 0.5}
+        self.assertIs(rank([a, b]), a)
+
+    def test_audition_uses_chosen_source(self):
+        import json
+        from unittest.mock import MagicMock, patch
+
+        from resonance.__main__ import main
+
+        with TemporaryDirectory() as tmp:
+            base = Path(tmp)
+            d = base / "audition"
+            d.mkdir()
+            (d / "session.json").write_text(
+                json.dumps(
+                    {"configs": {"B": {"source": "clip-3", "model": tmp, "temp": 0.3}}}
+                )
+            )
+            with (
+                patch(
+                    "sys.argv",
+                    [
+                        "resonance",
+                        "say",
+                        str(d),
+                        "--take",
+                        "B",
+                        "Hello",
+                        "--out",
+                        str(d / "out.wav"),
+                    ],
+                ),
+                patch.dict("sys.modules", {"mlx_audio.tts.utils": MagicMock()}),
+                patch(
+                    "resonance.__main__.synth",
+                    return_value=(np.ones(24000) * 0.1, [(0.2, 1)]),
+                ) as synth,
+            ):
+                main()
+                self.assertEqual(synth.call_args.args[1], base / "clip-3")
