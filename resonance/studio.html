@@ -517,24 +517,6 @@
       background: var(--blue);
       color: white;
     }
-    #log {
-      height: clamp(170px, 30vh, 460px);
-      overflow: auto;
-    }
-    #log div {
-      background: #e6e6eb;
-      border-radius: 18px;
-      max-width: 80%;
-      width: fit-content;
-      padding: 9px 14px;
-      margin: 10px 0;
-      overflow-wrap: anywhere;
-    }
-    #log .me {
-      margin-left: auto;
-      color: white;
-      background: #0071e3;
-    }
     form.row {
       flex-wrap: nowrap;
       margin: 14px 0;
@@ -1094,16 +1076,33 @@
       color: var(--secondary);
       font-size: 14px;
     }
+    #activity {
+      flex-direction: column;
+      justify-content: center;
+      min-height: clamp(142px, 21vh, 220px);
+      gap: 16px;
+    }
     #activity canvas {
-      flex: 1;
-      min-width: 60px;
-      width: 80px;
-      height: 32px;
+      width: 100%;
+      height: 74px;
       margin: 0;
     }
     #liveStatus {
-      max-width: 75%;
+      text-align: center;
       overflow-wrap: anywhere;
+    }
+    #log {
+      font-size: 14px;
+      color: var(--secondary);
+      text-align: center;
+      line-height: 1.45;
+      height: 3em;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      margin-bottom: 12px;
+    }
+    #log:empty::before {
+      content: "Speak or type to try this voice.";
     }
     #feedback {
       justify-content: space-between;
@@ -1201,29 +1200,15 @@
     #liveGrid #timing {
       font-variant-numeric: tabular-nums;
     }
-    #liveGrid #log {
-      height: clamp(150px, 24vh, 330px);
-    }
     #liveMix #spacePanel {
       padding: 0;
     }
     #liveMix .pair {
       margin: 6px 0;
     }
-    #liveGrid #log:empty::before {
-      content: "Choose a role, then talk or type to hear this voice.";
-      display: block;
-      color: var(--secondary);
-      font-size: 15px;
-      line-height: 1.45;
-      padding: 18px 0;
-    }
     @media (max-width: 1150px) {
       #liveGrid {
         grid-template-columns: 1fr;
-      }
-      #liveGrid #log {
-        height: 150px;
       }
     }
   </style>
@@ -1818,11 +1803,11 @@
               aria-label="Custom character"
               placeholder="Describe the person you want to talk to…"
             />
-            <div id="log" aria-live="polite"></div>
             <div id="activity">
-              <span id="liveStatus">Ready</span
-              ><canvas width="1200" height="120"></canvas>
+              <canvas width="1200" height="120" aria-hidden="true"></canvas
+              ><span id="liveStatus" role="status">Ready</span>
             </div>
+            <div id="log" aria-label="Your last words"></div>
             <div class="row">
               <button class="main" id="start">Start conversation</button
               ><button id="cut" disabled>Interrupt</button
@@ -2176,7 +2161,7 @@
           if (t >= (clapping ? 4 : 29.9)) finishRoom();
           return;
         }
-        if (++ticks % 9 === 0) draw(level);
+        if (++ticks % 9 === 0 && !meter) draw(level);
         if (mode === "record") {
           $("timer").textContent =
             (samples / ctx.sampleRate).toFixed(1) + " / 20 s";
@@ -2561,13 +2546,37 @@
       showStore(true);
       if (!voice.draft) $("sceneName").focus();
     };
-    function bubble(text, me) {
-      const e = document.createElement("div");
-      if (me) e.className = "me";
-      e.textContent = text;
-      $("log").append(e);
-      $("log").scrollTop = $("log").scrollHeight;
-      return e;
+    let meter, meterFrame;
+    function stopMeter() {
+      cancelAnimationFrame(meterFrame);
+      meter?.disconnect();
+      meter = null;
+      bars.fill(0);
+      if (stage === "live") draw(0);
+    }
+    function voiceMeter() {
+      if (meter) return meter;
+      meter = ctx.createAnalyser();
+      meter.fftSize = 1024;
+      meter.connect(voiceBus?.source || ctx.destination);
+      const data = new Float32Array(meter.fftSize);
+      bars.fill(0);
+      function paint() {
+        meter.getFloatTimeDomainData(data);
+        const level = Math.sqrt(
+          data.reduce((sum, x) => sum + x * x, 0) / data.length,
+        );
+        if (
+          level > 0.001 &&
+          !replaying &&
+          $("liveStatus").textContent !== "Speaking…"
+        )
+          status("Speaking…");
+        draw(level);
+        meterFrame = requestAnimationFrame(paint);
+      }
+      paint();
+      return meter;
     }
     let lastReply = [],
       replaying = false;
@@ -2624,6 +2633,7 @@
           while (!interrupted && ctx.currentTime < next + 0.09)
             await new Promise((r) => setTimeout(r, 35));
         } finally {
+          stopMeter();
           replaying = false;
           if (live) listen();
           else status("Mic off.");
@@ -2639,8 +2649,14 @@
       );
       const src = ctx.createBufferSource();
       src.buffer = b;
-      src.connect(voiceBus?.source || ctx.destination);
-      next = Math.max(ctx.currentTime + 0.035, next);
+      src.connect(voiceMeter());
+      // Reserve a small lead once. Later blocks use the exact previous end,
+      // even if only a few milliseconds remain before the boundary.
+      next =
+        next > ctx.currentTime
+          ? next
+          : ctx.currentTime +
+            (replaying ? 0.025 : Math.max(0.075, 0.31 - b.duration));
       src.start(next);
       next += b.duration;
       sources.push(src);
@@ -2653,6 +2669,7 @@
     function halt() {
       interrupted = true;
       for (const s of sources) s.stop();
+      stopMeter();
       sources = [];
       next = 0;
     }
@@ -2668,10 +2685,10 @@
         sources = [];
         next = 0;
         $("cut").disabled = false;
-        status("Thinking…");
+        status("One moment…");
         const began = performance.now();
         clearReply();
-        let bot, first, phraseAt;
+        let first, phraseAt;
         const buffered = [];
         $("timing").textContent = "";
         const cfg = fromDesign ? config() : {};
@@ -2686,20 +2703,11 @@
           (e) => {
             if (interrupted) return;
             if (e.user) {
-              bubble(e.user, true);
-              status("Thinking…");
+              $("log").textContent = e.user;
             }
-            if (e.reply) {
-              if (!bot) {
-                phraseAt = performance.now();
-                bot = bubble("", false);
-              }
-              bot.textContent += e.reply + " ";
-              $("log").scrollTop = $("log").scrollHeight;
-              status("Preparing speech…");
-            }
+
+            if (e.synthesizing && !phraseAt) phraseAt = performance.now();
             if (e.audio) {
-              status("Speaking…");
               buffered.push(e.audio);
               const scheduled = queue(e.audio);
               if (!first && scheduled) {
@@ -2732,6 +2740,7 @@
           else status("Listening…");
         } else status("Mic off. Type or start talking.");
       }).finally(() => {
+        stopMeter();
         responding = false;
       });
     }
@@ -4229,7 +4238,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "4") {
+      if ("__LIVE_VERSION__" !== "5") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

@@ -148,6 +148,8 @@ Live mode uses the Silero detector bundled with faster-whisper to distinguish sp
 
 For quicker replies, run `ollama pull qwen3:1.7b` and then `resonance-models --fast-only` beside your existing models directory. Together these add about 1.5 GB. Studio prefers the smaller chat model when installed. Fast uses Whisper Tiny if present, otherwise Small. Full uses Qwen3 8B and Whisper Small. Try Full if short words or details get missed. Recording a voice still uses Small. When both chat models are installed, end the conversation to switch between them. Use **Replay reply** to listen to the same take while adjusting the mix.
 
+Conversation shows only your most recent input. During a reply the meter follows the voice audio before room effects. Studio adds quiet to a temporary copy of short-ended voice references to reduce the gap before speech. At the default pause setting it generates a whole reply in one take. Measured delivery or a custom pause setting uses separate sentences for exact control of the inserted pause. Saved voices and exported recordings are unchanged.
+
 ## Try it
 
 Use a clean 3–20 second recording of one speaker you have permission to synthesize. Write down exactly what they said. Avoid music and long silences. Use a trusted machine and keep generated files private.

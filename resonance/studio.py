@@ -73,11 +73,43 @@ def voice_probability(body):
     return float(np.max(scores[-2:]))
 
 
-DIRECTIVE = " Respond in one short spoken sentence. Answer directly or ask a relevant follow-up. Use plain words without emoji."
+DIRECTIVE = " Reply to the caller in plain English. Answer their question directly, or ask a specific follow-up. Be brief. No emoji."
 
 
 FAST = "qwen3:1.7b"
 FULL = "qwen3:8b"
+
+
+def live_reference(folder):
+    """Let the reference supply a sentence break instead of predicting it on every turn."""
+    src = folder / "reference.wav"
+    x, rate = sf.read(src, dtype="float32", always_2d=True)
+    hits = np.flatnonzero(np.max(abs(x), axis=1) > 0.003)
+    target = round(rate * 0.55)
+    if not hits.size or len(x) - hits[-1] >= target:
+        return src
+    dst = folder / "live-reference.wav"
+    sf.write(dst, np.pad(x, ((0, target - int(len(x) - hits[-1] - 1)), (0, 0))), rate)
+    return dst
+
+
+def short_turn(lines):
+    """Fast auditions need one complete thought. Keep short lead-ins with their follow-up."""
+    for i, line in enumerate(lines):
+        yield line
+        if i or line.endswith("?") or len(line.split()) >= 8:
+            return
+
+
+def phrases(lines, cfg):
+    # Keep an explicit pause control for directed reads. Otherwise let the
+    # model carry breath and intonation across the entire conversational turn.
+    if cfg["pause"] != 50 or cfg["performance"] == "measured":
+        yield from lines
+    else:
+        line = " ".join(lines)
+        if line:
+            yield line
 
 
 def speech_start(chunks):
@@ -165,6 +197,11 @@ def spoken_lines(lines, prompt):
 
 def answer(history, brain, scenario=""):
     instructions = scenario + DIRECTIVE
+    if brain == FAST and scenario in ROLES.values():
+        instructions = (
+            scenario
+            + " Reply naturally in English. One brief sentence. Give an answer or ask a question. Skip acknowledgements."
+        )
     data = {
         "model": brain,
         "messages": [{"role": "system", "content": instructions}] + history,
@@ -200,6 +237,7 @@ class Studio:
         self.requested_brain = brain
         self.brain = brain or FULL
         self.available = []
+        self.live_ref = None
         self.fast_whisper = None
         self.use_tiny = False
         self.models = [root / "q0.6", root / "q1.7"]
@@ -298,6 +336,7 @@ class Studio:
     def release(self):
         self.dry = None
         self.active = self.model = self.reader = None
+        self.live_ref = None
         self.history = []
         gc.collect()
 
@@ -305,14 +344,20 @@ class Studio:
         return self.model.generate(
             text=sentence,
             lang_code="english",
-            ref_audio=str(self.folder / "reference.wav"),
+            ref_audio=str(self.live_ref or self.folder / "reference.wav"),
             ref_text=(self.folder / "reference.txt").read_text(),
             temperature={"conversation": 0.62, "measured": 0.22}.get(
                 delivery, self.configs[self.active]["temp"]
             ),
             max_tokens=400,
             stream=True,
-            streaming_interval=0.08,
+            streaming_interval=0.24,
+            **(
+                {"top_k": 0, "top_p": 1.0}
+                if delivery != "conversation"
+                and self.configs[self.active]["temp"] <= 0.3
+                else {}
+            ),
         )
 
     def warm_recognizer(self):
@@ -429,6 +474,7 @@ class Studio:
                     self.release()
                     self.model = load_model(self.configs[key]["model"])
                 self.active = key
+                self.live_ref = live_reference(self.folder)
                 self.history = []
                 self.warm_recognizer()
                 ready.result()
@@ -477,12 +523,18 @@ class Studio:
             # Interrupting playback must not discard what the speaker said.
             self.history = history
             full = []
-            for sentence in spoken_lines(
-                answer(history, self.brain, scenario), message
+            lines = spoken_lines(answer(history, self.brain, scenario), message)
+            if (
+                self.brain == FAST
+                and scenario in ROLES.values()
+                and cfg["pause"] == 50
+                and cfg["performance"] != "measured"
             ):
+                lines = short_turn(lines)
+            for sentence in phrases(lines, cfg):
                 if self.cancel.is_set():
                     return
-                send({"reply": sentence})
+                send({"synthesizing": True})
                 full.append(sentence)
                 delivery = cfg["performance"]
                 parts = self.packets(sentence, delivery)
@@ -537,7 +589,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "4")
+            .replace("__LIVE_VERSION__", "5")
             .encode()
         )
 

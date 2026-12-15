@@ -8,6 +8,7 @@ from tempfile import TemporaryDirectory
 from unittest.mock import Mock, patch
 
 import numpy as np
+import soundfile as sf
 
 from resonance.environment import response, settings
 from resonance.prosody import shape
@@ -17,6 +18,9 @@ from resonance.studio import (
     ROLES,
     Studio,
     instructions_for,
+    live_reference,
+    phrases,
+    short_turn,
     speech_start,
     spoken_lines,
     voice_probability,
@@ -63,6 +67,29 @@ class ConversationTests(unittest.TestCase):
             list(spoken_lines(["Why now?", "Because.", "🎵"], "why now")), ["Because."]
         )
         self.assertEqual(list(spoken_lines(["Yes."], "yes")), ["Yes."])
+
+    def test_reference_and_phrasing(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            original = root / "reference.wav"
+            sf.write(original, np.r_[np.ones(4800) * 0.2, np.zeros(2400)], 24000)
+            data = original.read_bytes()
+            padded = live_reference(root)
+            self.assertEqual(original.read_bytes(), data)
+            self.assertEqual(sf.info(padded).frames, 18000)
+            self.assertEqual(live_reference(root), padded)
+        lines = ["Okay.", "How are you?"]
+        self.assertEqual(list(phrases(lines, settings({}))), ["Okay. How are you?"])
+        self.assertEqual(list(phrases(lines, settings({"pause": 65}))), lines)
+
+    def test_short_turn(self):
+        self.assertEqual(
+            list(short_turn(["Sure.", "What happened?", "Anything else?"])),
+            ["Sure.", "What happened?"],
+        )
+        self.assertEqual(
+            list(short_turn(["What happened?", "Anything else?"])), ["What happened?"]
+        )
 
     def test_live_start(self):
         attack = np.r_[np.full(500, 0.002), 0.2, np.zeros(3000), 0.5].astype("f")
@@ -142,8 +169,9 @@ class ConversationTests(unittest.TestCase):
                 )
 
             turn("sales")
+            self.assertFalse(any("reply" in event for event in events))
             self.assertEqual(
-                s.model.generate.call_args.kwargs["streaming_interval"], 0.08
+                s.model.generate.call_args.kwargs["streaming_interval"], 0.24
             )
             self.assertEqual(s.model.generate.call_args.kwargs["temperature"], 0.22)
             self.assertEqual(base64.b64decode(events[-2]["audio"]), bytes(2 * 13440))
