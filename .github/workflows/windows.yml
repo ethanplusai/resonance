@@ -48,13 +48,15 @@ jobs:
           if ($LASTEXITCODE) { exit $LASTEXITCODE }
           @'
           import soundfile as sf
-          from faster_whisper import WhisperModel
+          from resonance.studio import Studio
+          from scipy.signal import resample_poly
+          from pathlib import Path
           from resonance.evaluate import tokens
           x, r = sf.read("table.wav")
           print("Seconds and RMS", len(x)/r, x.std())
           assert r == 24000 and 0.5 < len(x)/r < 5 and x.std() > 0.004
-          recognizer = WhisperModel("models/whisper", device="cpu", compute_type="int8")
-          words = " ".join(p.text for p in recognizer.transcribe("table.wav", language="en")[0])
+          studio = Studio(Path("models").resolve(), Path.cwd(), None)
+          words = studio.transcribe(resample_poly(x, 2, 3).astype("float32"))
           print("Heard", words)
           assert tokens(words) == tokens("Your table is ready.")
           '@ | python -
