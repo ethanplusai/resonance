@@ -1,5 +1,6 @@
 """Design voices from language. Only explicitly saved synthetic voices persist."""
 
+import io
 import itertools
 import json
 import re
@@ -307,7 +308,6 @@ def route(s, path, body, send):
                 start = time.monotonic()
                 raw = s.reader.render(source, line)
                 elapsed = round(time.monotonic() - start, 2)
-                import io
 
                 x = sf.read(io.BytesIO(raw), dtype="float32")[0]
                 heard = s.transcribe(resample_poly(x, 2, 3).astype("f"))
@@ -327,7 +327,7 @@ def route(s, path, body, send):
         cfg = settings(data.get("settings", {}))
         s.dry = s.reader.render(source, text, performance=cfg["performance"])
         audio = render_mix(s.root, s.dry, cfg)
-        send({"dry": uri(s.dry)})
+        send({"dry": uri(s.dry), "visual": features(sf.read(io.BytesIO(s.dry))[0])})
         send({"reading": "data:audio/wav;base64," + base64.b64encode(audio).decode()})
         return
     s.release()

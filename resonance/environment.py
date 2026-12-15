@@ -320,7 +320,9 @@ def route(s, path, body, send):
         ir = response(cfg)
         send(
             {
-                "bed": uri(wav(bed(root, cfg))),
+                "bed": None
+                if data.get("filters_only") is True
+                else uri(wav(bed(root, cfg))),
                 "ir": uri(wav(ir)) if len(ir) > 1 else None,
                 "gain": float(max(1, np.max(abs(ir)) / 0.975)),
             }

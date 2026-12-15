@@ -102,6 +102,41 @@ class Tests(unittest.TestCase):
             self.assertEqual(y, env.render_mix(self.models, self.raw, cfg))
             self.assertNotEqual(y, self.raw)
 
+    def test_live_filters_skip_bed(self):
+        cfg = {"environment": "office", "mic": "phone", "adapt": True}
+        full = self.post("/room-preview", {"settings": cfg})
+        with patch.object(env, "bed", side_effect=AssertionError):
+            fast = self.post("/room-preview", {"settings": cfg, "filters_only": True})
+        self.assertTrue(full["bed"])
+        self.assertEqual(fast, full | {"bed": None})
+
+    def test_saved_setup_cli(self):
+        from resonance.speech import main
+
+        cfg = {"environment": "office", "performance": "measured"}
+        key = self.post(
+            "/scene-save", {"settings": cfg, "voice": "June", "name": "Desk"}
+        )["scene"]["key"]
+        out = self.session / "spoken.wav"
+        args = [
+            "resonance-voice",
+            "--models",
+            str(self.models),
+            "say",
+            "--scene",
+            key,
+            "Good morning",
+            "-o",
+            str(out),
+        ]
+        with (
+            patch("sys.argv", args),
+            patch.object(Speaker, "render", return_value=self.raw) as synth,
+        ):
+            main()
+        self.assertEqual(synth.call_args.args[1:], ("Good morning", "measured"))
+        self.assertEqual(out.read_bytes(), env.render_mix(self.models, self.raw, cfg))
+
     def test_calibration(self):
         rng = np.random.default_rng(10)
         x = rng.normal(0, 0.00002, 64000)

@@ -154,7 +154,11 @@ def main():
     say.add_argument("voice")
     say.add_argument("text", nargs="?")
     say.add_argument("-o", "--output", type=Path)
-    say.add_argument(
+    mix = say.add_mutually_exclusive_group()
+    mix.add_argument(
+        "--scene", action="store_true", help="Use a saved setup ID instead of a voice"
+    )
+    mix.add_argument(
         "--settings", type=Path, help="JSON from Studio or a settings object"
     )
     args = p.parse_args()
@@ -208,7 +212,10 @@ def main():
             print(result.name)
         return
     with tempfile.TemporaryDirectory() as tmp:
-        if (
+        if args.cmd == "say" and args.scene:
+            key, saved = scene(engine.models, args.voice)
+            folder = resolve(engine.library, key)
+        elif (
             args.cmd == "say"
             and args.voice.endswith(".zip")
             and Path(args.voice).is_file()
@@ -222,7 +229,7 @@ def main():
                 f.write(bundle(folder))
             return
         config = json.loads(args.settings.read_text()) if args.settings else {}
-        cfg = settings(config.get("settings", config))
+        cfg = saved if args.scene else settings(config.get("settings", config))
         raw = render_mix(
             engine.models,
             engine.render(

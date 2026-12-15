@@ -39,7 +39,7 @@ resonance-voice import Kit.zip "My copy"
 echo 'The next train leaves in ten minutes.' | resonance-voice say default
 ```
 
-**Use for Reader** selects the local default. IDs disambiguate duplicate names. **Save Phrase** downloads a rendered WAV. **Reference WAV** downloads the source. **Export Voice** saves a ZIP containing the mono 24 kHz WAV, transcript, design metadata and checksums. Only share authorized packs. Names, prompts and blend provenance may be included. Checksums detect corruption and do not authenticate the creator. Import creates a new local ID and keeps the reference, prompt and seed. It does not install the parents. External services have their own permissions, clip lengths and quality requirements. A pack contains no weights or provider credentials.
+**Use for Reader** selects the local default. IDs disambiguate duplicate names. **Download mix** downloads a rendered WAV. **Reference WAV** downloads the source. **Voice pack** saves a ZIP containing the mono 24 kHz WAV, transcript, design metadata and checksums. Only share authorized packs. Names, prompts and blend provenance may be included. Checksums detect corruption and do not authenticate the creator. Import creates a new local ID and keeps the reference, prompt and seed. It does not install the parents. External services have their own permissions, clip lengths and quality requirements. A pack contains no weights or provider credentials.
 
 ### Mac selection reader
 
@@ -47,7 +47,9 @@ For the Mac launcher, place a Python 3.12 environment at `~/Library/Application 
 
 ## Place a voice in a room
 
-Select a saved voice or draft. Type a short line, pick an **Environment** and press **Speak**. Open **Mix** and change the background, microphone or reflections, then use **Dry voice** and **Play mix** to compare the exact same vocal take. **Save Phrase** writes the last rendered mix. The reference waveform and exported voice pack stay dry.
+Select a voice and press **Play mix**. The reference loops immediately, even before you synthesize a phrase. Choose a room and adjust Background while the voice plays. Switch **Dry voice** on and off to hear the difference at the same point in the line. Press **Stop** or Escape to finish.
+
+Choose an example or type your own text and press **Speak** for a new take. **Play mix** now loops that phrase. Microphone, distance, background and room changes reuse the take. Changing delivery requires a fresh synthesis. **Download mix** saves one WAV with the chosen effects. The live preview runs in Web Audio and the WAV uses offline rendering, so peak levels, tails and loop boundaries can differ. The voice pack and reference WAV stay dry.
 
 - **Environment** offers silence and seven [CC0 field recordings](resonance/ambience/README.md). **Listen to room** plays one background cycle by itself. Background adjusts room tone independently of reverb. Variation crossfades differently phased copies of the recording. It eventually repeats.
 - **Delivery** changes synthesis, so it requires a new take. Standard renders sentence by sentence. Conversational renders up to 180 characters in one pass with increased sampling variation. Measured uses lower variation and longer gaps. Live still streams replies sentence by sentence and adjusts only sampling temperature.
@@ -62,11 +64,19 @@ For a speech recording or imported voice WAV use **Separate speech from noise**.
 
 ### Save a setup
 
-**Save setup** stores the selected voice ID, environment ID and mix settings. Choose one in **Load a setup**. A local client can send its displayed ID in the `scene` field instead of a voice. **Export JSON** saves a recipe with local IDs. Transfer the voice pack separately. Custom recordings stay in the environments folder beside models. Setup metadata stays in scenes. Neither is encrypted by the app. Reset clears temporary captures, leaving explicitly saved files in place.
+Open **Save & use**, enter a setup name and press **Save setup**. Save a newly designed voice first. Each setup stores the selected voice ID, environment ID and mix settings. Choose one in **Load a setup**. A local client can send its displayed ID in the `scene` field instead of a voice. **Mix JSON** saves a recipe with local IDs. Transfer the voice pack separately. Custom recordings stay in the environments folder beside models. Setup metadata stays in scenes. Neither is encrypted by the app. Reset clears temporary captures, leaving explicitly saved files in place.
 
 ```sh
 resonance-voice say June "I thought you were on your way." --settings June.json -o example.wav
 ```
+
+After saving, **Use in another app** provides commands with your setup ID. Any Mac program that writes plain text to standard output can pipe it to the speech command. For example, replace SETUP_ID below with the displayed ID and run from beside the models directory.
+
+```sh
+echo "Testing the selected room." | resonance-voice say --scene SETUP_ID -o example.wav
+```
+
+For the Mac launcher, the commands shown in Studio assume the default virtual environment and model paths. The command line loads the model for each invocation. For repeated requests, start the authenticated server below and pass a saved setup as `{"scene":"SETUP_ID","input":"Hello"}` without a voice or settings override. A setup works on the Mac where you saved it. **Use for Reader** still selects just the voice.
 
 An authenticated client can pass inline controls to the speech endpoint below.
 
