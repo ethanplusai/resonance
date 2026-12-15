@@ -24,13 +24,17 @@ class LibraryTests(unittest.TestCase):
         self.studio = Studio(self.base / "models", self.base, "test")
 
     def test_presets_and_default(self):
-        self.assertEqual(len(voices(self.root)), 6)
+        self.assertEqual(len(voices(self.root)), 26)
         self.assertEqual(resolve(self.root, "default"), resolve(self.root, "June"))
         selected = resolve(self.root, "Kit")
         self.studio.handle(
             "/default", json.dumps({"key": selected.name}), lambda e: None
         )
-        self.assertEqual(resolve(self.root, "default"), selected)
+        self.assertEqual(resolve(self.root, "default").name, selected.name)
+        self.assertEqual(
+            (resolve(self.root, "default") / "reference.wav").read_bytes(),
+            (selected / "reference.wav").read_bytes(),
+        )
         for key in ["../../voices", None, "", "abc", "/etc/passwd"]:
             with self.assertRaises(ValueError):
                 resolve(self.root, key)

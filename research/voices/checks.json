@@ -1,0 +1,202 @@
+{
+ "040": [
+  {
+   "match": true,
+   "similarity": 0.7745
+  },
+  {
+   "match": true,
+   "similarity": 0.7729
+  }
+ ],
+ "061": [
+  {
+   "match": true,
+   "similarity": 0.7614
+  },
+  {
+   "match": true,
+   "similarity": 0.7589
+  }
+ ],
+ "082": [
+  {
+   "match": true,
+   "similarity": 0.8187
+  },
+  {
+   "match": true,
+   "similarity": 0.8149
+  }
+ ],
+ "043": [
+  {
+   "match": true,
+   "similarity": 0.8022
+  },
+  {
+   "match": true,
+   "similarity": 0.8017
+  }
+ ],
+ "064": [
+  {
+   "match": true,
+   "similarity": 0.7623
+  },
+  {
+   "match": true,
+   "similarity": 0.7637
+  }
+ ],
+ "005": [
+  {
+   "match": true,
+   "similarity": 0.8479
+  },
+  {
+   "match": true,
+   "similarity": 0.7594
+  }
+ ],
+ "066": [
+  {
+   "match": true,
+   "similarity": 0.7301
+  },
+  {
+   "match": true,
+   "similarity": 0.8174
+  }
+ ],
+ "047": [
+  {
+   "match": true,
+   "similarity": 0.7833
+  },
+  {
+   "match": true,
+   "similarity": 0.7417
+  }
+ ],
+ "048": [
+  {
+   "match": true,
+   "similarity": 0.8648
+  },
+  {
+   "match": true,
+   "similarity": 0.7959
+  }
+ ],
+ "049": [
+  {
+   "match": true,
+   "similarity": 0.7093
+  },
+  {
+   "match": true,
+   "similarity": 0.7932
+  }
+ ],
+ "070": [
+  {
+   "match": true,
+   "similarity": 0.7557
+  },
+  {
+   "match": true,
+   "similarity": 0.7881
+  }
+ ],
+ "051": [
+  {
+   "match": true,
+   "similarity": 0.7893
+  },
+  {
+   "match": true,
+   "similarity": 0.7976
+  }
+ ],
+ "032": [
+  {
+   "match": true,
+   "similarity": 0.781
+  },
+  {
+   "match": true,
+   "similarity": 0.71
+  }
+ ],
+ "033": [
+  {
+   "match": true,
+   "similarity": 0.6914
+  },
+  {
+   "match": true,
+   "similarity": 0.7602
+  }
+ ],
+ "054": [
+  {
+   "match": true,
+   "similarity": 0.7829
+  },
+  {
+   "match": true,
+   "similarity": 0.8383
+  }
+ ],
+ "015": [
+  {
+   "match": true,
+   "similarity": 0.7742
+  },
+  {
+   "match": true,
+   "similarity": 0.8552
+  }
+ ],
+ "096": [
+  {
+   "match": true,
+   "similarity": 0.6941
+  },
+  {
+   "match": true,
+   "similarity": 0.6128
+  }
+ ],
+ "037": [
+  {
+   "match": true,
+   "similarity": 0.8154
+  },
+  {
+   "match": true,
+   "similarity": 0.7888
+  }
+ ],
+ "098": [
+  {
+   "match": true,
+   "similarity": 0.7831
+  },
+  {
+   "match": true,
+   "similarity": 0.8393
+  }
+ ],
+ "079": [
+  {
+   "match": true,
+   "similarity": 0.7984
+  },
+  {
+   "match": true,
+   "similarity": 0.7839
+  }
+ ]
+}

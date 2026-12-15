@@ -753,6 +753,123 @@
       height: 36px;
       margin: 5px 0;
     }
+
+    #addVoice {
+      background: var(--blue);
+      color: white;
+      justify-content: center;
+      border-radius: 12px;
+      font-weight: 600;
+      margin-bottom: 7px;
+    }
+    dialog {
+      padding: 24px;
+      width: min(424px, 92vw);
+      border: none;
+      border-radius: 23px;
+      color: var(--ink);
+      box-shadow: 0 24px 90px #0003;
+    }
+    dialog::backdrop {
+      background: #10152142;
+      backdrop-filter: blur(5px);
+    }
+    dialog h2 {
+      font-size: 22px;
+    }
+    dialog .row {
+      margin-bottom: 12px;
+    }
+    dialog button {
+      display: block;
+      text-align: left;
+      padding: 13px 8px;
+      color: var(--blue);
+    }
+    dialog > button {
+      width: 100%;
+      border-top: 1px solid var(--rule);
+      font-size: 16px;
+      font-weight: 600;
+    }
+    dialog button small {
+      display: block;
+      color: var(--secondary);
+      font-weight: 400;
+      margin-top: 2px;
+    }
+    #filter {
+      margin: 2px 0 12px;
+      padding: 8px 12px;
+      background: #00000008;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    #recordName {
+      background: var(--soft);
+      padding: 12px;
+      border-radius: 12px;
+    }
+    #recordSave,
+    #blindTest,
+    #fileBtn {
+      color: var(--blue);
+    }
+    #recordSave {
+      flex-shrink: 0;
+    }
+    #review .entry {
+      margin: 16px 0;
+    }
+    .check {
+      display: flex;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--secondary);
+      font-weight: 400;
+      align-items: center;
+      margin-top: 10px;
+    }
+    .check input[type="checkbox"] {
+      appearance: auto;
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+      flex-shrink: 0;
+    }
+    #blindBody button {
+      background: var(--soft);
+      border-radius: 14px;
+      padding: 12px 16px;
+    }
+    #blindBody .row {
+      gap: 8px;
+    }
+    #blindBody {
+      margin-top: 14px;
+    }
+    #newName {
+      min-width: 0;
+    }
+    #drafts {
+      scroll-margin-top: 85px;
+    }
+    #options .strip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    #voiceTools {
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    #tone {
+      font: inherit;
+      font-size: 14px;
+      color: var(--blue);
+      background: transparent;
+      border: 0;
+    }
   </style>
   <main>
     <div id="shade"></div>
@@ -787,6 +904,7 @@
         </button>
       </div>
       <nav>
+        <button id="addVoice">＋ New Voice</button>
         <button id="home">
           <svg
             aria-hidden="true"
@@ -823,7 +941,13 @@
         </button>
       </nav>
       <div id="catalog">
-        <h2>Saved Voices</h2>
+        <h2>Voice Library</h2>
+        <input
+          type="search"
+          id="filter"
+          placeholder="Search voices"
+          aria-label="Search voices"
+        />
         <div id="shelf"></div>
       </div>
       <footer>
@@ -1002,6 +1126,11 @@
               ><button id="wav">Reference WAV</button
               ><button id="saveLine" hidden>Save Phrase</button
               ><button id="lab">Test Voice</button>
+              <select aria-label="Adjust reference tone" id="tone">
+                <option value="">Reference tone</option>
+                <option value="-4">Warmer</option>
+                <option value="4">Brighter</option>
+              </select>
             </div>
             <div id="labResult" hidden></div>
           </div>
@@ -1030,6 +1159,11 @@
                   maxlength="650"
                   placeholder="Describe how this voice should sound…"
                 ></textarea>
+                <label class="check"
+                  ><input id="screen" type="checkbox" />Screen six takes for
+                  complete words, pacing and acoustic outliers. Keep up to
+                  three.</label
+                >
                 <div class="tools">
                   <button id="inspire">
                     <svg
@@ -1052,7 +1186,10 @@
               </div>
             </div>
             <div id="drafts" hidden>
-              <h2>New Voices</h2>
+              <div class="row">
+                <h2>Choose a take</h2>
+                <button id="blindTest">Listen blind</button>
+              </div>
               <div id="options"></div>
               <div class="entry">
                 <input
@@ -1086,8 +1223,20 @@
           <div id="review" hidden>
             <audio controls id="ref"></audio
             ><label for="words">Check the exact words you spoke</label
-            ><textarea id="words" rows="3"></textarea
-            ><button class="main" id="test">Compare Voices</button>
+            ><textarea id="words" maxlength="800" rows="3"></textarea>
+            <label class="check"
+              ><input id="consent" type="checkbox" />I have permission to save
+              and synthesize this voice.</label
+            >
+            <div class="entry">
+              <input
+                id="recordName"
+                maxlength="40"
+                placeholder="Name this voice"
+                aria-label="Recording name"
+              /><button id="recordSave">Save Voice</button>
+            </div>
+            <button class="main" id="test">Compare Voices</button>
           </div>
         </article>
       </section>
@@ -1133,6 +1282,35 @@
       </section>
     </div>
   </main>
+
+  <dialog id="newDialog" aria-labelledby="newTitle">
+    <div class="row">
+      <h2 id="newTitle">New Voice</h2>
+      <button id="cancelNew">Cancel</button>
+    </div>
+    <button id="fromText">
+      Design<small>Describe a voice and choose your favorite take.</small>
+    </button>
+    <button id="fromMix">
+      Blend<small>Mix three voices from your library.</small>
+    </button>
+    <button id="fromMic">
+      Record<small>Use your microphone and check the words.</small>
+    </button>
+    <button id="fromFile">
+      Import<small>Open a Resonance pack or a 3–20 second WAV.</small>
+    </button>
+    <p>Use only voices you have permission to synthesize.</p>
+  </dialog>
+  <input type="file" id="voiceFile" accept=".zip,.wav" hidden />
+  <dialog id="blindDialog" aria-labelledby="blindTitle">
+    <div class="row">
+      <h2 id="blindTitle">Listen blind</h2>
+      <button id="closeBlind">Close</button>
+    </div>
+    <p>Same script, shuffled takes. Listen to each before choosing.</p>
+    <div id="blindBody"></div>
+  </dialog>
   <script>
     const $ = (id) => document.getElementById(id),
       status = (t) => ($("status").textContent = t);
@@ -1213,6 +1391,7 @@
     function controls(value) {
       busy = value;
       $("brief").readOnly = value;
+      $("tone").disabled = value;
       for (const b of document.querySelectorAll(
         "button, #channels select, #channels input",
       ))
@@ -1369,7 +1548,10 @@
           if (e.reference) {
             $("ref").src = e.reference;
             $("review").hidden = false;
+            $("consent").checked = false;
             $("words").value = e.transcript;
+            $("recordName").value = "";
+            $("review").scrollIntoView({ block: "nearest" });
             $("mic").textContent = "Record again";
           }
         });
@@ -1785,8 +1967,16 @@
         });
       return b;
     }
+    function filterVoices() {
+      const q = $("filter").value.toLowerCase().trim();
+      const shown = catalog.filter((v) => v.name.toLowerCase().includes(q));
+      $("shelf").replaceChildren(...shown.map((v) => strip(v, false)));
+      if (!shown.length) $("shelf").textContent = "No matching voices";
+    }
+    $("filter").oninput = filterVoices;
     function lists() {
-      $("shelf").replaceChildren(...catalog.map((v) => strip(v, false)));
+      filterVoices();
+      $("blindTest").hidden = drafts.length < 2;
       $("options").replaceChildren(...drafts.map((v) => strip(v, true)));
       $("catalog").hidden = !catalog.length;
       $("drafts").hidden = !drafts.length;
@@ -1817,18 +2007,27 @@
       $("talk").hidden = !v;
       resetAudio();
       $("name").textContent = v?.name || "New voice";
-      $("brief").value = v?.prompt || ideas[0];
+      $("brief").value = v ? v.prompt : ideas[0];
       $("metrics").textContent = v
         ? (v.pitch ? "≈ " + v.pitch + " Hz    /    " : "") +
           v.seconds.toFixed(1) +
           " s"
         : "";
       $("caption").textContent = v
-        ? v.recipe?.label || (draft ? "Unsaved take" : "Synthetic voice")
+        ? v.recipe?.label ||
+          (draft
+            ? "Unsaved take"
+            : {
+                recording: "Saved recording",
+                imported: "Imported voice",
+                blend: "Blended voice",
+              }[v.source] || "Synthetic voice")
         : "Write a description to begin.";
       $("sleeve").hidden = $("mode").hidden = $("usable").hidden = !v;
       $("talkLabel").textContent = "Talk with " + v?.name;
       $("newName").value = "";
+      $("tone").hidden = !v;
+      $("tone").value = "";
       lists();
       status("");
     }
@@ -1927,6 +2126,7 @@
         status(
           "Listen to the result. Save a favorite to use in your next blend.",
         );
+        showDrafts();
         audition();
       });
     }
@@ -2000,8 +2200,10 @@
         drafts = [];
         lists();
         const prompt = $("brief").value;
-        status("Making up to three takes on your Mac and checking the words…");
-        await req("design", { prompt }, (e) => {
+        status("Generating on your Mac…");
+        await req("design", { prompt, select: $("screen").checked }, (e) => {
+          if (e.attempt)
+            status("Checking take " + e.attempt + " of " + e.count + "…");
           if (e.candidate) {
             drafts.push(e.candidate);
             if (drafts.length === 1) selectVoice(e.candidate, true);
@@ -2013,15 +2215,15 @@
           throw Error(
             "None matched the script. Try a simpler voice description.",
           );
-        status(
-          drafts.length +
-            " of 3 matched the script. Listen, name your favorite and save it.",
-        );
+        status("Choose a take, name it and save it.");
+        showDrafts();
       });
     $("save").onclick = () =>
       run(async () => {
         await req("save", { ...refKey(), name: $("newName").value }, (e) => {
           if (e.candidate) {
+            drafts = [];
+            $("filter").value = "";
             catalog.unshift(e.candidate);
             selectVoice(e.candidate);
             status("Saved locally.");
@@ -2082,6 +2284,183 @@
         audition();
       }
     });
+    function showDrafts() {
+      $("drafts").scrollIntoView({ block: "nearest" });
+      $("newName").focus({ preventScroll: true });
+    }
+    function captureReview(e) {
+      if (!e.reference) return;
+      $("ref").src = e.reference;
+      $("consent").checked = false;
+      $("recordName").value = "";
+      $("review").hidden = false;
+      $("words").value = e.transcript;
+      $("review").scrollIntoView({ block: "nearest" });
+    }
+    function newDraft(c) {
+      visit("design");
+      drafts = [c];
+      selectVoice(c, true);
+      showDrafts();
+    }
+    $("addVoice").onclick = () => {
+      menu(false);
+      if (recording) stopMic();
+      resetAudio();
+      $("newDialog").showModal();
+    };
+    $("cancelNew").onclick = () => $("newDialog").close();
+    function startNew() {
+      $("newDialog").close();
+      if (recording) stopMic();
+      visit("design");
+      drafts = [];
+      selectVoice(null);
+      $("brief").value = "";
+      $("filter").value = "";
+      filterVoices();
+    }
+    $("fromText").onclick = () => {
+      startNew();
+      tab(false);
+      $("brief").focus();
+    };
+    $("fromMix").onclick = () => {
+      const selected = voice;
+      startNew();
+      if (selected && !selected.draft) selectVoice(selected);
+      tab(true);
+      $("mixer").scrollIntoView({ block: "nearest" });
+    };
+    $("fromMic").onclick = () => {
+      $("newDialog").close();
+      $("clone").click();
+      $("review").hidden = true;
+      $("mic").textContent = "Record";
+    };
+    $("fromFile").onclick = () => {
+      $("newDialog").close();
+      $("voiceFile").value = "";
+      $("voiceFile").click();
+    };
+    $("voiceFile").onchange = () =>
+      run(async () => {
+        const f = $("voiceFile").files[0];
+        if (!f) return;
+        if (recording) stopMic();
+        if (f.name.toLowerCase().endsWith(".zip")) {
+          if (f.size > 1100000) throw Error("Voice pack is too large.");
+          await post("import", await f.arrayBuffer(), (e) => {
+            if (e.candidate) newDraft(e.candidate);
+          });
+          status("Imported locally. Name this voice to keep it.");
+          return;
+        }
+        if (!f.name.toLowerCase().endsWith(".wav") || f.size > 16000000)
+          throw Error("Choose a WAV up to 16 MB or a Resonance ZIP.");
+        const raw = await f.arrayBuffer();
+        const h = new TextDecoder().decode(raw.slice(0, 12));
+        if (!h.startsWith("RIFF") || !h.endsWith("WAVE"))
+          throw Error("Expected a WAV file.");
+        const offline = new OfflineAudioContext(1, 1, 16000);
+        const buf = await offline.decodeAudioData(raw);
+        if (buf.duration < 3 || buf.duration > 20)
+          throw Error("Choose 3–20 seconds of speech.");
+        const mono = new Float32Array(buf.length);
+        for (let j = 0; j < buf.numberOfChannels; j++) {
+          const samples = buf.getChannelData(j);
+          for (let i = 0; i < mono.length; i++)
+            mono[i] += samples[i] / buf.numberOfChannels;
+        }
+        visit("record");
+        $("review").hidden = true;
+        status("Checking the recording…");
+        await post(
+          "record",
+          Int16Array.from(mono, (x) => Math.max(-1, Math.min(1, x)) * 32767),
+          captureReview,
+        );
+        status("Check the transcript and name the voice.");
+      });
+    $("recordSave").onclick = () =>
+      run(async () => {
+        const name = $("recordName").value.trim();
+        if (!name || !$("consent").checked)
+          throw Error("Name the voice and confirm permission first.");
+        let result;
+        await req(
+          "recording",
+          { text: $("words").value, consent: true },
+          (e) => {
+            if (e.candidate) result = e.candidate;
+          },
+        );
+        await req("save", { key: result.key, draft: true, name }, (e) => {
+          if (!e.candidate) return;
+          $("filter").value = "";
+          drafts = [];
+          catalog.unshift(e.candidate);
+          visit("design");
+          selectVoice(e.candidate);
+          status("Saved on this Mac.");
+        });
+      });
+    $("tone").onchange = () =>
+      run(async () => {
+        const db = Number($("tone").value);
+        if (!db) return;
+        await req("tone", { ...refKey(), db }, (e) => {
+          if (e.candidate) newDraft(e.candidate);
+        });
+        status("Reference EQ adjusted. Try a new line before saving.");
+        audition();
+      });
+    $("blindTest").onclick = () => {
+      resetAudio();
+      const shuffled = drafts.slice();
+      for (let i = shuffled.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+      }
+      const heard = new Set(),
+        choose = [];
+      $("blindBody").replaceChildren(
+        ...shuffled.map((v, i) => {
+          const row = document.createElement("div"),
+            listen = document.createElement("button"),
+            pick = document.createElement("button");
+          row.className = "row";
+          const letter = String.fromCharCode(65 + i);
+          listen.textContent = "▶  Play " + letter;
+          pick.textContent = "Choose " + letter;
+          pick.disabled = true;
+          choose.push(pick);
+          listen.onclick = () => {
+            play(v.preview, listen);
+            preview.onplaying = () => {
+              heard.add(i);
+              if (heard.size === shuffled.length)
+                choose.forEach((b) => (b.disabled = false));
+            };
+          };
+          pick.onclick = () => {
+            $("blindDialog").close();
+            selectVoice(v, true);
+            showDrafts();
+            status("You picked " + v.name + ". Name it to save it.");
+          };
+          row.append(listen, pick);
+          return row;
+        }),
+      );
+      $("blindDialog").showModal();
+    };
+    $("closeBlind").onclick = () => $("blindDialog").close();
+    $("blindDialog").onclose = () => {
+      preview.onplaying = null;
+      resetAudio();
+    };
+
     $("home").onclick = () => visit("design");
     $("clone").onclick = () => {
       fromDesign = false;

@@ -169,7 +169,13 @@ def main():
             result = install(
                 engine.library,
                 sf.read(folder / "reference.wav")[0],
-                {"prompt": meta["prompt"][:650], "seed": meta["seed"], "name": name},
+                {
+                    "prompt": meta["prompt"][:650],
+                    "seed": meta["seed"],
+                    "name": name,
+                    "source": "imported",
+                },
+                (folder / "reference.txt").read_text(),
             )
             print(result.name)
         return

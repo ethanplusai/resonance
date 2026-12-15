@@ -98,6 +98,7 @@ def mix(s, data, send):
             if tokens(transcript) == tokens(SCRIPT):
                 label = " · ".join(f"{n} {a:.0%}" for n, a in zip(names, w))
                 meta = {
+                    "source": "blend",
                     "name": f"Blend {i + 1}",
                     "seed": seed,
                     "prompt": " ".join(

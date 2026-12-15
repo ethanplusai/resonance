@@ -9,7 +9,7 @@ from pathlib import Path
 import numpy as np
 import soundfile as sf
 
-from .design import SCRIPT, lookup
+from .design import lookup
 from .engine import RATE
 
 STOCK = Path(__file__).with_name("presets")
@@ -66,7 +66,9 @@ def bundle(folder):
             json.dumps(
                 {
                     "format": "resonance/1",
-                    "source": "synthetic",
+                    "source": json.loads((folder / "voice.json").read_text()).get(
+                        "source", "synthetic"
+                    ),
                     "engine": "Qwen3-TTS Base",
                     "sha256": hashes,
                 },
@@ -93,7 +95,7 @@ def unpack(raw, folder):
             "sha256"
         ):
             raise ValueError("Damaged voice pack.")
-    if files["reference.txt"] != SCRIPT.encode():
+    if not 1 <= len(files["reference.txt"].decode().strip()) <= 800:
         raise ValueError("Unexpected transcript.")
     wav = files["reference.wav"]
     if wav[:4] != b"RIFF" or wav[8:12] != b"WAVE":
@@ -110,3 +112,45 @@ def unpack(raw, folder):
     for k, v in files.items():
         (folder / k).write_bytes(v)
     return folder
+
+
+def import_pack(raw, folder):
+    """Validate incoming metadata before it can appear in the UI."""
+    import tempfile
+    import zipfile
+
+    from .design import install
+
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            source = unpack(raw, Path(tmp))
+            meta = json.loads((source / "voice.json").read_text())
+            if (
+                not isinstance(meta, dict)
+                or type(meta.get("seed")) is not int
+                or not 0 <= meta["seed"] < 2**31
+                or not isinstance(meta.get("prompt"), str)
+            ):
+                raise ValueError("Invalid metadata")
+            return install(
+                folder,
+                sf.read(source / "reference.wav")[0],
+                {
+                    "name": "Imported voice",
+                    "seed": meta["seed"],
+                    "prompt": meta["prompt"][:650],
+                    "source": "imported",
+                },
+                (source / "reference.txt").read_text(),
+            )
+    except (
+        zipfile.BadZipFile,
+        KeyError,
+        AttributeError,
+        RuntimeError,
+        ValueError,
+        TypeError,
+    ) as e:
+        raise ValueError(
+            "Choose a valid Resonance ZIP with audio, settings and transcript."
+        ) from e

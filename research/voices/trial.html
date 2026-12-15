@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Resonance · Listening study</title>
+<style>
+body{font:16px/1.5 -apple-system,BlinkMacSystemFont,sans-serif;background:#f5f5f7;color:#1d1d1f;margin:0}
+main{max-width:620px;margin:8vh auto;padding:24px}
+header,section{display:flex;justify-content:space-between;align-items:center;gap:12px}
+header{font-weight:600}h1{font-size:clamp(30px,6vw,46px);letter-spacing:-.045em;line-height:1.06;margin:42px 0 14px}
+p,small{color:#595960}progress{height:6px;width:100%;accent-color:#0071e3}
+article{padding:22px;background:white;border-radius:22px;margin:22px 0}
+audio{width:100%;margin:10px 0}button{border:none;background:#0071e3;border-radius:32px;color:white;padding:12px 20px;font:inherit;font-weight:500;cursor:pointer}
+button:disabled{opacity:.45}#tie{background:transparent;color:#0061be}section{flex-wrap:wrap}
+[hidden]{display:none}a{color:#06c}
+</style><main>
+<header>Resonance <span id="count"></span></header><progress id="bar"></progress>
+<h1 id="title">Which voice would you keep?</h1>
+<p id="info">Both takes follow the same direction. Listen for natural timing, clear words and a voice you'd enjoy hearing again.</p>
+<div id="panel"><article><strong>Voice A</strong><audio id="a" controls preload="none"></audio><strong>Voice B</strong><audio id="b" controls preload="none"></audio></article>
+<section><button id="left">Prefer A</button><button id="tie">No preference</button><button id="right">Prefer B</button></section>
+</div><p id="result" aria-live="polite"></p>
+<a hidden id="csv" download="Resonance votes.json">Save my votes</a>
+<p><small>Audio and votes stay on this device. Save your votes before closing.</small></p></main>
+<script>
+const pairs=__PAIRS__, $=id=>document.getElementById(id),buttons=['left','tie','right'],votes=[];
+for(let i=pairs.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[pairs[i],pairs[j]]=[pairs[j],pairs[i]]}
+const a=$('a'),b=$('b');
+function render(){
+ a.pause();b.pause();
+ const n=votes.length;
+ $('bar').max=pairs.length;$('bar').value=n;
+ $('count').textContent=n===pairs.length?'Complete':(n+1)+' of '+pairs.length;
+ if(n){
+ $('csv').hidden=false;$('csv').href='data:application/json;charset=utf-8,'+encodeURIComponent(JSON.stringify(votes,null,2));
+ }
+ if(n===pairs.length){
+ $('panel').hidden=true;$('title').textContent='Your listening results';
+ const wins=votes.filter(v=>v.screened===true).length,loss=votes.filter(v=>v.screened===false).length;
+ $('info').textContent='You preferred the screened take '+wins+' times, the other take '+loss+' times and tied '+(n-wins-loss)+' times.';
+ $('result').textContent='This compares an acoustic screen with another randomly selected, transcript-verified take. It measures your preferences for these clips only.';return;
+ }
+ const pair=pairs[n];if(Math.random()<.5)pair.reverse();
+ const heard=new Set();
+ for(const id of buttons)$(id).disabled=true;
+ [a,b].forEach((el,i)=>{el.src=pair[i][1];el.onplaying=()=>{[b,a][i].pause();heard.add(i);if(heard.size===2)buttons.forEach(id=>$(id).disabled=false)}});
+ buttons.forEach((id,k)=>$(id).onclick=()=>{const pick=k===1?null:pair[k/2];votes.push({a:pair[0][0],b:pair[1][0],pick:pick?.[0]??null,screened:pick?.[2]??null});render()});
+}render()
+</script></html>

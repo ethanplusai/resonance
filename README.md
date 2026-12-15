@@ -6,11 +6,19 @@ An experimental English calibration tool for Apple Silicon and Python 3.12. The 
 
 ## Make an original voice
 
-Choose Voice design in the local studio. Describe the register, texture, accent, speaking pace and attitude of an imagined speaker. For example, try “a slightly raspy low tenor who sounds amused and speaks in short, quick bursts.” Give the model a direction you can recognize by ear. Descriptions are guidance and may not be followed precisely.
+Choose **New Voice → Design** in Studio. Describe the register, texture, accent, speaking pace and attitude of an imagined speaker. For example, try “a slightly raspy low tenor who sounds amused and speaks in short, quick bursts.” Give the model a direction you can recognize by ear. Descriptions are guidance and may not be followed precisely.
 
-Generate variations makes three attempts using Qwen VoiceDesign on one fixed script. Whisper screens for missing or changed words. Fewer than three previews may qualify. The plot on each sleeve shows energy over time within frequency bands. The Hz value estimates median pitch, which can be off by an octave. Use Read line to test your own words or Talk live to try a conversation. Both use the local 0.6B base model conditioned on the synthetic preview, so delivery may change.
+**Generate Voices** makes three attempts using Qwen VoiceDesign on one fixed script. Whisper screens for missing or changed words. Fewer than three previews may qualify. The plot on each sleeve shows energy over time within frequency bands. The Hz value estimates median pitch, which can be off by an octave. Use Read line to test your own words or Talk live to try a conversation. Both use the local 0.6B base model conditioned on the synthetic preview, so delivery may change.
 
-Name a take and save it to keep a copy of the generated reference, text, description and seed in the voices folder beside models. Start over and normal shutdown clear temporary takes, leaving explicitly saved designs in place. Keep the voices folder private. Six synthetic Qwen VoiceDesign presets are included. The bundled examples were generated from text prompts. Record a voice still supports testing both base models.
+Name a take and save it to keep a copy of the generated reference, text, description and seed in the voices folder beside models. Start over and normal shutdown clear temporary takes, leaving explicitly saved designs in place. Keep the voices folder private. The searchable library includes 26 synthetic Qwen VoiceDesign presets. The bundled examples were generated from text prompts. Record a voice still supports testing both base models.
+
+## Add a voice
+
+**New Voice** offers Design, Blend, Record and Import. Record or import a 3–20 second WAV, review its transcript, confirm permission, then name and save it. ZIP import opens a draft you can audition first. Only use recordings and packs you have permission to synthesize and share. An exported pack includes the actual reference audio. Saved voices are local files without encryption by the app.
+
+For designed voices, turn on **Screen six takes** to hear up to three finalists. The screen considers transcript matches, clipping, pace for the fixed passage, pitch variation, dynamics and high-frequency energy. **Listen blind** shuffles candidates and hides their names until you choose one. **Reference tone** creates a warmer or brighter copy. Audition a fresh sentence before saving because the effect on new speech can vary.
+
+The [listening experiment](research/voices/README.md) covers 100 generated takes, 96 human comparison clips from [LibriTTS-R](https://www.openslr.org/141/) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), the ranking method and the limits of automated screening.
 
 ## Blend and audition
 
@@ -64,7 +72,7 @@ After the model setup below, open Ollama with a local Qwen3 8B chat model instal
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
 3. Start a conversation, speak, then pause for about 0.44 seconds. The preparation step preloads the chat model. Timing in the interface measures submission to the first returned audio packet. Endpoint detection, sound device latency and any opening silence add to that figure. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend. The app ignores microphone input during responses. Use Interrupt to stop playback. Type instead if preferred. Switching voices starts a fresh chat.
-4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone profiles are temporary. Use only your own speech or a consenting speaker.
+4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone samples are temporary unless you explicitly save a voice. Saved profiles persist after reset and shutdown. Use only your own speech or a consenting speaker.
 
 Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
 

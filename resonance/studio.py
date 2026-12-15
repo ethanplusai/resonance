@@ -31,6 +31,9 @@ OLLAMA = "http://127.0.0.1:11434/api/"
 
 
 DESIGN_PATHS = (
+    "/import",
+    "/recording",
+    "/tone",
     "/default",
     "/lab",
     "/blend",
@@ -170,8 +173,13 @@ class Studio:
             from scipy.signal import resample_poly
 
             sf.write(self.folder / "reference.wav", resample_poly(x, 3, 2), RATE)
+            shutil.copyfile(self.folder / "reference.wav", self.folder / "capture.wav")
             send({"transcript": text, "reference": clip(self.folder / "reference.wav")})
         elif path == "/compare":
+            if (self.folder / "capture.wav").exists():
+                shutil.copyfile(
+                    self.folder / "capture.wav", self.folder / "reference.wav"
+                )
             text = body.decode().strip()
             if (
                 not 1 <= len(text) <= 800
@@ -335,7 +343,11 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self.send_error(404)
         length = self.headers.get("Content-Length", "")
-        if not length.isdigit() or len(length) > 7 or int(length) > 1000000:
+        if (
+            not length.isdigit()
+            or len(length) > 7
+            or int(length) > (1100000 if self.path == "/import" else 1000000)
+        ):
             return self.send_error(413)
         body = self.rfile.read(int(length))
         self.headers_for("application/x-ndjson")

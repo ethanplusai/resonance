@@ -5,6 +5,7 @@ import json
 import re
 import secrets
 import shutil
+from pathlib import Path
 
 import numpy as np
 import soundfile as sf
@@ -81,12 +82,12 @@ def describe(folder):
     )
 
 
-def install(root, x, meta):
+def install(root, x, meta, transcript=SCRIPT):
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
     path = root / secrets.token_hex(8)
     path.mkdir(mode=0o700)
     sf.write(path / "reference.wav", x, RATE)
-    (path / "reference.txt").write_text(SCRIPT)
+    (path / "reference.txt").write_text(transcript)
     (path / "voice.json").write_text(json.dumps(meta))
     return path
 
@@ -112,9 +113,37 @@ def route(s, path, body, send):
             )
         send({"library": result, "default": default_key(library)})
         return
+    if path == "/import":
+        from .library import import_pack
+
+        send({"candidate": describe(import_pack(body, draft))})
+        return
     data = json.loads(body)
     if not isinstance(data, dict):
         raise TypeError("Invalid request")
+    if path == "/recording":
+        text = data.get("text", "").strip()
+        capture = s.folder / "capture.wav"
+        if (
+            not capture.exists()
+            or not 1 <= len(text) <= 800
+            or data.get("consent") is not True
+        ):
+            raise ValueError("Confirm permission and check the transcript first.")
+        x = sf.read(capture)[0]
+        folder = install(
+            draft,
+            x,
+            {
+                "name": "My recording",
+                "source": "recording",
+                "prompt": "",
+                "seed": secrets.randbits(31),
+            },
+            text,
+        )
+        send({"candidate": describe(folder)})
+        return
     if path == "/design":
         import mlx.core as mx
         from mlx_audio.tts.utils import load_model
@@ -126,7 +155,14 @@ def route(s, path, body, send):
             raise ValueError("Run resonance-models to install VoiceDesign.")
         s.release()
         model = load_model(str(s.root / "design"))
-        for i in range(3):
+
+        from .acoustics import distance, measures
+
+        limits = json.loads(Path(__file__).with_name("ranges.json").read_text())
+        candidates = []
+        count = 6 if data.get("select") else 3
+        for i in range(count):
+            send({"attempt": i + 1, "count": count})
             if s.cancel.is_set():
                 break
             seed = secrets.randbits(31)
@@ -156,6 +192,20 @@ def route(s, path, body, send):
             item = install(
                 draft, x, {"name": f"Take {i + 1}", "prompt": prompt, "seed": seed}
             )
+            if count == 3:
+                send({"candidate": describe(item)})
+            else:
+                try:
+                    row = measures(x)
+                except ValueError:
+                    continue
+                score = (
+                    distance(row, limits)
+                    + 20 * row["clipped"]
+                    + 0.025 * abs(row["seconds"] - 9)
+                )
+                candidates.append((score, i, item))
+        for _, _, item in sorted(candidates)[:3]:
             send({"candidate": describe(item)})
         return
     if path == "/blend":
@@ -167,10 +217,39 @@ def route(s, path, body, send):
         if data.get("draft")
         else resolve(library, data.get("key"))
     )
+    if path == "/tone":
+        from .acoustics import tone
+
+        db = data.get("db")
+        if db not in [-4, 4]:
+            raise ValueError("Choose warmer or brighter.")
+        meta = json.loads((source / "voice.json").read_text())
+        meta["name"] = "Warmer" if db < 0 else "Brighter"
+        meta["tone_db"] = db
+        folder = install(
+            draft,
+            tone(sf.read(source / "reference.wav")[0], db),
+            meta,
+            (source / "reference.txt").read_text(),
+        )
+        send({"candidate": describe(folder)})
+        return
     if path == "/default":
         if data.get("draft"):
             raise ValueError("Save this voice first.")
         library.mkdir(mode=0o700, parents=True, exist_ok=True)
+        # The standalone Reader may bundle an older stock library.
+        if source.parent != library and not (library / source.name).exists():
+            import tempfile
+
+            from .library import FILES
+
+            with tempfile.TemporaryDirectory(dir=library) as scratch:
+                staged = Path(scratch) / "entry"
+                staged.mkdir(mode=0o700)
+                for filename in FILES:
+                    shutil.copyfile(source / filename, staged / filename)
+                staged.rename(library / source.name)
         tmp = library / secrets.token_hex(12)
         tmp.write_text(source.name)
         tmp.replace(library / "default.txt")
@@ -198,7 +277,12 @@ def route(s, path, body, send):
             raise ValueError("Choose a name other than default.")
         meta = json.loads((source / "voice.json").read_text())
         meta["name"] = name
-        dest = install(library, sf.read(source / "reference.wav")[0], meta)
+        dest = install(
+            library,
+            sf.read(source / "reference.wav")[0],
+            meta,
+            (source / "reference.txt").read_text(),
+        )
         send({"candidate": describe(dest)})
         return
     text = data.get("text", "").strip()
