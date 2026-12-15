@@ -1746,8 +1746,8 @@
                 <option value="custom">Custom character</option>
               </select>
               <select id="waitTime" aria-label="Pause before sending">
-                <option value=".30">Short pause</option>
-                <option value=".65" selected>Natural pause</option>
+                <option value=".22" selected>Quick reply</option>
+                <option value=".55">Natural pause</option>
                 <option value="1.05">Long pause</option>
               </select>
             </div>
@@ -1762,7 +1762,8 @@
             <canvas width="1200" height="120"></canvas>
             <div class="row">
               <button class="main" id="start">Start conversation</button
-              ><button id="cut" disabled>Interrupt</button>
+              ><button id="cut" disabled>Interrupt</button
+              ><button hidden id="sendNow">Send now</button>
             </div>
             <form class="row">
               <input
@@ -1839,7 +1840,6 @@
       node,
       frames = [],
       samples = 0,
-      noise = 0.004,
       voiced = 0,
       quiet = 0,
       live = false,
@@ -1940,7 +1940,8 @@
     let studioRequests = Promise.resolve();
     function post(path, body = "", receive = () => {}) {
       const send = () => request(path, body, receive);
-      if (["cancel", "quit", "room-preview"].includes(path)) return send();
+      if (["cancel", "quit", "room-preview", "detect"].includes(path))
+        return send();
       const result = studioRequests.then(send);
       studioRequests = result.catch(() => {});
       return result;
@@ -1986,7 +1987,9 @@
         $("cut").disabled = true;
       }
     }
+    let silenceWatch;
     function stopMic() {
+      clearInterval(silenceWatch);
       recording = false;
       node?.disconnect();
       node = null;
@@ -2019,7 +2022,7 @@
         const url = URL.createObjectURL(
           new Blob(
             [
-              'class Input extends AudioWorkletProcessor {process(i){if(i[0][0])this.port.postMessage(i[0][0]);return true}} registerProcessor("input",Input)',
+              'class Input extends AudioWorkletProcessor {process(i){this.port.postMessage(i[0][0] || new Float32Array(128));return true}} registerProcessor("input",Input)',
             ],
             { type: "text/javascript" },
           ),
@@ -2038,16 +2041,47 @@
       frames = [];
       samples = 0;
       voiced = quiet = 0;
-      let ticks = 0;
+      let ticks = 0,
+        lastInput = performance.now();
+      // Firefox can suspend the input graph when a track goes silent. End
+      // an active turn on wall time as well as on explicit silent samples.
+      clearInterval(silenceWatch);
+      if (mode === "live")
+        silenceWatch = setInterval(() => {
+          if (
+            !live ||
+            !recording ||
+            stream !== mic ||
+            busy ||
+            waiting ||
+            voiced < 0.09
+          )
+            return;
+          const gap = (performance.now() - lastInput) / 1000;
+          if (gap < 0.12) return;
+          quiet = Math.max(quiet, gap);
+          if (!pendingCaption) caption();
+          submitCaption();
+        }, 40);
+      if (mode === "live") {
+        mic.getAudioTracks()[0].onended = () => {
+          if (stream === mic) {
+            endLive();
+            status(
+              "Microphone disconnected. Select a microphone and start again.",
+            );
+          }
+        };
+      }
       node.port.onmessage = ({ data: x }) => {
+        lastInput = performance.now();
         if (!recording || stream !== mic || waiting) return;
         if (
           busy &&
           !(mode === "live" && responding && live && $("barge").checked)
         )
           return;
-        const level = Math.sqrt(x.reduce((s, n) => s + n * n, 0) / x.length),
-          dt = x.length / ctx.sampleRate;
+        const level = Math.sqrt(x.reduce((s, n) => s + n * n, 0) / x.length);
         frames.push(x);
         samples += x.length;
         if (mode === "ambience") {
@@ -2074,19 +2108,25 @@
             (samples / ctx.sampleRate).toFixed(1) + " / 20 s";
           if (samples >= ctx.sampleRate * 19.9) finish();
         } else {
-          hear(level, dt);
+          detectSpeech(x.length);
         }
       };
     }
-    function encode(keep = false) {
-      const all = new Float32Array(samples);
-      let offset = 0;
-      for (const f of frames) {
-        all.set(f, offset);
-        offset += f.length;
+    function encode(keep = false, seconds = Infinity) {
+      const windowSize = Math.min(
+        samples,
+        Math.round(seconds * ctx.sampleRate),
+      );
+      const all = new Float32Array(windowSize);
+      let offset = windowSize;
+      for (let i = frames.length - 1; i >= 0 && offset > 0; i--) {
+        const f = frames[i],
+          size = Math.min(f.length, offset);
+        offset -= size;
+        all.set(f.subarray(f.length - size), offset);
       }
       const step = ctx.sampleRate / 16000;
-      const out = new Int16Array(Math.floor(samples / step));
+      const out = new Int16Array(Math.floor(windowSize / step));
       for (let j = 0; j < out.length; j++) {
         let sum = 0,
           a = Math.floor(j * step),
@@ -2242,17 +2282,29 @@
       pendingCaption = null,
       captionBusy = false,
       waiting = false;
+    let detectionEpoch = 0,
+      detectionSamples = 0,
+      detecting = false;
     function discardSpeech() {
+      detectionEpoch++;
+      detectionSamples = 0;
+      detecting = false;
       frames = [];
       samples = voiced = quiet = 0;
       pendingCaption = null;
       waiting = false;
     }
     function caption() {
-      if (captionBusy || pendingCaption || busy) return;
+      if (
+        captionBusy ||
+        pendingCaption ||
+        busy ||
+        samples < ctx.sampleRate * 0.3
+      )
+        return;
       const probe = {
         at: performance.now() - quiet * 1000,
-        audio: encode(true),
+        audio: encode(true, waiting && voiced < 0.09 ? 6 : Infinity),
       };
       pendingCaption = probe;
       captionBusy = true;
@@ -2284,46 +2336,98 @@
       }
       turn("talk", probe.text, probe.at);
     }
-    function hear(level, dt) {
-      const threshold = Math.max(0.008, noise * 3);
-      const speaking = level > threshold;
-      if (speaking) {
+    // Classify a rolling window independently of transcription and synthesis.
+    // Keep only pre-roll until speech is confirmed. Never build an HTTP backlog.
+    function detectSpeech(count) {
+      if (samples > ctx.sampleRate * 29) {
+        discardSpeech();
+        status("Too much audio. Please repeat a shorter phrase.");
+        return;
+      }
+      if (voiced < 0.09) {
+        // Manual send can recover the last six seconds even if the detector misses a soft voice.
+        const retain = voiced > 0 ? 0.8 : 6;
+        while (samples > ctx.sampleRate * retain)
+          samples -= frames.shift().length;
+      }
+      detectionSamples += count;
+      if (detecting || detectionSamples < ctx.sampleRate * 0.064) return;
+      const epoch = detectionEpoch,
+        dt = detectionSamples / ctx.sampleRate;
+      detecting = true;
+      detectionSamples = 0;
+      const input = encode(true, 0.768);
+      if (!input.subarray(-1024).some((v) => Math.abs(v) > 12)) {
+        detecting = false;
+        hear(0, Math.min(0.14, dt));
+        return;
+      }
+      post("detect", input, (e) => {
+        if (epoch !== detectionEpoch || !live || waiting) return;
+        if (e.probability !== undefined)
+          hear(e.probability, Math.min(0.14, dt));
+      })
+        .catch((err) => {
+          if (epoch === detectionEpoch && live) status(err.message);
+        })
+        .finally(() => {
+          if (epoch === detectionEpoch) detecting = false;
+        });
+    }
+    function hear(probability, dt) {
+      if (probability > (voiced >= 0.09 ? 0.38 : 0.64)) {
         voiced += dt;
         quiet = 0;
         pendingCaption = null;
       } else {
         quiet += dt;
-        if (voiced < 0.08) noise = 0.99 * noise + 0.01 * level;
+        if (voiced < 0.09 && quiet > 0.14) voiced = 0;
       }
-      if (voiced < 0.12 && samples > ctx.sampleRate * 0.45) {
-        samples -= frames.shift().length;
-        if (quiet > 0.2) voiced = 0;
-      }
-      if (voiced < 0.12) return;
+      if (voiced < 0.09) return;
       if (responding && !interrupted) {
-        if (voiced < 0.16) return;
+        if (voiced < 0.17) return;
         interrupt();
       }
       if (busy) return;
-      const limit = samples > ctx.sampleRate * 28;
-      if (!pendingCaption && $("status").textContent !== "Hearing you…")
+      if (samples > ctx.sampleRate * 27) {
+        sendSpeech();
+        return;
+      }
+      if (quiet < 0.06) {
         status("Hearing you…");
-      if (quiet > 0.14 || limit) caption();
-      if (quiet > Number($("waitTime").value) || limit) {
-        if (!pendingCaption) {
-          if (limit) {
-            discardSpeech();
-            status("Please try a shorter sentence.");
-          }
-          return;
-        }
-        waiting = limit;
+        return;
+      }
+      if (!pendingCaption) caption();
+      if (quiet >= Number($("waitTime").value)) {
         status("Transcribing…");
         submitCaption();
       }
     }
+    function sendSpeech() {
+      if (!live || busy || waiting) return;
+      if (samples < ctx.sampleRate * 0.3) {
+        status("Say a little more first.");
+        return;
+      }
+      waiting = true;
+      status("Transcribing…");
+      if (!pendingCaption) {
+        if (captionBusy) {
+          const id = detectionEpoch;
+          waiting = false;
+          setTimeout(() => {
+            if (live && id === detectionEpoch) sendSpeech();
+          }, 60);
+          return;
+        }
+        caption();
+      }
+      submitCaption();
+    }
+    $("sendNow").onclick = sendSpeech;
     function endLive() {
       live = false;
+      $("sendNow").hidden = true;
       discardSpeech();
       muteBed();
       stopMic();
@@ -2352,6 +2456,7 @@
         await capture("live");
         startBed();
         live = true;
+        $("sendNow").hidden = false;
         listen();
         $("start").classList.add("hot");
         $("start").textContent = "End conversation";
@@ -2421,7 +2526,7 @@
         $("cut").disabled = false;
         status("Thinking…");
         const began = performance.now();
-        let bot, first;
+        let bot, first, phraseAt;
         $("timing").textContent = "";
         const cfg = fromDesign ? config() : {};
         await post(
@@ -2439,7 +2544,10 @@
               status("Thinking…");
             }
             if (e.reply) {
-              if (!bot) bot = bubble("", false);
+              if (!bot) {
+                phraseAt = performance.now();
+                bot = bubble("", false);
+              }
               bot.textContent += e.reply + " ";
               $("log").scrollTop = $("log").scrollHeight;
               status("Preparing speech…");
@@ -2453,7 +2561,11 @@
                   (captionAt
                     ? "Input wait " + Math.round(began - captionAt) + " ms · "
                     : "") +
-                  "First packet " +
+                  "Reply " +
+                  Math.round(phraseAt - began) +
+                  " ms · Voice " +
+                  Math.round(first - phraseAt) +
+                  " ms · First packet " +
                   ((first - (captionAt || began)) / 1000).toFixed(2) +
                   " s from " +
                   (captionAt ? "last sound" : "send");
@@ -3966,7 +4078,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "2") {
+      if ("__LIVE_VERSION__" !== "3") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

@@ -11,7 +11,7 @@ import numpy as np
 
 from resonance.environment import response, settings
 from resonance.prosody import shape
-from resonance.studio import ROLES, Studio, instructions_for
+from resonance.studio import ROLES, Studio, instructions_for, voice_probability
 
 
 class ConversationTests(unittest.TestCase):
@@ -38,6 +38,16 @@ class ConversationTests(unittest.TestCase):
         for k in ["pitch", "pace", "color", "pause"]:
             with self.assertRaises(ValueError):
                 settings({k: 101})
+
+    def test_detection_windows(self):
+        for length in (1, 1024, 1066, 12287, 12288):
+            body = np.full(length, 1000, dtype="<i2").tobytes()
+            score = voice_probability(body)
+            self.assertTrue(0 <= score <= 1)
+        self.assertEqual(voice_probability(bytes(2048)), 0)
+        for body in (b"", b"x", bytes(24578)):
+            with self.assertRaises(ValueError):
+                voice_probability(body)
 
     def test_roles(self):
         for key in ROLES:

@@ -144,7 +144,7 @@ Choose casual chat, sales, customer support, personal assistant, podcast host or
 
 When testing a library voice or draft, edit the room, microphone and tone while a reply plays. **Dry voice** bypasses those effects and ambience. Pitch (±2 semitones), pace (approximately 83–117%), delivery and sentence gaps apply to the next reply. Pitch processing also shifts vocal resonances. Extreme edits can sound artificial. Sentence gaps are added between separately generated sentences. Studio phrase rendering in conversational mode uses one pass and can include its own pauses. Select **Save & use** to return to the editor with your changes. Name any unsaved voice first, then save a setup for reuse. Temporary blind model comparisons use their original settings.
 
-The microphone uses a level threshold. During a pause, Studio sends the utterance so far to local Whisper. Continuing to talk discards that provisional transcript. Short, natural and long pauses wait approximately 300, 650 or 1,050 ms before committing a turn. Background noise can trigger false interruptions. First packet timing starts at the last detected sound for speech or submission for text. Browser buffering and speaker latency are extra.
+Live mode uses the Silero detector bundled with faster-whisper to distinguish speech from room noise. During a pause, Studio sends the utterance so far to local Whisper. Continuing to talk discards that provisional transcript. Quick, natural and long pauses wait at least 220, 550 or 1,050 ms after detected speech. Choose **Send now** to finish a turn manually. Headphones help avoid false interruptions. First packet timing starts at the last detected sound for speech or submission for text. Browser buffering and speaker latency are extra.
 
 ## Try it
 

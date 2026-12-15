@@ -58,9 +58,39 @@ def pcm(body):
     return x
 
 
+def voice_probability(body):
+    """Classify the newest 64 ms using a short local context, never the chat worker."""
+    from faster_whisper.vad import get_vad_model
+
+    if not body or len(body) > 24576 or len(body) % 2:
+        raise ValueError("Invalid speech window.")
+    x = np.frombuffer(body, dtype="<i2").astype("f") / 32768
+    if np.max(abs(x[-1024:])) < 0.0004:
+        return 0.0
+    # The packaged Silero wrapper writes to its input. Use a private, aligned copy.
+    aligned = np.pad(x, ((-len(x)) % 512, 0))
+    scores = get_vad_model()(aligned).reshape(-1)
+    return float(np.max(scores[-2:]))
+
+
+DIRECTIVE = (
+    "You are an AI role-playing in spoken English. Start with a short sentence of at most six words. "
+    "Use one or two natural sentences without formatting or stage directions. "
+)
+
+
 def preload(brain):
     payload = json.dumps(
-        {"model": brain, "messages": [], "stream": False, "options": {"num_ctx": 2048}}
+        {
+            "model": brain,
+            "think": False,
+            "stream": False,
+            "messages": [
+                {"role": "system", "content": DIRECTIVE + ROLES["casual"]},
+                {"role": "user", "content": "Hi"},
+            ],
+            "options": {"num_ctx": 2048, "num_predict": 1},
+        }
     ).encode()
     try:
         with urlopen(
@@ -93,8 +123,7 @@ def instructions_for(role, custom):
 
 
 def answer(history, brain, scenario=""):
-    instructions = "You are a friendly voice assistant in a live conversation. Speak English. Respond in one or two short, natural sentences under 35 words. No markdown, role labels or stage directions. You are an AI using a synthetic voice."
-    instructions += " This is a role-play. Keep the first sentence short. " + scenario
+    instructions = DIRECTIVE + scenario
     data = {
         "model": brain,
         "messages": [{"role": "system", "content": instructions}] + history,
@@ -378,6 +407,7 @@ class Handler(BaseHTTPRequestHandler):
             "Content-Security-Policy",
             "default-src 'none'; script-src 'unsafe-inline' blob:; worker-src blob:; style-src 'unsafe-inline'; media-src data:; connect-src 'self'; frame-ancestors 'none'",
         )
+        self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Type", mime)
         self.end_headers()
 
@@ -390,7 +420,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "2")
+            .replace("__LIVE_VERSION__", "3")
             .encode()
         )
 
@@ -409,6 +439,7 @@ class Handler(BaseHTTPRequestHandler):
             "/choose",
             "/talk",
             "/text",
+            "/detect",
             "/caption",
             "/rehearse",
             "/cancel",
@@ -431,6 +462,12 @@ class Handler(BaseHTTPRequestHandler):
             self.wfile.flush()
 
         studio = self.server.studio
+        if self.path == "/detect":
+            try:
+                send({"probability": voice_probability(body)})
+            except (ValueError, RuntimeError, ImportError):
+                send({"error": "Voice detection unavailable. Use Send now."})
+            return
         if self.path in ("/cancel", "/quit"):
             studio.cancel.set()
             if self.path == "/quit":
