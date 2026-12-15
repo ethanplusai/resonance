@@ -276,3 +276,133 @@ def interpret(text, current, brain, endpoint):
         return direct("Make it " + instruction, current) if instruction else None
     except (OSError, KeyError, TypeError, ValueError):
         return None
+
+
+# Explicitly labelled synthetic presets. Never infer gender from a user's audio.
+GROUPS = {
+    "male": (
+        "Theo",
+        "Ravi",
+        "Ellis",
+        "Leon",
+        "Finn",
+        "Otis",
+        "Wes",
+        "Max",
+        "Sol",
+        "Ray",
+        "Amir",
+        "Hugo",
+    ),
+    "female": (
+        "June",
+        "Iris",
+        "Bea",
+        "Zoe",
+        "Nora",
+        "Ada",
+        "Vera",
+        "Mae",
+        "Jules",
+        "Kit",
+        "Cleo",
+        "Skye",
+        "Mira",
+    ),
+    "neutral": ("Eden",),
+}
+
+
+def voice_request(message, names, current):
+    """Return a requested library name. Ordinary questions stay in chat."""
+    text = " ".join(
+        re.sub(
+            r"[^a-z0-9 ]", " ", message.lower().replace("’", "").replace("'", "")
+        ).split()
+    )
+    if re.search(
+        r"\b(dont|don t|do not|never|not|explain|how do|how to|what makes|why|tell me about|she said|he said)\b",
+        text,
+    ):
+        return None
+    text = re.sub(
+        r"^(?:(?:hey|okay|ok|uh|um|like|please|well|yeah|so|actually|lets|can you|could you|would you|can we|will you|just|i want you to|i want|i would like|id like|let me hear) )+",
+        "",
+        text,
+    )
+    if re.match(r"^(?:what|when|how|where|who|is|are|did|does|tell|can a)\b", text):
+        return None
+    intent = re.match(
+        r"^(?:switch|make|change|swap|give|use|sound|speak|try|go|turn|pick|choose|another|different|next|new|be|to hear|to try|to sound|talk|put|do|a |an |more |male|female|masculine|feminine|neutral|mans voice|womans voice)",
+        text,
+    )
+    if not intent or re.search(
+        r"\b(?:story about|about a|lyrics|quote|weather|song|movie|sounds like a|conversation about)\b",
+        text,
+    ):
+        return None
+    if re.search(
+        r"\b(?:turn into|switch to|change to|speak as|use|try|give me|sound like|talk like|change (?:it|this|your voice|the voice) (?:to|into))\b",
+        text,
+    ):
+        for name in names:
+            if re.search(
+                r"\b(?:to|into|as|use|try|like|me) (?:the voice of )?"
+                + re.escape(name.casefold())
+                + r"(?:s voice| voice)?(?: please| instead)?(?:$| and )",
+                text,
+            ):
+                return name
+    genders = re.findall(
+        r"\b(woman|womans|women|womens|female|feminine|lady|ladys|girl|girls|man|mans|men|mens|guy|guys|male|masculine|androgynous|gender neutral|neutral|nonbinary)\b",
+        text,
+    )
+    if not genders and re.search(
+        r"\b(?:hear|try|use) (her|him) (?:instead|talk|speak)", text
+    ):
+        genders = ["woman" if " her " in text else "man"]
+    if genders and (
+        re.search(
+            r"\b(?:voice|voices|sound|speak|switch|talk|change|swap|try|male|female|masculine|feminine|androgynous|gender neutral|neutral|nonbinary)\b",
+            text,
+        )
+        or re.search(r"(?:man|woman|guy)(?: instead| please)?$", text)
+    ):
+        tag = genders[-1]
+        kind = (
+            "male"
+            if tag in ("man", "mans", "men", "mens", "male", "guy", "guys", "masculine")
+            else "neutral"
+            if tag in ("androgynous", "gender neutral", "neutral", "nonbinary")
+            else "female"
+        )
+        pool = GROUPS[kind]
+        if re.search(r"\b(older|senior|elderly)\b", text) and kind != "neutral":
+            pool = ("Ellis", "Max") if kind == "male" else ("Nora", "Ada")
+        elif re.search(r"\b(young|younger)\b", text) and kind != "neutral":
+            pool = ("Leon", "Finn") if kind == "male" else ("Jules", "Kit")
+    elif re.search(
+        r"\b(next voice|different voice|another voice|another one|different one|next speaker|another speaker|next one|switch voices)\b",
+        text,
+    ):
+        pool = next(
+            (p for p in GROUPS.values() if current in p and len(p) > 1), GROUPS["male"]
+        )
+    else:
+        return None
+    return pool[(pool.index(current) + 1) % len(pool)] if current in pool else pool[0]
+
+
+def control_request(message):
+    t = message.lower().replace("’", "").replace("'", "")
+    return bool(
+        re.search(
+            r"\b(?:change|switch|swap|turn|make|give|use|try|sound|speak|talk|set|raise|lower|increase|decrease|adjust|reset|mute|undo|go back)\b",
+            t,
+        )
+        and re.search(
+            r"\b(?:voice|voices|speaker|pitch|pace|reverb|background|switch to|switch back|sound like|sound more|talk like|speak like|undo|go back to|turn (?:it|this|that) (?:up|down))\b",
+            t,
+        )
+        and not re.search(r"\b(?:how do|why|explain|what makes|how to)\b", t)
+    )

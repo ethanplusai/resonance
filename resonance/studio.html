@@ -1223,6 +1223,92 @@
     #livePanel #keepMix {
       margin-left: auto;
     }
+    #speakerBar {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+      margin: 10px 0 12px;
+      flex-wrap: wrap;
+    }
+    #speakerChoices {
+      display: flex;
+      padding: 3px;
+      background: var(--soft);
+      border-radius: 12px;
+      flex: 1;
+    }
+    #speakerChoices button {
+      flex: 1;
+      padding: 7px 10px;
+      color: var(--ink);
+      font-size: 14px;
+      font-weight: 500;
+      border-radius: 9px;
+    }
+    #speakerChoices button[aria-pressed="true"] {
+      background: white;
+      color: var(--ink);
+      box-shadow: 0 1px 4px #0002;
+    }
+    #speakerBar select {
+      min-width: 100px;
+      flex: 1;
+    }
+    #speakerBar #cycle {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #liveMix #knobs {
+      margin: 4px 0 14px;
+    }
+    #liveMix #knobs .mKnob {
+      padding: 7px 8px;
+      gap: 10px;
+      transition: background 0.25s;
+    }
+    #liveMix #knobs .mKnob.changed {
+      color: #005abb;
+      background: #007aff0d;
+    }
+    #liveMix #knobs .mKnob.changed output {
+      color: inherit;
+      font-weight: 600;
+    }
+    #liveMix #knobs input {
+      cursor: pointer;
+      height: 18px;
+      margin: 0;
+    }
+    #actionLog {
+      font-size: 13px;
+      margin-top: 16px;
+      color: var(--secondary);
+    }
+    #actionLog summary {
+      cursor: pointer;
+    }
+    #actionLog ol {
+      padding: 0;
+      margin: 6px 0;
+      list-style: none;
+      max-height: 170px;
+      overflow: auto;
+    }
+    #actionLog li {
+      padding: 7px 0;
+      line-height: 1.5;
+      overflow-wrap: anywhere;
+      border-top: 1px solid var(--rule);
+    }
+    #actionLog strong {
+      display: block;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    #actionLog button {
+      font-size: 13px;
+      color: var(--blue);
+    }
     #direction {
       margin: 0 0 14px;
       font-size: 14px;
@@ -1934,6 +2020,12 @@
               >AI voice · Local role-play only. Changing roles clears the
               conversation.</small
             >
+            <details id="actionLog">
+              <summary>What I heard &amp; changed</summary>
+              <ol id="turns"></ol>
+              <small>Last 12 turns in this tab. Cleared when you leave.</small
+              ><button id="clearTurns">Clear activity</button>
+            </details>
           </article>
           <div id="livePanel">
             <div class="row">
@@ -1954,9 +2046,22 @@
                   voice</label
                 ><button id="undoEdit" hidden>Undo</button>
               </div>
+              <div id="speakerBar">
+                <div
+                  id="speakerChoices"
+                  role="group"
+                  aria-label="Preset voice type"
+                >
+                  <button data-group="male">Male</button
+                  ><button data-group="female">Female</button
+                  ><button data-group="neutral">Neutral</button>
+                </div>
+                <select id="speakerPick" aria-label="Change speaker"></select
+                ><button id="cycle">Next voice</button>
+              </div>
               <small id="examples"
-                >Try “Pitch up and pace down”, “Sound like a radio host” or “Put
-                me in a café”. Say “undo that” to go back.</small
+                >Try “Switch to a man’s voice and slow down”, “A little warmer”
+                or “Undo that”.</small
               >
               <small id="changes" role="status"></small>
             </div>
@@ -2050,6 +2155,7 @@
         audition: "Compare Voices",
       }[name];
       $("talk").hidden = name !== "design" || !voice;
+      $("turns").replaceChildren();
       stage = name;
       if (name === "live") {
         clearReply();
@@ -2061,9 +2167,11 @@
         $("timing").textContent = "";
         if (fromDesign) {
           $("liveMix").append($("sound"));
+          $("spacePanel").prepend($("knobs"));
           openMix(true);
         }
       } else if ($("liveMix").contains($("sound"))) {
+        $("spacePanel").querySelector(".pair").after($("knobs"));
         $("soundAnchor").after($("sound"));
       }
       for (const n of ["design", "record", "audition", "live"])
@@ -2099,6 +2207,7 @@
       busy = value;
       $("brief").readOnly = value;
       $("tone").disabled = value;
+      $("speakerPick").disabled = value;
       $("engine").disabled = live || value;
       $("role").disabled = $("character").disabled = value;
       for (const b of document.querySelectorAll(
@@ -2508,6 +2617,17 @@
       )
         return;
       const probe = pendingCaption;
+      // Avoid treating a greeting, a hesitation or an unfinished edit as a whole turn.
+      if (
+        !waiting &&
+        quiet < 0.57 &&
+        /(?:^(?:hey|um|uh|okay|so|can you|could you|let.s|hey can you)|\b(?:and|then|into a|change this to|switch to|turn the|make it|give me a))[.!?, ]*$/i.test(
+          probe.text || "",
+        )
+      ) {
+        status("Listening…");
+        return;
+      }
       discardSpeech();
       if (!probe.text) {
         status(probe.error || "Please try that again.");
@@ -2660,10 +2780,82 @@
     }
     $("role").onchange = newScenario;
     $("character").oninput = newScenario;
+    let groups = {},
+      priorSpeaker = null;
+    const moves = new Map();
+    function finishMove(k, manual = false) {
+      const motion = moves.get(k);
+      if (!motion) return;
+      cancelAnimationFrame(motion.frame);
+      moves.delete(k);
+      if (!manual) {
+        $(k).value = motion.to;
+        showValue(k);
+      }
+    }
+    function moveSlider(k, from, to) {
+      finishMove(k);
+      if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+      const start = performance.now(),
+        motion = { to };
+      moves.set(k, motion);
+      function step(now) {
+        const x = Math.max(0, Math.min(1, (now - start) / 540));
+        $(k).value = Math.round(from + (to - from) * (1 - Math.pow(1 - x, 3)));
+        showValue(k);
+        if (x < 1) motion.frame = requestAnimationFrame(step);
+        else moves.delete(k);
+      }
+      step(start);
+    }
+    function syncSpeaker() {
+      if (!fromDesign || !voice) return;
+      const list = $("speakerPick");
+      list.replaceChildren(
+        ...[voice, ...catalog, ...drafts]
+          .filter((v, i, arr) => arr.findIndex((w) => w.key === v.key) === i)
+          .map((v) => new Option(v.name, v.key)),
+      );
+      list.value = voice.key;
+      for (const b of $("speakerChoices").children)
+        b.setAttribute(
+          "aria-pressed",
+          String(!voice.draft && groups[b.dataset.group]?.includes(voice.name)),
+        );
+    }
+    for (const b of $("speakerChoices").children)
+      b.onclick = () =>
+        turn("edit", "Switch to a " + b.dataset.group + " voice");
+    $("cycle").onclick = () => turn("edit", "Next voice");
+    $("speakerPick").onchange = () => {
+      const key = $("speakerPick").value,
+        v = [...catalog, ...drafts].find((v) => v.key === key);
+      if (v)
+        turn("pick", "Switch to " + v.name, null, {
+          key,
+          draft: drafts.some((v) => v.key === key),
+        });
+    };
+    $("clearTurns").onclick = () => {
+      $("turns").replaceChildren();
+      $("log").textContent = "";
+    };
+    function trace(text) {
+      const row = document.createElement("li"),
+        heard = document.createElement("strong"),
+        result = document.createElement("span");
+      heard.textContent = text;
+      result.textContent = "Listening";
+      row.append(heard, result);
+      $("turns").prepend(row);
+      if ($("turns").children.length > 12) $("turns").lastChild.remove();
+      return result;
+    }
     let focusedKnob = null,
       previousMix = null,
       storagePath = "";
     function clearDirection() {
+      priorSpeaker = null;
       previousMix = null;
       focusedKnob = null;
       $("undoEdit").hidden = true;
@@ -2675,13 +2867,20 @@
       $("examples").hidden = !$("direct").checked;
     };
     $("undoEdit").onclick = () => turn("edit", "Undo that");
-    function applyDirection(cfg, before) {
+    function applyDirection(cfg, before, speaker) {
+      const old = voice;
+      if (speaker) {
+        selectVoice(speaker, speaker.draft);
+        syncSpeaker();
+        $("liveTitle").textContent = voice.name;
+      }
       const keys = Object.keys(cfg).filter((k) => cfg[k] !== before[k]);
-      if (!keys.length) {
+      if (!keys.length && !speaker) {
         $("changes").textContent = "Already at that setting.";
         return;
       }
       clearDirection();
+      if (speaker) priorSpeaker = { key: old.key, draft: old.draft };
       previousMix = before;
       $("undoEdit").hidden = false;
       updateOptions(cfg);
@@ -2701,7 +2900,9 @@
           cfg[k]
         );
       });
+      if (speaker) changes.unshift(old.name + " → " + voice.name);
       $("changes").textContent = changes.join(" · ");
+      for (const k of keys) if (k in knobs) moveSlider(k, before[k], cfg[k]);
       if (voiceBus) {
         voiceBus.bypass = false;
         if (keys.includes("environment") || keys.includes("level")) startBed();
@@ -2751,6 +2952,8 @@
       $("stats").open = false;
     }
     function showEngine(e) {
+      groups = e.groups || {};
+      syncSpeaker();
       $("engine").replaceChildren(
         ...e.engines.map(
           (name) =>
@@ -2838,7 +3041,7 @@
       next = 0;
     }
     $("cut").onclick = () => (replaying ? halt() : interrupt());
-    function turn(path, body, captionAt) {
+    function turn(path, body, captionAt, pick = null) {
       if (busy || !validRole()) return;
       responding = true;
       interrupted = false;
@@ -2858,11 +3061,17 @@
         const buffered = [];
         $("timing").textContent = "";
         const cfg = fromDesign ? config() : {};
+        let action = null,
+          changed = false;
         await post(
           "rehearse",
           JSON.stringify({
             text: body,
-            direct: fromDesign && ($("direct").checked || path === "edit"),
+            direct:
+              fromDesign && ($("direct").checked || path === "edit" || !!pick),
+            pick: pick?.key,
+            pickDraft: pick?.draft,
+            restore: priorSpeaker,
             previous: fromDesign ? previousMix : null,
             focus: focusedKnob,
             role: $("role").value,
@@ -2870,17 +3079,29 @@
             settings: cfg,
           }),
           (e) => {
-            if (interrupted) return;
+            if (interrupted && !e.speaker) return;
+            if (e.notice) {
+              changed = true;
+              $("changes").textContent = e.notice;
+              if (action) action.textContent = "No change · " + e.notice;
+            }
             if (e.edit) {
               matched = e.matched;
-              applyDirection(e.edit, cfg);
+              changed = true;
+              applyDirection(e.edit, cfg, e.speaker);
+              if (action) action.textContent = $("changes").textContent;
               if (e.matched) $("changes").textContent += " · Same take";
             }
             if (e.user) {
               $("log").textContent = e.user;
+              action = trace(e.user);
             }
 
-            if (e.synthesizing && !phraseAt) phraseAt = performance.now();
+            if (e.synthesizing && !phraseAt) {
+              phraseAt = performance.now();
+              if (action && !changed)
+                action.textContent = "Conversation · " + $("engine").value;
+            }
             if (e.audio) {
               buffered.push(e.audio);
               const scheduled = queue(e.audio, matched);
@@ -3187,7 +3408,7 @@
       voice = v ? { ...v, draft } : null;
       setupState();
       showStore(false);
-      $("talk").hidden = !v;
+      $("talk").hidden = !v || stage !== "design";
       resetAudio();
       $("name").textContent = v?.name || "New voice";
       $("brief").value = v ? v.prompt : ideas[0];
@@ -3747,7 +3968,7 @@
         performance: $("performance").value,
         adapt: $("adapt").checked,
       };
-      for (const k in knobs) v[k] = Number($(k).value);
+      for (const k in knobs) v[k] = moves.get(k)?.to ?? Number($(k).value);
       return v;
     }
     function updateOptions(cfg) {
@@ -3756,6 +3977,7 @@
       $("micType").value = cfg.mic;
       $("adapt").checked = cfg.adapt;
       for (const k in knobs) {
+        finishMove(k);
         $(k).value = cfg[k] ?? knobs[k][1];
         showValue(k);
       }
@@ -3826,6 +4048,7 @@
     }
     for (const k in knobs)
       $(k).oninput = () => {
+        finishMove(k, true);
         showValue(k);
         if (["pace", "pitch", "pause"].includes(k) && rawTake) {
           dropTake();
@@ -4360,6 +4583,7 @@
               $("filter").value = "";
               selectVoice(e.candidate);
               $("liveTitle").textContent = e.candidate.name;
+              syncSpeaker();
               $("sceneName").value = name;
               showStore(true);
             });
@@ -4492,7 +4716,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "6") {
+      if ("__LIVE_VERSION__" !== "7") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

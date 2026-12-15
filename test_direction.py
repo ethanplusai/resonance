@@ -6,13 +6,81 @@ from unittest.mock import Mock, patch
 
 import numpy as np
 
-from resonance.direction import direct, interpret
+from resonance.direction import direct, interpret, voice_request
 from resonance.environment import mono, settings
 from resonance.library import bundle, import_pack, resolve
 from resonance.studio import Studio
 
 
 class DirectionTests(unittest.TestCase):
+    def test_speaker_request(self):
+        for message, name in [
+            ("Hey, can you change this into a man's voice?", "Theo"),
+            ("Switch from male to female", "Iris"),
+            ("Can you switch to a neutral voice?", "Eden"),
+            ("Give me an older man's voice", "Ellis"),
+            ("Switch to Theo and increase the pitch", "Theo"),
+            ("What makes a man's voice deeper?", None),
+            ("Don't change to a man's voice", None),
+            ("Tell me about a woman", None),
+        ]:
+            self.assertEqual(
+                voice_request(message, ["June", "Theo"], "June"), name, message
+            )
+
+    def test_switch_and_undo(self):
+        with TemporaryDirectory() as folder, patch("resonance.studio.answer") as chat:
+            root = Path(folder)
+            s = Studio(root / "models", root, "test")
+            s.active = "V"
+            s.configs = {"V": {"temp": 0.3}}
+            june = resolve(root / "voices", "June")
+            s.speaker_folder = june
+            s.scenario = "Talk like a friend catching up. Be curious and relaxed."
+            s.history = [{"role": "user", "content": "Hello"}]
+            s.last_line = "Let's do another take."
+            s.model = Mock()
+            s.model.generate.return_value = [
+                Mock(audio=np.sin(np.arange(16000) * 0.05) * 0.1)
+            ]
+
+            def call(text, **kwargs):
+                events = []
+                s.handle(
+                    "/rehearse",
+                    json.dumps(
+                        {"role": "casual", "text": text, "direct": True, **kwargs}
+                    ).encode(),
+                    events.append,
+                )
+                return events
+
+            events = call("Switch to a man's voice and raise the pitch")
+            change = next(e for e in events if "edit" in e)
+            self.assertEqual(change["speaker"]["name"], "Theo")
+            self.assertGreater(change["edit"]["pitch"], 50)
+            self.assertFalse(change["matched"])
+            self.assertEqual(s.model.generate.call_args.kwargs["text"], s.last_line)
+            self.assertEqual(
+                s.model.generate.call_args.kwargs["ref_text"],
+                (s.speaker_folder / "reference.txt").read_text(),
+            )
+            call(
+                "Undo that",
+                restore={"key": june.name},
+                previous={},
+                settings=change["edit"],
+            )
+            self.assertEqual(s.speaker_folder, june)
+            self.assertEqual(len(s.history), 1)
+            self.assertTrue(
+                any("notice" in e for e in call("Switch to a male voice", direct=False))
+            )
+            self.assertTrue(
+                any("notice" in e for e in call("Switch to NotARealPreset"))
+            )
+            chat.assert_not_called()
+
     def test_controls(self):
         for phrase in (
             "Let's turn the pitch up and the pace down.",

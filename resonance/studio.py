@@ -20,7 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from . import environment
-from .direction import direct, interpret
+from .direction import GROUPS, control_request, direct, interpret, voice_request
 from .engine import RATE, render
 from .evaluate import evaluate
 from .prosody import shape
@@ -81,7 +81,7 @@ FAST = "qwen3:1.7b"
 FULL = "qwen3:8b"
 
 
-def live_reference(folder):
+def live_reference(folder, output=None):
     """Let the reference supply a sentence break instead of predicting it on every turn."""
     src = folder / "reference.wav"
     x, rate = sf.read(src, dtype="float32", always_2d=True)
@@ -89,7 +89,7 @@ def live_reference(folder):
     target = round(rate * 0.55)
     if not hits.size or len(x) - hits[-1] >= target:
         return src
-    dst = folder / "live-reference.wav"
+    dst = (output or folder) / "live-reference.wav"
     sf.write(dst, np.pad(x, ((0, target - int(len(x) - hits[-1] - 1)), (0, 0))), rate)
     return dst
 
@@ -239,6 +239,8 @@ class Studio:
         self.brain = brain or FULL
         self.available = []
         self.last_take = None
+        self.last_line = None
+        self.speaker_folder = None
         self.live_ref = None
         self.fast_whisper = None
         self.use_tiny = False
@@ -276,6 +278,7 @@ class Studio:
         return {
             "brain": self.brain,
             "engines": self.available,
+            "groups": GROUPS,
             "recognizer": "Tiny" if self.use_tiny else "Small",
         }
 
@@ -339,6 +342,8 @@ class Studio:
         self.dry = None
         self.active = self.model = self.reader = None
         self.last_take = None
+        self.last_line = None
+        self.speaker_folder = None
         self.live_ref = None
         self.history = []
         gc.collect()
@@ -348,7 +353,9 @@ class Studio:
             text=sentence,
             lang_code="english",
             ref_audio=str(self.live_ref or self.folder / "reference.wav"),
-            ref_text=(self.folder / "reference.txt").read_text(),
+            ref_text=(
+                (self.speaker_folder or self.folder) / "reference.txt"
+            ).read_text(),
             temperature={"conversation": 0.62, "measured": 0.22}.get(
                 delivery, self.configs[self.active]["temp"]
             ),
@@ -362,6 +369,66 @@ class Studio:
                 else {}
             ),
         )
+
+    def switch_speaker(self, message, data):
+        from .design import describe, lookup
+        from .library import STOCK, resolve, voices
+
+        library = self.root.parent / "voices"
+        current = self.speaker_folder
+        if current is None:
+            return None, None
+        original = json.loads((current / "voice.json").read_text())["name"]
+        target = None
+        restore = data.get("restore")
+        if (
+            restore
+            and isinstance(restore, dict)
+            and re.fullmatch(
+                r"(?:undo(?: that)?|switch back|go back|previous voice)[.!?]*",
+                message.strip(),
+                re.IGNORECASE,
+            )
+        ):
+            target = (
+                lookup(self.folder / "drafts", restore.get("key"))
+                if restore.get("draft")
+                else resolve(library, restore.get("key"))
+            )
+        elif data.get("pick"):
+            target = (
+                lookup(self.folder / "drafts", data["pick"])
+                if data.get("pickDraft")
+                else resolve(library, data["pick"])
+            )
+        else:
+            if not re.search(
+                r"voice|speaker|man|guy|male|feminine|masculine|switch|another|next|try |use |sound|talk|change|speak|give me|hear her|hear him",
+                message,
+                re.IGNORECASE,
+            ):
+                return None, None
+            entries = voices(library)
+            names = {
+                key: json.loads((path / "voice.json").read_text())["name"]
+                for key, path in entries.items()
+            }
+            name = voice_request(message, names.values(), original)
+            if not name:
+                return None, None
+            candidates = [path for key, path in entries.items() if names[key] == name]
+            if len(candidates) > 1:
+                candidates = [p for p in candidates if p.parent == STOCK]
+            if len(candidates) != 1:
+                return None, "Choose a speaker in the voice list."
+            target = candidates[0]
+        if target == current:
+            return None, "That voice is already selected."
+        candidate = describe(target)
+        self.live_ref = live_reference(target, self.folder)
+        self.speaker_folder = target
+        self.last_take = None
+        return {**candidate, "draft": target.parent == self.folder / "drafts"}, None
 
     def capture_take(self, sentence, delivery, take):
         for packet in self.packets(sentence, delivery):
@@ -525,39 +592,61 @@ class Studio:
                 )
             if self.scenario != scenario:
                 self.last_take = None
+                self.last_line = None
                 self.history = []
                 self.scenario = scenario
             if not 1 <= len(message) <= 1200:
                 raise ValueError("Please use a shorter message.")
             send({"user": message})
             edit = None
-            if (
-                path == "/rehearse"
-                and data.get("direct") is True
-                and self.active == "V"
-            ):
-                edit = direct(
-                    message,
-                    cfg,
-                    data.get("previous"),
-                    data.get("focus") if isinstance(data.get("focus"), str) else None,
-                )
-                if edit is None:
-                    edit = interpret(message, cfg, self.brain, OLLAMA)
+            switched = None
+            notice = None
+            if path == "/rehearse" and self.active == "V":
+                enabled = data.get("direct") is True
+                if enabled:
+                    switched, notice = self.switch_speaker(message, data)
+                    edit = direct(
+                        message,
+                        cfg,
+                        data.get("previous"),
+                        data.get("focus")
+                        if isinstance(data.get("focus"), str)
+                        else None,
+                    )
+                    if switched:
+                        edit = edit or cfg
+                    elif edit and notice:
+                        notice = None
+                    elif edit is None and notice is None:
+                        edit = interpret(message, cfg, self.brain, OLLAMA)
+                if edit is None and notice is None and control_request(message):
+                    notice = (
+                        "Try a voice from the list, or tell me which slider to change."
+                        if enabled
+                        else "Turn on Edit by voice to change the sound."
+                    )
+            if notice:
+                send({"notice": notice})
             full = []
             audio = bytearray()
             self.dry = None
             same_take = None
             takes = []
-            if edit is not None:
+            if notice:
+                lines = [notice]
+            elif edit is not None:
                 if self.last_take and self.last_take[0] == edit["performance"]:
                     same_take = self.last_take[1]
-                send({"edit": edit, "matched": bool(same_take)})
+                send({"edit": edit, "matched": bool(same_take), "speaker": switched})
                 lines = [
                     "Here's how I sound now. What do you think?"
                     if edit != cfg
                     else "That setting is already there."
                 ]
+                if switched:
+                    lines = [
+                        self.last_line or "Here's how I sound now. What do you think?"
+                    ]
                 cfg = edit
             else:
                 history = self.history[-10:] + [{"role": "user", "content": message}]
@@ -603,12 +692,14 @@ class Studio:
             if not full:
                 raise ValueError("No spoken response from Ollama. Please try again.")
             if audio and not self.cancel.is_set():
-                if not same_take:
+                if not notice:
+                    self.last_line = " ".join(full)[:240]
+                if not same_take and not notice:
                     self.last_take = (cfg["performance"], takes)
                 self.dry = environment.wav(
                     np.frombuffer(audio, dtype="<i2").astype("f") / 32768
                 )
-            if edit is None:
+            if edit is None and not notice:
                 self.history = history + [
                     {"role": "assistant", "content": " ".join(full)}
                 ]
@@ -642,7 +733,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "6")
+            .replace("__LIVE_VERSION__", "7")
             .encode()
         )
 

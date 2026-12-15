@@ -66,6 +66,10 @@ For a speech recording or imported voice WAV use **Separate speech from noise**.
 
 Open a library voice and choose **Talk with**. With **Edit by voice** enabled, say or type “Pitch up and pace down”, “Make it warmer”, “Put me in a café” or “Undo that”. Select a slider and say “Turn this up”. For a description like “Speak like a storyteller”, local Ollama can choose from a short list of styles. Check the displayed changes. Ordinary conversation continues in the selected role. Turn editing off to discuss sound without moving controls.
 
+Say “Switch to a man's voice, raise the pitch and slow down” to change the reference and mix in the same turn. The Male, Female and Neutral shortcuts choose from labeled synthetic presets. The list also lets you select a particular voice. “Next voice” cycles through alternatives. Speaker changes synthesize the previous line again with the new reference. A switch can take longer than a pitch edit. Save on Mac to keep the combination.
+
+The actual mixer controls move as the changes are applied. Reduced motion skips the animation. **What I heard & changed** displays up to 12 recent inputs and their actions in this tab. Leaving the conversation clears this activity list. Fast and Full use the same speaker controls. Full uses the larger chat model and Whisper Small.
+
 When possible, direction replays your last reply with the new settings applied to the original take. The first edit or a delivery change can require fresh synthesis. Undo reverses the last spoken edit. A manual adjustment clears it. Only the controls change. Saving and downloading require a click.
 
 ### Save a setup

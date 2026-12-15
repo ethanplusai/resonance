@@ -341,4 +341,5 @@ def route(s, path, body, send):
             "performance"
         ]
         s.handle("/choose", b"V", send)
+        s.speaker_folder = source
         return
