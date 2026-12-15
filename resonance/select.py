@@ -153,8 +153,7 @@ def audition(folder, anchor, model_path, verifier, asr, lines):
     """Measure every candidate against separate speech from the same speaker."""
     import random
 
-    from mlx_audio.tts.utils import load_model
-
+    from .backend import load_model
     from .engine import onset, prepare, synth
     from .evaluate import evaluate
     from .report import report

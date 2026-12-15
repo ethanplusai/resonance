@@ -48,7 +48,7 @@ class Speaker:
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
             raise ValueError("Use 1–1500 characters.")
         if self.model is None:
-            from mlx_audio.tts.utils import load_model
+            from .backend import load_model
 
             self.model = load_model(str(self.models / "q0.6"))
         # Do not reuse MLX's approximate reference cache across voices.
@@ -253,7 +253,12 @@ def main():
         else:
             path = Path(tmp) / "speech.wav"
             path.write_bytes(raw)
-            subprocess.run(["/usr/bin/afplay", str(path)], check=True)
+            if sys.platform == "win32":
+                import winsound
+
+                winsound.PlaySound(str(path), winsound.SND_FILENAME)
+            else:
+                subprocess.run(["/usr/bin/afplay", str(path)], check=True)
 
 
 if __name__ == "__main__":

@@ -20,6 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from . import environment, mirror
+from .backend import WINDOWS
 from .direction import GROUPS, control_request, direct, interpret, voice_request
 from .engine import RATE, render
 from .evaluate import evaluate
@@ -245,9 +246,11 @@ class Studio:
         self.live_ref = None
         self.fast_whisper = None
         self.use_tiny = False
-        self.models = [root / "q0.6", root / "q1.7"]
+        self.models = [root / "q0.6"]
+        if not WINDOWS or (root / "q1.7" / "config.json").exists():
+            self.models.append(root / "q1.7")
         self.whisper = self.reader = None
-        self.accel = os.getenv("RESONANCE_ASR", "mps") == "mps"
+        self.accel = not WINDOWS and os.getenv("RESONANCE_ASR", "mps") == "mps"
         self.configs = {}
         self.active = None
         self.model = None
@@ -352,10 +355,10 @@ class Studio:
 
     def packets(self, sentence, delivery):
         if self.mirror and self.mirror.clips:
-            import mlx.core as mx
+            from . import backend
 
             samples, reference = self.mirror.reference()
-            audio = mx.array(np.pad(samples, (0, 9600)))
+            audio = backend.reference_array(np.pad(samples, (0, 9600)))
         else:
             audio = str(self.live_ref or self.folder / "reference.wav")
             reference = (
@@ -552,7 +555,7 @@ class Studio:
                 if self.brain in self.available and self.brain in available
                 else None,
             )
-            from mlx_audio.tts.utils import load_model
+            from .backend import load_model
 
             send({"preparing": True})
             with ThreadPoolExecutor(max_workers=1) as pool:
@@ -760,6 +763,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
+            .replace("__PLATFORM__", "windows" if WINDOWS else "mac")
             .replace("__LIVE_VERSION__", "8")
             .encode()
         )
@@ -867,7 +871,9 @@ def main():
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args()
     root = a.models.resolve()
-    if not all((root / x).exists() for x in ("q0.6", "q1.7", "whisper", "verify.onnx")):
+    if (not WINDOWS and not (root / "q1.7").is_dir()) or not all(
+        (root / x).exists() for x in ("q0.6", "whisper", "verify.onnx")
+    ):
         p.error("Run resonance-models first.")
     with (
         tempfile.TemporaryDirectory(prefix="resonance-") as session,

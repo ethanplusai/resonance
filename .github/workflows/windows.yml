@@ -1,0 +1,47 @@
+name: Windows
+on:
+  push:
+    branches: [main, 'feat/windows-studio']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  studio:
+    if: github.event_name != 'pull_request' || github.head_ref != 'feat/windows-studio' || github.event.pull_request.head.repo.full_name != github.repository
+    runs-on: windows-latest
+    timeout-minutes: 30
+    env:
+      PYTHONUTF8: "1"
+      HF_HUB_DISABLE_XET: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Windows CPU build
+        run: |
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -m pip install .
+      - name: Run tests
+        run: python -m unittest discover
+      - name: Verify installed package outside the checkout
+        working-directory: ${{ runner.temp }}
+        run: |
+          python -c "from qwen_tts import Qwen3TTSModel; from resonance.backend import WINDOWS; assert WINDOWS"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          resonance-voice list
+      - name: Render speech on Windows
+        if: github.event_name != 'pull_request'
+        working-directory: ${{ runner.temp }}
+        run: |
+          resonance-models
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          $env:HF_HUB_OFFLINE = "1"
+          resonance-voice say June "Your table is ready." -o table.wav
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          python -c "import soundfile as sf; x,r=sf.read('table.wav'); print(r,len(x),x.std()); assert r==24000 and len(x)>12000 and x.std()>0.001"

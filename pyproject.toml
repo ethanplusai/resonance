@@ -8,7 +8,11 @@ version = "0.1.0"
 description = "Local conversational voice design and speech calibration for Apple Silicon"
 readme = "README.md"
 requires-python = ">=3.12,<3.13"
-dependencies = ["mlx-audio==0.6.11", "numpy", "scipy", "soundfile", "sherpa-onnx==2.0.4", "faster-whisper==1.2.1"]
+dependencies = [
+  "mlx-audio==0.6.11; sys_platform == 'darwin'",
+  "qwen-tts==0.1.1; sys_platform == 'win32'",
+  "torch>=2.6; sys_platform == 'win32'",
+  "huggingface-hub", "numpy", "scipy", "soundfile", "sherpa-onnx==2.0.4", "faster-whisper==1.2.1"]
 
 [project.scripts]
 resonance = "resonance.__main__:main"

@@ -32,9 +32,9 @@ def prepare(path):
 
 
 def synth(model, folder, text, temp, seed):
-    import mlx.core as mx
+    from . import backend
 
-    mx.random.seed(seed)
+    backend.seed_rng(seed)
     start = time.perf_counter()
     audio = []
     chunks = []
@@ -87,8 +87,8 @@ def onset(x, chunks):
 
 
 def render(folder, models, lines=LINES, progress=None):
-    import mlx.core as mx
-    from mlx_audio.tts.utils import load_model
+    from . import backend
+    from .backend import load_model
 
     candidates = [(str(Path(p).resolve()), t) for p in models for t in (0.3, 0.65)]
     random.SystemRandom().shuffle(candidates)
@@ -114,5 +114,5 @@ def render(folder, models, lines=LINES, progress=None):
                     progress()
         del model
         gc.collect()
-        mx.clear_cache()
+        backend.clear_cache()
     (folder / "session.json").write_text(json.dumps(state, indent=2))

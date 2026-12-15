@@ -14,7 +14,7 @@ from .report import report
 def main():
     p = argparse.ArgumentParser(prog="resonance")
     subs = p.add_subparsers(dest="cmd", required=True)
-    c = subs.add_parser("compare", help="Test local MLX Qwen3-TTS Base checkpoints")
+    c = subs.add_parser("compare", help="Test local Qwen3-TTS Base checkpoints")
     c.add_argument("reference", type=Path)
     c.add_argument(
         "--lines", type=Path, help="Text file with one short English prompt per line"
@@ -127,7 +127,7 @@ def main():
             p.error("Pick a valid take and 1–200 characters")
         if not Path(cfg["model"]).is_dir():
             p.error("Restore the local model folder before reusing this session.")
-        from mlx_audio.tts.utils import load_model
+        from .backend import load_model
 
         source = a.session
         if "source" in cfg:

@@ -338,9 +338,18 @@ def route(s, path, body, send):
 
         folder = lookup(storage / "scenes", data.get("key"))
         target = folder / "scene.json"
-        if sys.platform != "darwin" or not target.is_file() or target.is_symlink():
+        if (
+            sys.platform not in ("darwin", "win32")
+            or not target.is_file()
+            or target.is_symlink()
+        ):
             raise ValueError("This saved mix cannot be shown in Finder.")
-        subprocess.run(["/usr/bin/open", "-R", str(target)], check=True, timeout=6)
+        if sys.platform == "win32":
+            import os
+
+            os.startfile(str(folder.resolve()))
+        else:
+            subprocess.run(["/usr/bin/open", "-R", str(target)], check=True, timeout=6)
         return
     if path == "/isolate-use":
         which = "clean" if data.get("clean") is True else "original"

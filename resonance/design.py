@@ -146,8 +146,8 @@ def route(s, path, body, send):
         send({"candidate": describe(folder)})
         return
     if path == "/design":
-        import mlx.core as mx
-        from mlx_audio.tts.utils import load_model
+        from . import backend
+        from .backend import load_model
 
         prompt = data.get("prompt", "").strip()
         if not 8 <= len(prompt) <= 650:
@@ -167,7 +167,7 @@ def route(s, path, body, send):
             if s.cancel.is_set():
                 break
             seed = secrets.randbits(31)
-            mx.random.seed(seed)
+            backend.seed_rng(seed)
             x = np.concatenate(
                 [
                     np.asarray(p.audio).flatten()
