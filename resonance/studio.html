@@ -141,6 +141,32 @@
       padding: 0 11px 10px;
       font-weight: 600;
     }
+    #savedShelf {
+      margin: 0 0 20px;
+      display: grid;
+      gap: 3px;
+    }
+    #savedShelf button {
+      color: var(--ink);
+      display: block;
+      text-align: left;
+      font-size: 15px;
+      padding: 8px 10px;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      overflow: hidden;
+      max-width: 100%;
+      min-width: 0;
+      border-radius: 10px;
+    }
+    #savedShelf button::before {
+      content: "♫";
+      color: var(--blue);
+      margin-right: 10px;
+    }
+    #savedShelf button:hover {
+      background: #0d62e010;
+    }
     #shelf {
       display: grid;
       gap: 3px;
@@ -1180,13 +1206,65 @@
     #liveMix #transport,
     #liveMix #sound > small,
     #liveMix #sound > .soundbar:has(#scenes),
-    #liveMix #storePanel,
     #liveMix #spacePanel > .actions,
     #liveMix #bedListen,
     #liveMix #roomHint,
     #liveMix #roomReview,
     #liveMix #mixerBtn {
       display: none;
+    }
+    #livePanel #keepMix,
+    #sound #sceneSave {
+      background: var(--blue);
+      color: white;
+      border-radius: 24px;
+      padding: 9px 15px;
+    }
+    #livePanel #keepMix {
+      margin-left: auto;
+    }
+    #direction {
+      margin: 0 0 14px;
+      font-size: 14px;
+      line-height: 1.4;
+    }
+    #direction .row {
+      justify-content: space-between;
+    }
+    #direction small,
+    #storePanel small {
+      display: block;
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+      margin: 6px 0;
+    }
+    #direction #changes {
+      font-variant-numeric: tabular-nums;
+      color: var(--blue);
+    }
+    #sound #sceneName {
+      flex: 1;
+      min-width: 120px;
+    }
+    #sound #storePanel {
+      padding: 12px 0 16px;
+    }
+    #storePanel .useRow {
+      margin: 10px 0 16px;
+    }
+    #storePanel .useRow button {
+      font-weight: 550;
+      padding: 0;
+      color: var(--blue);
+    }
+    #storePanel #savedWhere {
+      color: var(--secondary);
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+    #liveMix .mKnob.changed {
+      background: var(--soft);
+      border-radius: 7px;
     }
     #liveMix #sound {
       margin: 8px 0;
@@ -1282,6 +1360,10 @@
         </button>
       </nav>
       <div id="catalog">
+        <div hidden id="savedSection">
+          <h2>Saved mixes</h2>
+          <div id="savedShelf"></div>
+        </div>
         <h2>Voice Library</h2>
         <input
           type="search"
@@ -1487,7 +1569,7 @@
               >
               <div class="soundbar">
                 <select id="scenes" aria-label="Saved setups">
-                  <option value="">Load a setup…</option>
+                  <option value="">Saved voices &amp; mixes…</option>
                 </select>
                 <button
                   id="storeBtn"
@@ -1503,14 +1585,30 @@
                   <input
                     id="sceneName"
                     maxlength="48"
-                    placeholder="Name this setup"
-                    aria-label="Setup name"
+                    placeholder="Name this voice and mix"
+                    aria-label="Voice and mix name"
                   />
-                  <button id="sceneSave">Save setup</button>
+                  <button id="sceneSave">Save on Mac</button>
                 </div>
                 <small id="sceneKey" role="status"></small>
+                <div id="location" hidden>
+                  <small id="savedWhere"></small
+                  ><button id="showFinder">Show in Finder</button>
+                </div>
+                <div class="useRow">
+                  <button id="audioFile">Download WAV</button>
+                  <small id="wavHelp"></small>
+                </div>
+                <div class="useRow">
+                  <button id="pack">Download voice ZIP</button>
+                  <small
+                    >To use this voice on another Mac, choose New Voice → Import
+                    in Resonance and open the ZIP. Includes the reference audio,
+                    transcript and mix. Custom room recordings stay here.</small
+                  >
+                </div>
                 <details id="connect">
-                  <summary>Use in another app</summary>
+                  <summary>Developers · Terminal &amp; local API</summary>
                   <small
                     >From your Resonance project folder, paste this into
                     Terminal on your Mac. Replace the example with text from any
@@ -1539,16 +1637,14 @@
                   </details>
                 </details>
                 <details>
-                  <summary>Export files</summary>
+                  <summary>Original files</summary>
                   <div class="soundbar">
-                    <button id="pack">Voice pack</button
-                    ><button id="wav">Reference WAV</button
-                    ><button id="sceneExport">Mix JSON</button>
+                    <button id="wav">Reference WAV</button
+                    ><button id="sceneExport">Settings JSON</button>
                   </div>
                   <small
-                    >Import the pack into Resonance. The WAV is the original
-                    voice sample. The JSON stores settings and local IDs only.
-                    Custom rooms stay on this Mac.</small
+                    >Original voice sample without the mix. JSON contains local
+                    IDs and controls only.</small
                   >
                 </details>
               </div>
@@ -1827,7 +1923,8 @@
               headphones recommended</label
             >
             <div id="feedback">
-              <button id="replay" hidden>Replay reply</button>
+              <button id="replay" hidden>Replay reply</button
+              ><button id="replyWav" hidden>Download reply WAV</button>
               <details id="stats" hidden>
                 <summary id="latency"></summary>
                 <small id="timing"></small>
@@ -1842,7 +1939,26 @@
             <div class="row">
               <button id="dryLive" aria-pressed="false">Dry voice</button
               ><button hidden id="liveBed">Mute environment</button
-              ><button id="keepMix">Save &amp; use</button>
+              ><button
+                id="keepMix"
+                aria-controls="storePanel"
+                aria-expanded="false"
+              >
+                Save &amp; use
+              </button>
+            </div>
+            <div id="direction">
+              <div class="row">
+                <label class="check"
+                  ><input type="checkbox" id="direct" checked />Edit by
+                  voice</label
+                ><button id="undoEdit" hidden>Undo</button>
+              </div>
+              <small id="examples"
+                >Try “Pitch up and pace down”, “Sound like a radio host” or “Put
+                me in a café”. Say “undo that” to go back.</small
+              >
+              <small id="changes" role="status"></small>
             </div>
             <div id="liveMix"></div>
             <small
@@ -1937,6 +2053,8 @@
       stage = name;
       if (name === "live") {
         clearReply();
+        clearDirection();
+        showStore(false);
         $("liveTitle").textContent = fromDesign ? voice.name : "Voice test";
         $("livePanel").hidden = !fromDesign;
         $("liveGrid").classList.toggle("solo", !fromDesign);
@@ -1991,7 +2109,7 @@
             value &&
             !(
               (responding || replaying) &&
-              (b.closest("#liveMix") ||
+              ((b.closest("#liveMix") && !b.closest("#storePanel")) ||
                 ["dryLive", "liveBed"].includes(b.id) ||
                 (live && b.id === "start"))
             );
@@ -2533,6 +2651,7 @@
       return false;
     }
     function newScenario() {
+      clearDirection();
       clearReply();
       $("character").hidden = $("role").value !== "custom";
       $("log").replaceChildren();
@@ -2541,11 +2660,55 @@
     }
     $("role").onchange = newScenario;
     $("character").oninput = newScenario;
-    $("keepMix").onclick = () => {
-      $("back").click();
-      showStore(true);
-      if (!voice.draft) $("sceneName").focus();
+    let focusedKnob = null,
+      previousMix = null,
+      storagePath = "";
+    function clearDirection() {
+      previousMix = null;
+      focusedKnob = null;
+      $("undoEdit").hidden = true;
+      $("changes").textContent = "";
+      for (const row of document.querySelectorAll(".mKnob.changed"))
+        row.classList.remove("changed");
+    }
+    $("direct").onchange = () => {
+      $("examples").hidden = !$("direct").checked;
     };
+    $("undoEdit").onclick = () => turn("edit", "Undo that");
+    function applyDirection(cfg, before) {
+      const keys = Object.keys(cfg).filter((k) => cfg[k] !== before[k]);
+      if (!keys.length) {
+        $("changes").textContent = "Already at that setting.";
+        return;
+      }
+      clearDirection();
+      previousMix = before;
+      $("undoEdit").hidden = false;
+      updateOptions(cfg);
+      setupState();
+      const changes = keys.map((k) => {
+        if (k in knobs) {
+          $(k).closest("label").classList.add("changed");
+          return (
+            (k === "color" ? "Tone" : knobs[k][0]) +
+            " " +
+            $(k).nextElementSibling.textContent
+          );
+        }
+        if (k === "adapt") return cfg.adapt ? "Adapt on" : "Adapt off";
+        return (
+          $(k === "mic" ? "micType" : k).selectedOptions[0]?.textContent ||
+          cfg[k]
+        );
+      });
+      $("changes").textContent = changes.join(" · ");
+      if (voiceBus) {
+        voiceBus.bypass = false;
+        if (keys.includes("environment") || keys.includes("level")) startBed();
+      }
+      refreshMix();
+    }
+    $("keepMix").onclick = () => showStore($("storePanel").hidden);
     let meter, meterFrame;
     function stopMeter() {
       cancelAnimationFrame(meterFrame);
@@ -2582,7 +2745,8 @@
       replaying = false;
     function clearReply() {
       lastReply = [];
-      $("replay").hidden = true;
+      $("replyWav").hidden = $("replay").hidden = true;
+      updateWav();
       $("stats").hidden = true;
       $("stats").open = false;
     }
@@ -2639,7 +2803,7 @@
           else status("Mic off.");
         }
       });
-    function queue(str) {
+    function queue(str, matched = false) {
       const bytes = Uint8Array.from(atob(str), (x) => x.charCodeAt(0)),
         x = new Int16Array(bytes.buffer);
       const b = ctx.createBuffer(1, x.length, 24000);
@@ -2656,7 +2820,7 @@
         next > ctx.currentTime
           ? next
           : ctx.currentTime +
-            (replaying ? 0.025 : Math.max(0.075, 0.31 - b.duration));
+            (replaying || matched ? 0.025 : Math.max(0.075, 0.31 - b.duration));
       src.start(next);
       next += b.duration;
       sources.push(src);
@@ -2688,7 +2852,9 @@
         status("One moment…");
         const began = performance.now();
         clearReply();
-        let first, phraseAt;
+        let first,
+          phraseAt,
+          matched = false;
         const buffered = [];
         $("timing").textContent = "";
         const cfg = fromDesign ? config() : {};
@@ -2696,12 +2862,20 @@
           "rehearse",
           JSON.stringify({
             text: body,
+            direct: fromDesign && ($("direct").checked || path === "edit"),
+            previous: fromDesign ? previousMix : null,
+            focus: focusedKnob,
             role: $("role").value,
             custom: $("character").value,
             settings: cfg,
           }),
           (e) => {
             if (interrupted) return;
+            if (e.edit) {
+              matched = e.matched;
+              applyDirection(e.edit, cfg);
+              if (e.matched) $("changes").textContent += " · Same take";
+            }
             if (e.user) {
               $("log").textContent = e.user;
             }
@@ -2709,7 +2883,7 @@
             if (e.synthesizing && !phraseAt) phraseAt = performance.now();
             if (e.audio) {
               buffered.push(e.audio);
-              const scheduled = queue(e.audio);
+              const scheduled = queue(e.audio, matched);
               if (!first && scheduled) {
                 first = scheduled;
                 $("latency").textContent =
@@ -2733,7 +2907,9 @@
           await new Promise((r) => setTimeout(r, 50));
         if (!interrupted && buffered.length) {
           lastReply = buffered;
+          $("replyWav").hidden = !fromDesign;
           $("replay").hidden = false;
+          updateWav();
         }
         if (live) {
           if (!interrupted) listen();
@@ -2752,6 +2928,7 @@
       }
     };
     $("back").onclick = () => {
+      showStore(false);
       endLive();
       stopBus();
       go(fromDesign ? "design" : "audition");
@@ -3157,9 +3334,14 @@
     for (const id of ["pack", "wav"])
       $(id).onclick = () =>
         run(async () => {
-          await req("export", { ...refKey(), wav: id === "wav" }, (e) => {
-            if (e.download) download(e.download, id === "wav" ? "wav" : "zip");
-          });
+          await req(
+            "export",
+            { ...refKey(), settings: config(), wav: id === "wav" },
+            (e) => {
+              if (e.download)
+                download(e.download, id === "wav" ? "wav" : "zip");
+            },
+          );
           status(
             id === "wav"
               ? "Reference recording only."
@@ -3264,6 +3446,7 @@
           },
         );
         $("saveLine").hidden = false;
+        updateWav();
         await startMonitor(false);
         status("Play mix to loop this phrase while editing.");
       });
@@ -3378,7 +3561,10 @@
         if (f.name.toLowerCase().endsWith(".zip")) {
           if (f.size > 1100000) throw Error("Voice pack is too large.");
           await post("import", await f.arrayBuffer(), (e) => {
-            if (e.candidate) newDraft(e.candidate);
+            if (e.candidate) {
+              newDraft(e.candidate);
+              if (e.candidate.mix) updateOptions(e.candidate.mix);
+            }
           });
           status("Imported locally. Name this voice to keep it.");
           return;
@@ -3549,6 +3735,9 @@
         value +
         "</output>";
       $("knobs").append(label);
+      $(k).onfocus = () => {
+        if (stage === "live") focusedKnob = k;
+      };
       showValue(k);
     }
     function config() {
@@ -3579,6 +3768,7 @@
       ink(voice);
       rawTake = wetTake = "";
       $("saveLine").hidden = true;
+      updateWav();
     }
     function resetIsolation() {
       cleanTake = residual = "";
@@ -3629,6 +3819,7 @@
         }
       });
     function dirty() {
+      if (stage === "live") clearDirection();
       setupState();
       wetTake = "";
       refreshMix();
@@ -3641,6 +3832,7 @@
           status("Press Speak to hear the new delivery.");
         }
         dirty();
+        if (stage === "live") focusedKnob = k;
       };
     $("micType").onchange = $("adapt").onchange = dirty;
     $("performance").onchange = () => {
@@ -3929,11 +4121,37 @@
       });
       return output;
     }
+    function updateWav() {
+      const inCall = stage === "live";
+      const ready = inCall ? lastReply.length : rawTake;
+      $("audioFile").hidden = !ready;
+      $("wavHelp").textContent = ready
+        ? "Drag the downloaded WAV from Finder into Final Cut, Logic or your editor. It's one " +
+          (inCall ? "reply" : "line") +
+          " with the current effects."
+        : inCall
+          ? "Start talking or type a message to download a spoken reply as WAV."
+          : "Type a line and press Speak to download it as a WAV.";
+    }
+    $("audioFile").onclick = () =>
+      $(stage === "live" ? "replyWav" : "saveLine").click();
+    $("replyWav").onclick = () =>
+      run(async () => {
+        await req("remix", { settings: config() }, (e) => {
+          if (e.mixed) download(e.mixed.split(",")[1], "wav", "-reply");
+        });
+        status(live ? "Listening…" : "Reply downloaded");
+      });
+    $("showFinder").onclick = () =>
+      run(() => req("scene-show", { key: $("scenes").value }));
     function showStore(open) {
       $("storePanel").hidden = !open;
       $("storeBtn").setAttribute("aria-expanded", String(open));
-      if (open && voice?.draft) {
-        $("newName").focus();
+      $("keepMix").setAttribute("aria-expanded", String(open));
+      $("keepMix").textContent = open ? "Close save options" : "Save & use";
+      if (open) {
+        updateWav();
+        if (!$("scenes").value) $("sceneName").focus();
       }
     }
     $("storeBtn").onclick = () => showStore($("storePanel").hidden);
@@ -3945,19 +4163,29 @@
     };
     function setupState(key = "") {
       $("scenes").value = key;
-      $("sceneKey").textContent = key ? "Saved on this Mac · " + key : "";
-      $("saveHint").textContent = voice?.draft
-        ? "Name and save the voice first. Then save the mix."
-        : "Save this voice, delivery and room together. Each save creates a new setup.";
-      $("sceneExport").hidden = $("sceneStore").hidden = !!voice?.draft;
+      $("sceneKey").textContent = key
+        ? "Saved “" +
+          $("scenes").selectedOptions[0].textContent +
+          "” on this Mac. Find it under Saved mixes in the sidebar."
+        : "";
+      $("location").hidden = !key;
+      $("savedWhere").textContent = key
+        ? storagePath + "/scenes/" + key + "/scene.json"
+        : "";
+      $("saveHint").textContent = key
+        ? "Save another copy or choose a file below."
+        : voice?.draft
+          ? "Save the new voice and this mix together in Resonance."
+          : "Save this voice, its delivery and room in Resonance. Your original stays unchanged.";
+      $("sceneName").maxLength = voice?.draft ? 40 : 48;
+      $("sceneExport").hidden = !!voice?.draft;
       $("apiGuide").open = false;
       $("connect").hidden = !key;
       if (!key) $("connect").open = false;
-      $("storeBtn").textContent = voice?.draft
-        ? "Save voice"
-        : key
-          ? "Use setup"
-          : "Save & use";
+      $("storeBtn").textContent = key ? "Use saved voice" : "Save & use";
+      $("keepMix").textContent = $("storePanel").hidden
+        ? "Save & use"
+        : "Close save options";
       $("callCode").textContent = "";
       if (!key) return;
       $("localCode").textContent = [
@@ -4079,36 +4307,62 @@
     }
     function addScene(s) {
       setups.push(s);
+      $("savedSection").hidden = false;
+      const link = document.createElement("button");
+      link.textContent = s.name;
+      link.title = "Open " + s.name;
+      link.onclick = () => openScene(s);
+      $("savedShelf").prepend(link);
       $("scenes").add(new Option(s.name, s.key));
     }
     async function fetchRooms() {
       await post("rooms", "", (e) => {
         if (e.rooms) {
+          storagePath = e.storage;
           e.rooms.forEach(addRoom);
           e.scenes.forEach(addScene);
         }
       });
     }
     $("scenes").onchange = () =>
-      run(async () => {
-        const s = setups.find((v) => v.key === $("scenes").value);
-        if (!s) return;
+      openScene(setups.find((v) => v.key === $("scenes").value));
+    function openScene(s) {
+      return run(async () => {
+        if (!s) {
+          setupState();
+          return;
+        }
+        if (stage !== "design" || recording) visit("design");
         await loadVoice(s.voice);
         updateOptions(s.settings);
         $("scenes").value = s.key;
         setupState(s.key);
         showStore(true);
-        status("Setup loaded. Press Speak to try it.");
+        status("Mix loaded. Press Speak or Talk to try it.");
       });
+    }
     for (const action of ["Save", "Export"])
       $("scene" + action).onclick = () =>
         run(async () => {
-          if (!voice || voice.draft)
-            throw Error("Save your voice before saving its setup.");
+          if (!voice) return;
           if (action === "Save" && !$("sceneName").value.trim()) {
             $("sceneName").focus();
-            $("sceneKey").textContent = "Give this setup a name.";
+            $("sceneKey").textContent =
+              "Enter a name to find this voice again.";
             return;
+          }
+          if (action === "Save" && voice.draft) {
+            const name = $("sceneName").value.trim();
+            await req("save", { ...refKey(), name }, (e) => {
+              if (!e.candidate) return;
+              catalog.unshift(e.candidate);
+              drafts = [];
+              $("filter").value = "";
+              selectVoice(e.candidate);
+              $("liveTitle").textContent = e.candidate.name;
+              $("sceneName").value = name;
+              showStore(true);
+            });
           }
           await req(
             "scene-" + action.toLowerCase(),
@@ -4123,9 +4377,9 @@
                 addScene(e.scene);
                 $("scenes").value = e.scene.key;
                 setupState(e.scene.key);
-                $("connect").open = true;
+                $("connect").open = false;
                 $("sceneName").value = "";
-                status("Saved voice and room settings on this Mac.");
+                status(live ? "Listening…" : "Saved on this Mac.");
               }
             },
           );
@@ -4238,7 +4492,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "5") {
+      if ("__LIVE_VERSION__" !== "6") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

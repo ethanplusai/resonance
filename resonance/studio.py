@@ -20,6 +20,7 @@ import numpy as np
 import soundfile as sf
 
 from . import environment
+from .direction import direct, interpret
 from .engine import RATE, render
 from .evaluate import evaluate
 from .prosody import shape
@@ -237,6 +238,7 @@ class Studio:
         self.requested_brain = brain
         self.brain = brain or FULL
         self.available = []
+        self.last_take = None
         self.live_ref = None
         self.fast_whisper = None
         self.use_tiny = False
@@ -336,6 +338,7 @@ class Studio:
     def release(self):
         self.dry = None
         self.active = self.model = self.reader = None
+        self.last_take = None
         self.live_ref = None
         self.history = []
         gc.collect()
@@ -359,6 +362,12 @@ class Studio:
                 else {}
             ),
         )
+
+    def capture_take(self, sentence, delivery, take):
+        for packet in self.packets(sentence, delivery):
+            block = np.asarray(packet.audio, dtype="f").flatten()
+            take.append(block)
+            yield block
 
     def warm_recognizer(self):
         if (self.fast_whisper if self.use_tiny else self.whisper) is None:
@@ -473,6 +482,7 @@ class Studio:
                 ):
                     self.release()
                     self.model = load_model(self.configs[key]["model"])
+                self.last_take = None
                 self.active = key
                 self.live_ref = live_reference(self.folder)
                 self.history = []
@@ -514,51 +524,94 @@ class Studio:
                     else body.decode().strip()
                 )
             if self.scenario != scenario:
+                self.last_take = None
                 self.history = []
                 self.scenario = scenario
             if not 1 <= len(message) <= 1200:
                 raise ValueError("Please use a shorter message.")
             send({"user": message})
-            history = self.history[-10:] + [{"role": "user", "content": message}]
-            # Interrupting playback must not discard what the speaker said.
-            self.history = history
-            full = []
-            lines = spoken_lines(answer(history, self.brain, scenario), message)
+            edit = None
             if (
-                self.brain == FAST
-                and scenario in ROLES.values()
-                and cfg["pause"] == 50
-                and cfg["performance"] != "measured"
+                path == "/rehearse"
+                and data.get("direct") is True
+                and self.active == "V"
             ):
-                lines = short_turn(lines)
-            for sentence in phrases(lines, cfg):
+                edit = direct(
+                    message,
+                    cfg,
+                    data.get("previous"),
+                    data.get("focus") if isinstance(data.get("focus"), str) else None,
+                )
+                if edit is None:
+                    edit = interpret(message, cfg, self.brain, OLLAMA)
+            full = []
+            audio = bytearray()
+            self.dry = None
+            same_take = None
+            takes = []
+            if edit is not None:
+                if self.last_take and self.last_take[0] == edit["performance"]:
+                    same_take = self.last_take[1]
+                send({"edit": edit, "matched": bool(same_take)})
+                lines = [
+                    "Here's how I sound now. What do you think?"
+                    if edit != cfg
+                    else "That setting is already there."
+                ]
+                cfg = edit
+            else:
+                history = self.history[-10:] + [{"role": "user", "content": message}]
+                # Interrupting playback must not discard what the speaker said.
+                self.history = history
+                lines = spoken_lines(answer(history, self.brain, scenario), message)
+                if (
+                    self.brain == FAST
+                    and scenario in ROLES.values()
+                    and cfg["pause"] == 50
+                    and cfg["performance"] != "measured"
+                ):
+                    lines = short_turn(lines)
+            # Reapply edits to original unpitched audio, never the last processed output.
+            if same_take:
+                lines = (text for text, _ in same_take)
+            else:
+                lines = phrases(lines, cfg)
+            for sentence in lines:
                 if self.cancel.is_set():
                     return
                 send({"synthesizing": True})
                 full.append(sentence)
                 delivery = cfg["performance"]
-                parts = self.packets(sentence, delivery)
+                take = []
+                takes.append((sentence, take))
+                if same_take:
+                    chunks = iter(same_take[len(full) - 1][1])
+                else:
+                    chunks = self.capture_take(sentence, delivery, take)
                 if len(full) > 1:
                     gap = environment.gap(cfg)
                     if gap:
+                        audio.extend(bytes(gap * 2))
                         send({"audio": base64.b64encode(bytes(gap * 2)).decode()})
-                chunks = (np.asarray(part.audio).flatten() for part in parts)
                 for samples in speech_start(shape(chunks, cfg)):
                     if self.cancel.is_set():
                         return
                     if samples.size:
-                        send(
-                            {
-                                "audio": base64.b64encode(
-                                    (samples.clip(-1, 1) * 32767)
-                                    .astype("<i2")
-                                    .tobytes()
-                                ).decode()
-                            }
-                        )
+                        block = (samples.clip(-1, 1) * 32767).astype("<i2").tobytes()
+                        audio.extend(block)
+                        send({"audio": base64.b64encode(block).decode()})
             if not full:
                 raise ValueError("No spoken response from Ollama. Please try again.")
-            self.history = history + [{"role": "assistant", "content": " ".join(full)}]
+            if audio and not self.cancel.is_set():
+                if not same_take:
+                    self.last_take = (cfg["performance"], takes)
+                self.dry = environment.wav(
+                    np.frombuffer(audio, dtype="<i2").astype("f") / 32768
+                )
+            if edit is None:
+                self.history = history + [
+                    {"role": "assistant", "content": " ".join(full)}
+                ]
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -589,7 +642,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "5")
+            .replace("__LIVE_VERSION__", "6")
             .encode()
         )
 

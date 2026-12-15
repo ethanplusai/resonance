@@ -260,7 +260,7 @@ def route(s, path, body, send):
         raw = (
             (source / "reference.wav").read_bytes()
             if data.get("wav")
-            else bundle(source)
+            else bundle(source, data.get("settings"))
         )
         send({"download": base64.b64encode(raw).decode()})
         return

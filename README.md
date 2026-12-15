@@ -39,7 +39,7 @@ resonance-voice import Kit.zip "My copy"
 echo 'The next train leaves in ten minutes.' | resonance-voice say default
 ```
 
-**Use for Reader** selects the local default. IDs disambiguate duplicate names. **Download mix** downloads a rendered WAV. **Reference WAV** downloads the source. **Voice pack** saves a ZIP containing the mono 24 kHz WAV, transcript, design metadata and checksums. Only share authorized packs. Names, prompts and blend provenance may be included. Checksums detect corruption and do not authenticate the creator. Import creates a new local ID and keeps the reference, prompt and seed. It does not install the parents. External services have their own permissions, clip lengths and quality requirements. A pack contains no weights or provider credentials.
+**Use for Reader** selects the local default. IDs disambiguate duplicate names. **Download mix** downloads a rendered WAV. **Reference WAV** downloads the source. **Download voice ZIP** saves a ZIP containing the mono 24 kHz WAV, transcript, design metadata and checksums. Only share authorized packs. Names, prompts and blend provenance may be included. Checksums detect corruption and do not authenticate the creator. Import creates a new local ID and keeps the reference, prompt and seed. It does not install the parents. External services have their own permissions, clip lengths and quality requirements. A pack contains no weights or provider credentials.
 
 ### Mac selection reader
 
@@ -49,7 +49,7 @@ For the Mac launcher, place a Python 3.12 environment at `~/Library/Application 
 
 Select a voice and press **Play mix**. The reference loops immediately, even before you synthesize a phrase. Choose a room and adjust Background while the voice plays. Switch **Dry voice** on and off to hear the difference at the same point in the line. Press **Stop** or Escape to finish.
 
-Choose an example or type your own text and press **Speak** for a new take. **Play mix** now loops that phrase. Microphone, distance, background and room changes reuse the take. Changing delivery requires a fresh synthesis. **Download mix** saves one WAV with the chosen effects. The live preview runs in Web Audio and the WAV uses offline rendering, so peak levels, tails and loop boundaries can differ. The voice pack and reference WAV stay dry.
+Choose an example or type your own text and press **Speak** for a new take. **Play mix** now loops that phrase. Microphone, distance, background and room changes reuse the take. Changing delivery requires a fresh synthesis. **Download mix** saves one WAV with the chosen effects. The live preview runs in Web Audio and the WAV uses offline rendering, so peak levels, tails and loop boundaries can differ. The reference WAV stays dry. The Studio ZIP stores the mix as settings alongside the dry audio.
 
 - **Environment** offers silence and seven [CC0 field recordings](resonance/ambience/README.md). **Listen to room** plays one background cycle by itself. Background adjusts room tone independently of reverb. Variation crossfades differently phased copies of the recording. It eventually repeats.
 - **Delivery** changes synthesis, so it requires a new take. Standard renders sentence by sentence. Conversational renders up to 180 characters in one pass with increased sampling variation. Measured uses lower variation and longer gaps. Live streams sentence by sentence with adjustable timing and pitch.
@@ -62,9 +62,18 @@ Choose an example or type your own text and press **Speak** for a new take. **Pl
 
 For a speech recording or imported voice WAV use **Separate speech from noise**. Compare the original with **Clean voice** and **Removed sound**. Enable the cleaned voice explicitly before saving or comparing. Listen for distorted syllables. [DPDFNet2](https://github.com/ceva-ip/DPDFNet) suppresses background noise and may retain other speakers or remove some of the intended speaker. The residual can still contain speech. Record ambience separately. Existing installations can run `resonance-models` to fetch the checksum-pinned denoiser (about 10 MB) alongside the other weights. No downloads happen during inference.
 
+### Edit the voice in conversation
+
+Open a library voice and choose **Talk with**. With **Edit by voice** enabled, say or type “Pitch up and pace down”, “Make it warmer”, “Put me in a café” or “Undo that”. Select a slider and say “Turn this up”. For a description like “Speak like a storyteller”, local Ollama can choose from a short list of styles. Check the displayed changes. Ordinary conversation continues in the selected role. Turn editing off to discuss sound without moving controls.
+
+When possible, direction replays your last reply with the new settings applied to the original take. The first edit or a delivery change can require fresh synthesis. Undo reverses the last spoken edit. A manual adjustment clears it. Only the controls change. Saving and downloading require a click.
+
 ### Save a setup
 
-Open **Save & use**, enter a setup name and press **Save setup**. Save a newly designed voice first. Each setup stores the selected voice ID, environment ID and mix settings. Choose one in **Load a setup**. A local client can send its displayed ID in the `scene` field instead of a voice. **Mix JSON** saves a recipe with local IDs. Transfer the voice pack separately. Custom recordings stay in the environments folder beside models. Setup metadata stays in scenes. Neither is encrypted by the app. Reset clears temporary captures, leaving explicitly saved files in place.
+- **Save & use → Save on Mac** stores a named voice and mix. Reopen it under **Saved mixes** in the sidebar. **Show in Finder** reveals the settings file. The default Mac launcher keeps mixes in `~/Library/Application Support/Resonance/scenes`, personal voices in `voices` and custom rooms in `environments` alongside it. These files are local and unencrypted.
+- **Download reply WAV** saves one spoken clip. Drag the downloaded file into an audio or video editor. Pitch and pace come from the take. Room and tone come from the current controls.
+- **Download voice ZIP** includes source audio, transcript and mixer settings. Choose **New Voice → Import** on another Resonance installation. Custom room audio stays on the original Mac and imports use a silent studio in its place. This file cannot install a system voice in macOS.
+- **Developers** shows Terminal and local API examples for a saved mix. **Settings JSON** includes local IDs. A client can use the saved ID in the `scene` field. Reset clears temporary captures and leaves saved files in place.
 
 ```sh
 resonance-voice say June "I thought you were on your way." --settings June.json -o example.wav

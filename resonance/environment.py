@@ -282,6 +282,7 @@ PATHS = (
     "/clap",
     "/room-save",
     "/scene-save",
+    "/scene-show",
     "/scene-export",
     "/room-preview",
     "/remix",
@@ -305,7 +306,7 @@ def route(s, path, body, send):
             {"key": p.parent.name, **json.loads(p.read_text())}
             for p in sorted((storage / "scenes").glob("*/scene.json"))
         ]
-        send({"rooms": rooms, "scenes": scenes})
+        send({"rooms": rooms, "scenes": scenes, "storage": str(storage)})
         return
     if path in ("/clap", "/room-capture"):
         x = np.frombuffer(body, dtype="<i2").astype("f") / 32768
@@ -331,6 +332,16 @@ def route(s, path, body, send):
     data = json.loads(body)
     if not isinstance(data, dict):
         raise TypeError("Invalid settings.")
+    if path == "/scene-show":
+        import subprocess
+        import sys
+
+        folder = lookup(storage / "scenes", data.get("key"))
+        target = folder / "scene.json"
+        if sys.platform != "darwin" or not target.is_file() or target.is_symlink():
+            raise ValueError("This saved mix cannot be shown in Finder.")
+        subprocess.run(["/usr/bin/open", "-R", str(target)], check=True, timeout=6)
+        return
     if path == "/isolate-use":
         which = "clean" if data.get("clean") is True else "original"
         x = sf.read(s.folder / (which + ".wav"))[0]
