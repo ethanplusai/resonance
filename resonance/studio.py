@@ -19,7 +19,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 import soundfile as sf
 
-from . import environment
+from . import environment, mirror
 from .direction import GROUPS, control_request, direct, interpret, voice_request
 from .engine import RATE, render
 from .evaluate import evaluate
@@ -233,6 +233,7 @@ def answer(history, brain, scenario=""):
 
 class Studio:
     def __init__(self, root, session, brain):
+        self.mirror = None
         self.root = root
         self.folder = session
         self.requested_brain = brain
@@ -339,6 +340,7 @@ class Studio:
         return text
 
     def release(self):
+        mirror.clear(self)
         self.dry = None
         self.active = self.model = self.reader = None
         self.last_take = None
@@ -349,13 +351,21 @@ class Studio:
         gc.collect()
 
     def packets(self, sentence, delivery):
+        if self.mirror and self.mirror.clips:
+            import mlx.core as mx
+
+            samples, reference = self.mirror.reference()
+            audio = mx.array(np.pad(samples, (0, 9600)))
+        else:
+            audio = str(self.live_ref or self.folder / "reference.wav")
+            reference = (
+                (self.speaker_folder or self.folder) / "reference.txt"
+            ).read_text()
         return self.model.generate(
             text=sentence,
             lang_code="english",
-            ref_audio=str(self.live_ref or self.folder / "reference.wav"),
-            ref_text=(
-                (self.speaker_folder or self.folder) / "reference.txt"
-            ).read_text(),
+            ref_audio=audio,
+            ref_text=reference,
             temperature={"conversation": 0.62, "measured": 0.22}.get(
                 delivery, self.configs[self.active]["temp"]
             ),
@@ -444,6 +454,10 @@ class Studio:
                 pass
 
     def handle(self, path, body, send):
+        if path == "/mirror":
+            return mirror.route(self, body, send)
+        if path in ("/use", "/record", "/choose", "/clear", "/library"):
+            mirror.clear(self)
         if path == "/engine":
             selected = body.decode()
             if not self.active or selected not in self.available:
@@ -590,6 +604,15 @@ class Studio:
                     if path == "/talk"
                     else body.decode().strip()
                 )
+            if self.mirror:
+                if path != "/rehearse" or data.get("mirroring") is not True:
+                    mirror.clear(self)
+                elif not self.mirror.clips:
+                    raise ValueError("Read the consent line first.")
+                else:
+                    self.mirror.deadline = mirror.time.monotonic() + 300
+            elif path == "/rehearse" and data.get("mirroring"):
+                raise ValueError("Mirror ended. Start again to use your voice.")
             if self.scenario != scenario:
                 self.last_take = None
                 self.last_line = None
@@ -614,6 +637,7 @@ class Studio:
                         else None,
                     )
                     if switched:
+                        mirror.clear(self)
                         edit = edit or cfg
                     elif edit and notice:
                         notice = None
@@ -632,7 +656,10 @@ class Studio:
             self.dry = None
             same_take = None
             takes = []
-            if notice:
+            if self.mirror and data.get("mirrorPreview") is True:
+                lines = ["Here is a new sentence in my voice. How close does it sound?"]
+                edit = cfg
+            elif notice:
                 lines = [notice]
             elif edit is not None:
                 if self.last_take and self.last_take[0] == edit["performance"]:
@@ -733,7 +760,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "7")
+            .replace("__LIVE_VERSION__", "8")
             .encode()
         )
 
@@ -755,6 +782,7 @@ class Handler(BaseHTTPRequestHandler):
             "/detect",
             "/engine",
             "/caption",
+            "/mirror",
             "/rehearse",
             "/cancel",
             "/clear",
@@ -819,6 +847,18 @@ class Handler(BaseHTTPRequestHandler):
             self.server.gate.release()
 
 
+class LocalServer(ThreadingHTTPServer):
+    def service_actions(self):
+        # Only release model caches on the same serial worker used for synthesis.
+        ref = self.studio.mirror
+        if ref and mirror.time.monotonic() > ref.deadline and self.gate.acquire(False):
+            try:
+                if ref is self.studio.mirror and mirror.time.monotonic() > ref.deadline:
+                    self.worker.submit(mirror.clear, self.studio).result()
+            finally:
+                self.gate.release()
+
+
 def main():
     os.environ["HF_HUB_OFFLINE"] = "1"
     p = argparse.ArgumentParser()
@@ -832,7 +872,7 @@ def main():
     with (
         tempfile.TemporaryDirectory(prefix="resonance-") as session,
         ThreadPoolExecutor(max_workers=1) as worker,
-        ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server,
+        LocalServer(("127.0.0.1", 0), Handler) as server,
     ):
         server.studio = Studio(root, Path(session), a.brain)
         server.gate = threading.Lock()

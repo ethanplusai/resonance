@@ -1223,6 +1223,51 @@
     #livePanel #keepMix {
       margin-left: auto;
     }
+    #mirrorBox {
+      margin: 14px 0;
+      border-top: 1px solid var(--rule);
+      padding: 10px 0 0;
+      font-size: 14px;
+    }
+    #mirrorBox button {
+      color: var(--blue);
+      font-size: 14px;
+    }
+    #mirrorBox .row {
+      justify-content: space-between;
+    }
+    #mirrorBox progress {
+      width: 100%;
+      height: 7px;
+      accent-color: var(--blue);
+    }
+    #mirrorBox #mirrorLine {
+      line-height: 1.5;
+      margin: 8px 0;
+      font-weight: 550;
+    }
+    #mirrorBox #mirrorStop {
+      color: #bc3429;
+    }
+    #mirrorBox #mirrorName {
+      width: 60%;
+      min-width: 90px;
+      background: white;
+      border-radius: 9px;
+      font-size: 14px;
+      padding: 9px;
+    }
+    #importTop {
+      display: block;
+      text-align: left;
+      padding: 9px 11px;
+      color: var(--blue);
+      font-size: 14px;
+    }
+    body.dropping #panel {
+      outline: 3px solid var(--blue);
+      outline-offset: -5px;
+    }
     #speakerBar {
       display: flex;
       gap: 8px;
@@ -1409,7 +1454,8 @@
         </button>
       </div>
       <nav>
-        <button id="addVoice">＋ New Voice</button>
+        <button id="addVoice">＋ New Voice</button
+        ><button id="importTop">Import audio or voice ZIP</button>
         <button id="home">
           <svg
             aria-hidden="true"
@@ -1508,7 +1554,7 @@
             <path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM9 4v16" />
           </svg></button
         ><span id="heading">Voice Design</span>
-        <button id="talk" hidden>
+        <button id="talk" title="Starts a microphone conversation" hidden>
           <svg
             aria-hidden="true"
             width="24"
@@ -2008,6 +2054,53 @@
               ><input type="checkbox" id="barge" checked />Speak to interrupt ·
               headphones recommended</label
             >
+            <div id="mirrorBox" hidden>
+              <div class="row">
+                <button id="mirrorStart">Replicate my voice</button
+                ><span id="mirrorState">Off</span
+                ><button id="mirrorStop" hidden>Stop &amp; forget</button>
+              </div>
+              <div id="mirrorConsent" hidden>
+                <small
+                  >Only use your own voice. Read a fresh line, then talk
+                  normally. Resonance uses up to 12 seconds of speech on this
+                  Mac. Stop to forget the working sample. Saving is
+                  separate.</small
+                >
+                <button id="mirrorAgree">This is my voice · Start</button>
+                <button id="mirrorCancel">Cancel</button>
+              </div>
+              <div id="mirrorActive" hidden>
+                <progress
+                  id="mirrorProgress"
+                  max="12"
+                  value="0"
+                  aria-label="Seconds of reference audio"
+                ></progress>
+                <div id="mirrorLine" role="status"></div>
+                <small id="mirrorNote"></small>
+                <div id="mirrorTools" hidden>
+                  <div class="row">
+                    <button id="mirrorFreeze">Freeze reference</button
+                    ><button id="mirrorKeep">Save my voice…</button>
+                  </div>
+                  <div id="mirrorStore" hidden>
+                    <p id="mirrorReview"></p>
+                    <small
+                      >Saves the original speech used for this voice, including
+                      the consent line and transcript, in your local library.
+                      Effects stay separate.</small
+                    >
+                    <input
+                      id="mirrorName"
+                      aria-label="My voice name"
+                      maxlength="40"
+                      placeholder="Name your voice"
+                    /><button id="mirrorSave">Save on Mac</button>
+                  </div>
+                </div>
+              </div>
+            </div>
             <div id="feedback">
               <button id="replay" hidden>Replay reply</button
               ><button id="replyWav" hidden>Download reply WAV</button>
@@ -2092,11 +2185,16 @@
       Record<small>Use your microphone and check the words.</small>
     </button>
     <button id="fromFile">
-      Import<small>Open a Resonance pack or a 3–20 second WAV.</small>
+      Import<small>Drop an audio file or Resonance ZIP into Studio.</small>
     </button>
     <p>Use only voices you have permission to synthesize.</p>
   </dialog>
-  <input type="file" id="voiceFile" accept=".zip,.wav" hidden />
+  <input
+    type="file"
+    id="voiceFile"
+    accept=".zip,.wav,.mp3,.m4a,.ogg,.flac,.webm,audio/*"
+    hidden
+  />
   <dialog id="blindDialog" aria-labelledby="blindTitle">
     <div class="row">
       <h2 id="blindTitle">Listen blind</h2>
@@ -2157,6 +2255,7 @@
       $("talk").hidden = name !== "design" || !voice;
       $("turns").replaceChildren();
       stage = name;
+      $("mirrorBox").hidden = name !== "live" || !fromDesign;
       if (name === "live") {
         clearReply();
         clearDirection();
@@ -2213,7 +2312,7 @@
       for (const b of document.querySelectorAll(
         "button, #scriptStyle, #copy, #channels select, #channels input, #sound input, #sound select, #useClean",
       ))
-        if (!["quit", "cut"].includes(b.id))
+        if (!["quit", "cut", "mirrorStop"].includes(b.id))
           b.disabled =
             value &&
             !(
@@ -2361,13 +2460,20 @@
       }
       node.port.onmessage = ({ data: x }) => {
         lastInput = performance.now();
-        if (!recording || stream !== mic || waiting) return;
+        if (
+          !recording ||
+          stream !== mic ||
+          waiting ||
+          (mode === "live" && !$("mirrorConsent").hidden)
+        )
+          return;
         if (
           busy &&
           !(mode === "live" && responding && live && $("barge").checked)
         )
           return;
         const level = Math.sqrt(x.reduce((s, n) => s + n * n, 0) / x.length);
+        if (mode === "live" && responding) overlap = true;
         frames.push(x);
         samples += x.length;
         if (mode === "ambience") {
@@ -2573,7 +2679,9 @@
     let detectionEpoch = 0,
       detectionSamples = 0,
       detecting = false;
+    let overlap = false;
     function discardSpeech() {
+      overlap = false;
       detectionEpoch++;
       detectionSamples = 0;
       detecting = false;
@@ -2591,6 +2699,7 @@
       )
         return;
       const probe = {
+        overlap,
         at: performance.now() - quiet * 1000,
         audio: encode(true, waiting && voiced < 0.09 ? 6 : Infinity),
       };
@@ -2617,6 +2726,7 @@
       )
         return;
       const probe = pendingCaption;
+      if (mirror && !mirror.seconds && !waiting && quiet < 0.85) return;
       // Avoid treating a greeting, a hesitation or an unfinished edit as a whole turn.
       if (
         !waiting &&
@@ -2631,6 +2741,20 @@
       discardSpeech();
       if (!probe.text) {
         status(probe.error || "Please try that again.");
+        return;
+      }
+      if (mirrorCommand(probe.text)) return;
+      if (
+        mirror &&
+        !mirror.frozen &&
+        probe.audio.length <= 16 * 16000 &&
+        !probe.overlap
+      ) {
+        sampleMirror(probe);
+        return;
+      }
+      if (mirror && !mirror.seconds) {
+        status("Read the line again without other audio.");
         return;
       }
       turn("talk", probe.text, probe.at);
@@ -2724,7 +2848,196 @@
       submitCaption();
     }
     $("sendNow").onclick = sendSpeech;
+    let mirror = null,
+      mirrorTimer,
+      mirrorEpoch = 0;
+    function closeMirror(remote = true) {
+      const existed = !!mirror;
+      clearTimeout(mirrorTimer);
+      mirrorEpoch++;
+      mirror = null;
+      $("mirrorReview").textContent = "";
+      $("mirrorConsent").hidden =
+        $("mirrorActive").hidden =
+        $("mirrorStore").hidden =
+        $("mirrorStop").hidden =
+          true;
+      $("mirrorName").value = "";
+      $("mirrorStart").hidden = false;
+      $("mirrorState").textContent = "Off";
+      if (!existed) return;
+      if (remote) req("mirror", { op: "off" }).catch(() => {});
+      $("mirrorLine").textContent = $("mirrorNote").textContent = "";
+      $("liveTitle").textContent = voice?.name || "Voice test";
+      $("keepMix").hidden = $("speakerBar").hidden = false;
+      clearReply();
+      clearDirection();
+      discardSpeech();
+      $("turns").replaceChildren();
+      $("log").textContent = "";
+      if (live) listen();
+    }
+    function drawMirror(e) {
+      if (!e.mirror) return;
+      mirror = e.mirror;
+      $("mirrorReview").textContent = mirror.review || "";
+      if (!mirror.frozen) $("mirrorStore").hidden = true;
+      $("mirrorStart").hidden = $("mirrorConsent").hidden = true;
+      $("mirrorActive").hidden = $("mirrorStop").hidden = false;
+      $("keepMix").hidden = $("speakerBar").hidden = true;
+      $("mirrorState").textContent = mirror.seconds
+        ? (mirror.frozen ? "Locked · " : "Using ") +
+          mirror.seconds.toFixed(1) +
+          " s"
+        : "Read aloud";
+      $("mirrorLine").textContent = mirror.prompt;
+      $("mirrorNote").textContent =
+        mirror.note || "Speak alone, in one go. Use headphones.";
+      $("mirrorTools").hidden = !mirror.seconds;
+      $("mirrorProgress").value = mirror.seconds;
+      $("mirrorFreeze").textContent = mirror.frozen
+        ? "Resume updates"
+        : "Freeze reference";
+      $("mirrorFreeze").hidden = mirror.seconds >= 10;
+      if (mirror.seconds) $("liveTitle").textContent = "My voice";
+      renewMirror();
+    }
+    function renewMirror() {
+      clearTimeout(mirrorTimer);
+      mirrorTimer = setTimeout(() => {
+        closeMirror();
+        status("Mirror ended after five minutes.");
+      }, 300000);
+    }
+    function offerMirror() {
+      if (mirror || !fromDesign || busy) return;
+      discardSpeech();
+      $("mirrorConsent").hidden = false;
+      $("mirrorStart").hidden = true;
+      status("Confirm before capturing your voice.");
+    }
+    $("mirrorStart").onclick = offerMirror;
+    $("mirrorCancel").onclick = () => {
+      closeMirror();
+      if (live) listen();
+      else status("Mic off.");
+    };
+    $("mirrorStop").onclick = () => {
+      if (responding) interrupt();
+      if (replaying) halt();
+      closeMirror();
+    };
+    $("mirrorAgree").onclick = () =>
+      run(async () => {
+        if (!live) await beginConversation();
+        clearReply();
+        clearDirection();
+        showStore(false);
+        discardSpeech();
+        await req("mirror", { op: "start", consent: true }, drawMirror);
+        status("Read the line below.");
+      });
+    $("mirrorFreeze").onclick = () =>
+      run(() => req("mirror", { op: "freeze" }, drawMirror));
+    $("mirrorKeep").onclick = () =>
+      run(async () => {
+        if (!mirror.frozen) await req("mirror", { op: "freeze" }, drawMirror);
+        $("mirrorStore").hidden = !$("mirrorStore").hidden;
+        if (!$("mirrorStore").hidden) $("mirrorName").focus();
+      });
+    $("mirrorSave").onclick = () =>
+      run(async () => {
+        const name = $("mirrorName").value.trim();
+        if (!name || name.toLowerCase() === "default") {
+          $("mirrorNote").textContent = "Choose a name other than default.";
+          return;
+        }
+        await req("mirror", { op: "save", consent: true, name }, (e) => {
+          if (!e.candidate) return;
+          catalog.unshift(e.candidate);
+          filterVoices();
+          syncSpeaker();
+          $("mirrorStore").hidden = true;
+          $("mirrorNote").textContent =
+            "Saved “" +
+            name +
+            "” in Voice Library. Stopping removes only the working reference.";
+        });
+      });
+    function mirrorCommand(text) {
+      if (!fromDesign) return false;
+      const t = text
+        .toLowerCase()
+        .replace(/[^a-z ]/g, "")
+        .trim();
+      if (
+        mirror &&
+        /^(?:(?:hey|please|okay) )*(?:stop|end|turn off|disable) (?:mirror(?: mode)?|voice mirror|(?:replicating|mirroring|copying|cloning|using) my voice)$/.test(
+          t,
+        )
+      ) {
+        $("mirrorStop").click();
+        return true;
+      }
+      if (
+        mirror?.seconds &&
+        /^(?:freeze|lock|resume|pause) (?:mirror|the reference|my voice|updates|reference)$/.test(
+          t,
+        )
+      ) {
+        if (
+          mirror.frozen === t.startsWith("resume") &&
+          !$("mirrorFreeze").hidden
+        )
+          $("mirrorFreeze").click();
+        return true;
+      }
+      if (
+        /^(?:(?:hey|okay|ok|please|could you|can you|lets|now|start to|start) )*(?:(?:replicate|copy|clone|mirror|use|mimic|replicating|copying|cloning) my voice|(?:enable |turn on )?mirror mode)(?: please| now)?$/.test(
+          t,
+        )
+      ) {
+        offerMirror();
+        return true;
+      }
+      return false;
+    }
+    async function sampleMirror(probe) {
+      const epoch = mirrorEpoch,
+        first = !mirror.seconds;
+      let raw = "";
+      const bytes = new Uint8Array(
+        probe.audio.buffer,
+        probe.audio.byteOffset,
+        probe.audio.byteLength,
+      );
+      for (let i = 0; i < bytes.length; i += 8192)
+        raw += String.fromCharCode(...bytes.subarray(i, i + 8192));
+      waiting = true;
+      try {
+        await req("mirror", { op: "sample", audio: btoa(raw) }, (e) => {
+          if (epoch === mirrorEpoch) drawMirror(e);
+        });
+        if (epoch !== mirrorEpoch || !live) return;
+        waiting = false;
+        if (!mirror.seconds) {
+          listen();
+          return;
+        }
+        turn(
+          first ? "preview" : "talk",
+          first ? "Voice preview" : probe.text,
+          probe.at,
+        );
+      } catch (e) {
+        closeMirror();
+        status(e.message);
+      } finally {
+        if (epoch === mirrorEpoch) waiting = false;
+      }
+    }
     function endLive() {
+      closeMirror();
       live = false;
       $("sendNow").hidden = true;
       discardSpeech();
@@ -2752,17 +3065,18 @@
         status("Mic off.");
         return;
       }
-      run(async () => {
-        if (!validRole()) return;
-        await capture("live");
-        startBed();
-        live = true;
-        $("sendNow").hidden = false;
-        listen();
-        $("start").classList.add("hot");
-        $("start").textContent = "End conversation";
-      });
+      run(beginConversation);
     };
+    async function beginConversation() {
+      if (!validRole() || live) return;
+      await capture("live");
+      startBed();
+      live = true;
+      $("sendNow").hidden = false;
+      listen();
+      $("start").classList.add("hot");
+      $("start").textContent = "End conversation";
+    }
     function validRole() {
       if ($("role").value !== "custom" || $("character").value.trim())
         return true;
@@ -3042,7 +3356,13 @@
     }
     $("cut").onclick = () => (replaying ? halt() : interrupt());
     function turn(path, body, captionAt, pick = null) {
-      if (busy || !validRole()) return;
+      if (busy || waiting || !validRole()) return;
+      if (path === "text" && mirrorCommand(body)) return;
+      if (!$("mirrorConsent").hidden || (mirror && !mirror.seconds)) {
+        status("Complete or cancel voice setup first.");
+        return;
+      }
+      if (mirror) renewMirror();
       responding = true;
       interrupted = false;
       discardSpeech();
@@ -3067,6 +3387,8 @@
           "rehearse",
           JSON.stringify({
             text: body,
+            mirroring: !!mirror,
+            mirrorPreview: path === "preview",
             direct:
               fromDesign && ($("direct").checked || path === "edit" || !!pick),
             pick: pick?.key,
@@ -3086,6 +3408,7 @@
               if (action) action.textContent = "No change · " + e.notice;
             }
             if (e.edit) {
+              if (e.speaker && mirror) closeMirror(false);
               matched = e.matched;
               changed = true;
               applyDirection(e.edit, cfg, e.speaker);
@@ -3176,6 +3499,13 @@
         "Studio closed. You can close this tab.";
     };
     window.onpagehide = () => {
+      if (mirror)
+        fetch("/mirror", {
+          method: "POST",
+          headers: { "X-Session": "__KEY__" },
+          body: JSON.stringify({ op: "off" }),
+          keepalive: true,
+        }).catch(() => {});
       stopBus();
       stopMic();
       halt();
@@ -3689,6 +4019,14 @@
             showEngine(e);
           }
         });
+        try {
+          await beginConversation();
+        } catch {
+          endLive();
+          status(
+            "Mic unavailable. Allow microphone access and retry, or type below.",
+          );
+        }
       });
     function visit(name) {
       stopBus();
@@ -3774,9 +4112,37 @@
       $("voiceFile").value = "";
       $("voiceFile").click();
     };
-    $("voiceFile").onchange = () =>
-      run(async () => {
-        const f = $("voiceFile").files[0];
+    $("importTop").onclick = () => {
+      $("voiceFile").value = "";
+      $("voiceFile").click();
+    };
+    $("voiceFile").onchange = () => importVoice($("voiceFile").files[0]);
+    document.addEventListener("dragover", (e) => {
+      if (e.dataTransfer.types.includes("Files")) {
+        e.preventDefault();
+        document.body.classList.add("dropping");
+      }
+    });
+    document.addEventListener("dragleave", (e) => {
+      if (!e.relatedTarget) document.body.classList.remove("dropping");
+    });
+    document.addEventListener("drop", (e) => {
+      e.preventDefault();
+      document.body.classList.remove("dropping");
+      if (!busy && !capturing && e.dataTransfer.files.length)
+        importVoice(e.dataTransfer.files[0]);
+    });
+    function importVoice(f) {
+      if (!f || busy || capturing) return;
+      if (
+        !confirm(
+          "Only import your own voice or a voice you have permission to synthesize. Do you have that permission for this file?",
+        )
+      )
+        return;
+      if ($("newDialog").open) $("newDialog").close();
+      if (stage !== "design" || recording) visit("design");
+      return run(async () => {
         if (!f) return;
         if (recording) stopMic();
         if (f.name.toLowerCase().endsWith(".zip")) {
@@ -3790,16 +4156,21 @@
           status("Imported locally. Name this voice to keep it.");
           return;
         }
-        if (!f.name.toLowerCase().endsWith(".wav") || f.size > 16000000)
-          throw Error("Choose a WAV up to 16 MB or a Resonance ZIP.");
+        if (
+          f.size > 16000000 ||
+          !/\.(wav|flac|mp3|m4a|webm|ogg)$/i.test(f.name)
+        )
+          throw Error("Choose audio up to 16 MB or a Resonance ZIP.");
         const raw = await f.arrayBuffer();
-        const h = new TextDecoder().decode(raw.slice(0, 12));
-        if (!h.startsWith("RIFF") || !h.endsWith("WAVE"))
-          throw Error("Expected a WAV file.");
+
         const offline = new OfflineAudioContext(1, 1, 16000);
-        const buf = await offline.decodeAudioData(raw);
+        const buf = await offline.decodeAudioData(raw).catch(() => {
+          throw Error(
+            "This browser could not decode that audio. Try WAV or MP3.",
+          );
+        });
         if (buf.duration < 3 || buf.duration > 20)
-          throw Error("Choose 3–20 seconds of speech.");
+          throw Error("Choose a clip containing 3–20 seconds of speech.");
         const mono = new Float32Array(buf.length);
         for (let j = 0; j < buf.numberOfChannels; j++) {
           const samples = buf.getChannelData(j);
@@ -3816,6 +4187,7 @@
         );
         status("Check the transcript and name the voice.");
       });
+    }
     $("recordSave").onclick = () =>
       run(async () => {
         const name = $("recordName").value.trim();
@@ -4716,7 +5088,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "7") {
+      if ("__LIVE_VERSION__" !== "8") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

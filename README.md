@@ -1,8 +1,33 @@
 # Resonance
 
-Design synthetic voices on Apple Silicon. Blend three voices, test the result on new lines and read selected text in Mac apps.
+Design a voice by talking to it. Start with a synthetic speaker, direct the next take out loud, then keep a reusable voice and room setup on your Mac.
 
-An experimental English calibration tool for Apple Silicon and Python 3.12. The browser supports microphone conversations and offline listening reports. Model inference runs locally through MLX. There is no account, paid endpoint or telemetry in Resonance.
+Experimental English studio for Apple Silicon and Python 3.12. Models run locally through MLX, Whisper and Ollama. No Resonance account or telemetry. [Review the evidence and release limits](RELEASE_REVIEW.md).
+
+## Start Studio from this checkout
+
+Install [uv](https://docs.astral.sh/uv/) and open [Ollama](https://ollama.com/) for conversation. Allow roughly 10 GB for the environment, models and chat model, plus room for caches. Initial installation requires internet access. Run from the repository root.
+
+```sh
+R="$HOME/Library/Application Support/Resonance"
+mkdir -p "$R"
+uv venv --python 3.12 "$R/.venv"
+uv pip install --python "$R/.venv/bin/python" .
+(cd "$R" && .venv/bin/resonance-models && .venv/bin/resonance-models --fast-only)
+ollama pull qwen3:1.7b
+zsh "./Open Resonance.command"
+```
+
+For subsequent launches run just the last line. Wear headphones. Select a library voice and **Talk with** it. Allow microphone access or type. Try “slow down”, then listen again. Use **Save & use** to keep a setup and see export options.
+
+### Try your own voice during a conversation
+
+1. Say **“Replicate my voice”** or select the matching button. Nothing from before activation becomes the reference. Confirm it is your voice and read the fresh sentence in one go. Speak alone for at least three seconds.
+2. Listen to a new sentence. Watch the seconds of accepted speech increase as you talk. Studio screens additional turns for audio quality and similarity to the first speaker. It locks near ten seconds with a twelve-second cap. More audio can change pronunciation or make a voice worse. **Freeze reference** when you like the result.
+3. **Save my voice…** freezes the sample for review. **Save on Mac** writes the accepted speech including the consent sentence, transcript and profile to the unencrypted local voices folder beside models. Effects are separate. A voice ZIP contains actual audio. Share only with explicit permission.
+4. Say **“Stop replicating my voice”** or use **Stop & forget** to return to the original voice. This clears the temporary reference. It leaves saved voices, exports and any downloaded replies in place. End the conversation to release the microphone. Quit Studio when finished.
+
+This uses a short audio example for synthesis of new words. No weights are trained. It cannot verify ownership, prevent replay or guarantee a match. Use only your own voice in this mode. For another consenting speaker, use Import with permission covering synthesis and the intended use. Disclose synthetic speech.
 
 ## Make an original voice
 
@@ -14,7 +39,7 @@ Name a take and save it to keep a copy of the generated reference, text, descrip
 
 ## Add a voice
 
-**New Voice** offers Design, Blend, Record and Import. Record or import a 3–20 second WAV, review its transcript, confirm permission, then name and save it. ZIP import opens a draft you can audition first. Only use recordings and packs you have permission to synthesize and share. An exported pack includes the actual reference audio. Saved voices are local files without encryption by the app.
+**New Voice** offers Design, Blend, Record and Import. Record 3–20 seconds or drop a browser-decodable audio file of that length on Import (up to 16 MB, including WAV or MP3), review its transcript, confirm permission, then name and save it. ZIP import opens a draft you can audition first. Only use recordings and packs you have permission to synthesize and share. An exported pack includes the actual reference audio. Saved voices are local files without encryption by the app.
 
 For designed voices, turn on **Screen six takes** to hear up to three finalists. The screen considers transcript matches, clipping, pace for the fixed passage, pitch variation, dynamics and high-frequency energy. **Listen blind** shuffles candidates and hides their names until you choose one. **Reference tone** creates a warmer or brighter copy. Audition a fresh sentence before saving because the effect on new speech can vary.
 
@@ -146,7 +171,7 @@ After the model setup below, open Ollama with Qwen3 1.7B or 8B installed locally
 
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
-3. Select **Talk with** beside a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Type a message or press **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
+3. Select **Talk with** beside a designed voice or choose a recorded take. The local chat model, recognizer and speech decoder warm up before the test. Talk requests microphone access immediately. If access is denied, type a message or retry with **Start conversation**. Use headphones. Enable **Speak to interrupt** to cut in during a reply or switch it off and use **Interrupt**. End the conversation to release the microphone. Set `RESONANCE_ASR=cpu` to bypass the experimental Metal transcription backend.
 4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone samples are temporary unless you explicitly save a voice. Saved profiles persist after reset and shutdown. Use only your own speech or a consenting speaker.
 
 Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
@@ -163,7 +188,7 @@ For quicker replies, run `ollama pull qwen3:1.7b` and then `resonance-models --f
 
 Conversation shows only your most recent input. During a reply the meter follows the voice audio before room effects. Studio adds quiet to a temporary copy of short-ended voice references to reduce the gap before speech. At the default pause setting it generates a whole reply in one take. Measured delivery or a custom pause setting uses separate sentences for exact control of the inserted pause. Saved voices and exported recordings are unchanged.
 
-## Try it
+## Try the calibration CLI separately
 
 Use a clean 3–20 second recording of one speaker you have permission to synthesize. Write down exactly what they said. Avoid music and long silences. Use a trusted machine and keep generated files private.
 
