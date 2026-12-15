@@ -6,423 +6,334 @@
   />
   <title>Resonance · Voice studio</title>
   <style>
-    :root {
-      --paper: #f4f5ee;
-      --ink: #101110;
-      --muted: #585e58;
-      --green: #c3f78e;
-      --hair: #bfc3ba;
-      -webkit-font-smoothing: antialiased;
-      -moz-osx-font-smoothing: grayscale;
-    }
     * {
       box-sizing: border-box;
     }
-    body {
-      margin: 0;
-      background: var(--paper);
+    :root {
+      color-scheme: light;
+      --ink: #1d1d1f;
+      --blue: #0066cc;
+      --secondary: #63636b;
+      --rule: #00000016;
+      --soft: #f5f5f7;
+      font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
       color: var(--ink);
-      font:
-        1rem/1.44 "Helvetica Neue",
-        Helvetica,
-        Arial,
-        sans-serif;
+      font-size: 100%;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
     }
-    main {
-      width: min(1270px, 93%);
-      margin: auto;
-      padding: 0 0 36px;
+    body,
+    h1,
+    h2,
+    p,
+    blockquote {
+      margin: 0;
     }
-    header,
-    nav,
-    .row,
-    footer,
-    .tools,
-    .brand,
-    .edition {
-      display: flex;
-      align-items: center;
-      gap: 14px;
-      justify-content: space-between;
-      flex-wrap: wrap;
+    body {
+      font-size: 0.9375rem;
+      line-height: 1.45;
+      background: white;
+      letter-spacing: -0.012em;
     }
-    header {
-      min-height: 78px;
-      border-bottom: 2px solid var(--ink);
-    }
-    .brand {
-      gap: 9px;
-      font-size: 1.64rem;
-      font-weight: 700;
-      letter-spacing: -0.065em;
-    }
-    .brand svg {
-      width: 33px;
-      height: 38px;
+    [hidden] {
+      display: none !important;
     }
     button,
-    textarea,
-    input {
+    input,
+    textarea {
       font: inherit;
+      letter-spacing: inherit;
       color: inherit;
+      border: 0;
       background: none;
-      border: none;
       padding: 0;
     }
     button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      min-height: 34px;
       cursor: pointer;
+      font-size: 0.875rem;
       font-weight: 500;
-      line-height: 1.15;
-      min-height: 40px;
-    }
-    @media (hover: hover) {
-      button:hover {
-        text-decoration: underline;
-        text-underline-offset: 4px;
-      }
-    }
-    button:focus-visible,
-    input:focus-visible,
-    textarea:focus-visible {
-      outline: 3px solid #427423;
-      outline-offset: 3px;
+      border-radius: 10px;
+      padding: 6px 11px;
+      line-height: 1.25;
     }
     button:disabled {
-      opacity: 0.52;
-      cursor: progress;
+      opacity: 0.48;
+      cursor: default;
     }
-    button.main,
-    .ink {
-      color: var(--paper);
-      background: var(--ink);
-      padding: 13px 20px;
-      border-radius: 3px;
+    :focus-visible,
+    #track:focus-within {
+      outline: 3px solid #0080ff98;
+      outline-offset: 3px;
     }
-    @media (hover: hover) {
-      button.main:hover,
-      .ink:hover,
-      .playing {
-        background: var(--green);
-        color: var(--ink);
-        text-decoration: none;
-      }
+    button svg {
+      flex: none;
+    }
+    main {
+      display: grid;
+      grid-template-columns: clamp(240px, 21.5vw, 310px) minmax(0, 1fr);
+    }
+    aside {
+      position: sticky;
+      top: 0;
+      display: flex;
+      flex-direction: column;
+      height: 100dvh;
+      background: linear-gradient(160deg, #f0f3f9, #f6f6f8 62%);
+      border-right: 1px solid var(--rule);
+      padding: 26px 15px 16px;
+      overflow: auto;
+    }
+    .brand,
+    .row,
+    .transport,
+    .entry,
+    .tools,
+    .bar,
+    .timing,
+    footer,
+    .subtitle {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand {
+      font-size: 1.25rem;
+      font-weight: 650;
+      letter-spacing: -0.04em;
+      padding: 0 9px 26px;
+    }
+    .brand svg {
+      color: #0675eb;
     }
     nav {
-      gap: 26px;
+      display: grid;
+      gap: 4px;
     }
-    nav button {
+    nav button,
+    aside footer button {
+      justify-content: flex-start;
+      gap: 11px;
+      font-weight: 450;
+      min-height: 39px;
       font-size: 0.94rem;
+    }
+    nav svg {
+      color: #0071e3;
     }
     nav button.on {
-      font-weight: 700;
-      text-decoration: underline;
-      text-underline-offset: 6px;
-    }
-    #quit,
-    footer,
-    small,
-    label,
-    .meta {
-      font-size: 0.84rem;
-      color: var(--muted);
-    }
-    h1,
-    h2,
-    p {
-      margin: 0;
-    }
-    h1 {
-      font-weight: 500;
-      font-size: clamp(2.5rem, 5.5vw, 5.75rem);
-      line-height: 1;
-      letter-spacing: -0.06em;
-    }
-    p {
-      max-width: 64ch;
-      line-height: 1.5;
-    }
-    section {
-      margin-top: 32px;
-    }
-    .edition {
-      margin: 12px 0 0;
-      font-variant-numeric: tabular-nums;
-    }
-    .edition button {
-      min-height: 28px;
-      font-size: 1.35rem;
-      min-width: 40px;
-    }
-    #editor .row {
-      margin: 12px 0;
-    }
-    #editor .tools {
-      border-bottom: 1px solid var(--hair);
-      padding: 0 0 14px;
-    }
-    #editor .tools button {
-      font-size: 0.94rem;
-    }
-    #editor .tools button:first-child {
-      padding: 9px 13px;
-      background: var(--green);
-      border-radius: 3px;
-    }
-    @media (hover: hover) {
-      #editor .tools button:first-child:hover {
-        background: var(--ink);
-        color: var(--paper);
-        text-decoration: none;
-      }
-    }
-    .entry {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-top: 6px;
-    }
-    .entry input {
-      flex: 1;
-      min-width: 80px;
-      padding: 9px 0;
-      border-bottom: 1px solid var(--hair);
-    }
-    .entry button {
-      flex-shrink: 0;
-    }
-    #editor #talk {
-      width: 100%;
-      margin-top: 16px;
-      display: flex;
-      justify-content: space-between;
+      font-weight: 600;
+      background: #0d62e010;
+      color: #005abb;
     }
     #catalog {
-      margin: 36px 0 12px;
-      border-top: 1px solid var(--ink);
+      margin-top: 32px;
+      flex: 1;
+      min-height: max-content;
     }
-    #catalog h2,
-    #drafts h2 {
-      font-weight: 500;
-      font-size: 1.16rem;
-      letter-spacing: -0.035em;
-      margin: 13px 0;
+    #catalog h2 {
+      font-size: 0.8125rem;
+      color: var(--secondary);
+      padding: 0 11px 10px;
+      font-weight: 600;
     }
-    #shelf,
-    #options {
-      display: flex;
-      gap: 12px;
-      overflow: auto;
-      padding: 4px 2px 10px;
+    #shelf {
+      display: grid;
+      gap: 3px;
     }
     .strip {
-      flex: 1 0 140px;
-      text-align: left;
-      padding: 11px 10px;
-      border-top: 2px solid var(--hair);
-      font-size: 1.25rem;
-      letter-spacing: -0.03em;
       display: flex;
-      align-items: center;
+      min-width: 0;
       gap: 12px;
+      padding: 10px;
+      justify-content: flex-start;
+      font-weight: 500;
+      border-radius: 13px;
+      font-size: 0.94rem;
+      overflow: hidden;
     }
     .strip span {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .strip svg {
+      padding: 7px;
+      border-radius: 50%;
+      width: 38px;
+      height: 38px;
+      background: linear-gradient(145deg, var(--tint), var(--shade));
+      color: white;
+      stroke-linecap: round;
+      box-shadow: inset 0 1px 1px #ffffff60;
+    }
+    .strip[aria-pressed="true"] {
+      background: #fff;
+      box-shadow:
+        0 1px 3px #191b230d,
+        0 3px 12px #191b2309;
+      font-weight: 600;
+    }
+    .strip[aria-pressed="true"]::after {
+      content: "";
+      margin-left: auto;
+      flex: none;
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #007aff;
+    }
+    aside footer {
+      border-top: 1px solid var(--rule);
+      padding-top: 10px;
+      margin-top: auto;
+      display: grid;
+      gap: 0;
+      color: var(--secondary);
+    }
+    aside footer button {
+      font-size: 0.875rem;
+    }
+    .workspace {
+      min-width: 0;
+    }
+    .bar {
+      min-height: 66px;
+      justify-content: space-between;
+      padding: 0 28px;
+      border-bottom: 1px solid var(--rule);
+    }
+    #heading {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.02em;
+    }
+    #drawer,
+    #closeMenu,
+    #shade {
+      display: none;
+    }
+    #heading {
+      margin-right: auto;
+    }
+    #talk,
+    button.main {
+      background: #0071e3;
+      color: white;
+      font-weight: 550;
+      border-radius: 90px;
+      padding: 10px 18px;
+    }
+    #talk {
+      font-size: 0.875rem;
+      padding: 9px 15px;
+      max-width: 56%;
+    }
+    #talkLabel {
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .strip[aria-pressed="true"] {
-      border-color: var(--ink);
-      background: #e6e8df;
-    }
-    .strip svg {
-      flex: none;
-    }
     #status,
     #error {
-      margin: 10px 0;
-      font-size: 1rem;
-    }
-    #error {
-      color: #a72912;
+      font-size: 0.9rem;
+      text-align: center;
+      color: var(--secondary);
+      padding: 10px 20px 0;
     }
     #status:empty,
     #error:empty {
       display: none;
     }
-    footer {
-      border-top: 1px solid var(--hair);
-      padding-top: 12px;
-      margin-top: 24px;
+    #error {
+      color: #be2e24;
     }
-    article {
-      border-top: 1px solid var(--ink);
-      padding: 16px 0;
-      margin-top: 24px;
+    section {
+      max-width: 880px;
+      width: 88%;
+      margin: clamp(36px, 7vh, 90px) auto 54px;
     }
-    article canvas {
-      width: 100%;
-      height: 95px;
-      background: var(--ink);
-      padding: 8px 14px;
-      margin: 16px 0;
-    }
-    section > p {
-      margin: 16px 0;
-    }
-    blockquote {
-      margin: 20px 0;
-      font:
-        clamp(1.5rem, 3vw, 2.9rem)/1.27 Georgia,
-        serif;
-      max-width: 36ch;
-      letter-spacing: -0.035em;
-    }
-    audio,
-    textarea,
-    progress {
-      width: 100%;
-    }
-    audio {
-      margin: 16px 0;
-    }
-    #words,
-    #message {
-      border: 1px solid var(--hair);
-      padding: 12px;
-    }
-    #message {
-      flex: 1;
-      min-width: 0;
-    }
-    #grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      column-gap: 42px;
-    }
-    #log {
-      height: 36vh;
-      overflow: auto;
-    }
-    #log div {
-      font:
-        1.5rem/1.35 Georgia,
-        serif;
-      max-width: 75%;
-      margin: 16px 0;
+    h1 {
+      text-align: center;
+      font-weight: 650;
+      font-size: clamp(2rem, 3.2vw, 2.75rem);
+      letter-spacing: -0.048em;
+      line-height: 1.12;
       overflow-wrap: anywhere;
+      text-wrap: balance;
     }
-    #log .me {
-      margin-left: auto;
-      text-align: right;
-      color: var(--muted);
-      font:
-        1.05rem/1.5 Helvetica,
-        sans-serif;
+    #design {
+      max-width: 960px;
     }
-    form {
-      margin: 18px 0;
+    .subtitle {
+      color: var(--secondary);
+      font-size: 0.9rem;
+      justify-content: center;
+      margin: 9px 0 0;
+      gap: 6px;
     }
-    [hidden] {
-      display: none !important;
+    #metrics:before {
+      content: "·";
+      margin-right: 6px;
     }
-    @media (max-width: 800px) {
-      main {
-        width: 92%;
-      }
-      header {
-        gap: 6px;
-        padding: 12px 0;
-      }
-      nav {
-        order: 3;
-        width: 100%;
-        justify-content: flex-start;
-        gap: 24px;
-      }
-      #desk {
-        grid-template-columns: 1fr;
-        gap: 10px;
-      }
-      #sleeve {
-        max-width: 480px;
-        margin: auto;
-      }
-      #grid {
-        grid-template-columns: 1fr;
-      }
-      section {
-        margin-top: 18px;
-      }
-      #editor label {
-        margin-top: 12px;
-      }
-      #brief {
-        min-height: 110px;
-      }
-      #name {
-        font-size: 3.3rem;
-      }
-      #listen {
-        height: 48px;
-        width: 48px;
-      }
-      #catalog {
-        margin-top: 22px;
-      }
-      #sleeve .meta {
-        font-size: 0.79rem;
-      }
-      .entry button {
-        font-size: 0.9rem;
-      }
-      .tools {
-        gap: 8px;
-      }
-    }
-    #desk {
-      display: block;
-    }
-    #sleeve {
-      display: flex;
-      align-items: center;
-      gap: 3%;
-      min-height: 9rem;
+    #metrics:empty:before {
+      content: "";
     }
     #track {
-      flex: 1;
       position: relative;
-      min-width: 0;
+      margin-top: 36px;
     }
     #art {
       width: 100%;
-      height: clamp(8rem, 13vw, 11rem);
       display: block;
+      height: clamp(122px, 18vh, 180px);
     }
     #seek {
       position: absolute;
       inset: 0;
+      margin: 0;
       width: 100%;
       height: 100%;
-      margin: 0;
       opacity: 0;
       cursor: ew-resize;
     }
-    #track:focus-within {
-      outline: 2px solid var(--ink);
-      outline-offset: 5px;
+    .timing {
+      margin-top: 9px;
+      justify-content: space-between;
+      font-size: 0.8125rem;
+      font-variant-numeric: tabular-nums;
+      color: var(--secondary);
+    }
+    #mode {
+      font-size: 0.8125rem;
+      color: var(--blue);
+      min-height: 26px;
+      padding: 2px 8px;
+    }
+    .transport {
+      justify-content: center;
+      gap: 24px;
+      margin: 0 auto 36px;
+    }
+    .transport button {
+      border-radius: 50%;
+      padding: 0;
+      width: 48px;
+      height: 48px;
     }
     #listen {
-      flex: none;
-      width: clamp(54px, 7vw, 88px);
-      aspect-ratio: 1;
+      width: 60px;
+      height: 60px;
       display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: var(--paper);
-      background: var(--ink);
     }
     #listen svg {
       grid-area: 1/1;
+      width: 41px;
+      height: 41px;
     }
     #listen svg + svg,
     #listen.running svg:first-child {
@@ -431,127 +342,235 @@
     #listen.running svg + svg {
       opacity: 1;
     }
-    #listen.running {
-      background: #343733;
-    }
-    #mode {
-      font-size: 0.875rem;
-      margin-left: 1.25rem;
-      text-decoration: underline;
-      text-underline-offset: 0.22em;
-    }
     #editor {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 8%;
-      border-top: 1px solid var(--ink);
-      padding: 18px 0;
+      width: min(100%, 680px);
+      margin: 0 auto;
     }
-    #editor label {
-      font-size: 0.92rem;
-      font-weight: 500;
-      color: var(--muted);
-      display: block;
-      margin-bottom: 8px;
+    #editor > div {
+      margin-top: 22px;
     }
-    #editor .tools {
-      border: 0;
-      padding: 0;
-      margin: 12px 0 0;
+    label,
+    h2 {
+      font-weight: 600;
+      font-size: 1rem;
+      letter-spacing: -0.024em;
     }
-    #brief {
-      font:
-        1.26rem/1.33 "Helvetica Neue",
-        Helvetica,
-        Arial,
-        sans-serif;
-      resize: vertical;
-      width: 100%;
-      border-bottom: 1px solid #81837b;
-      display: block;
-      min-height: 100px;
-    }
-    #editor #talk {
-      margin-top: 12px;
-    }
-    #copy {
+    textarea,
+    input:not([type="range"]) {
+      font-size: 1rem;
       width: 100%;
       min-width: 0;
-      font-size: 1.26rem;
-      padding: 0;
-      line-height: 1.33;
-      border: 0;
+      line-height: 1.45;
+    }
+    textarea {
+      resize: vertical;
+      display: block;
+    }
+    #editor .box,
+    #usable .entry,
+    #newName,
+    #words,
+    #message {
+      background: var(--soft);
+      border-radius: 17px;
+      padding: 16px 18px;
+      margin-top: 9px;
+      box-shadow: inset 0 0 0 1px #00000007;
+    }
+    .box:focus-within,
+    .entry:focus-within {
+      box-shadow: 0 0 0 3px #007aff40 !important;
+    }
+    .box textarea:focus,
+    .entry input:focus {
+      outline: none;
+    }
+    .tools,
+    .row {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    .tools {
+      margin-top: 12px;
+      gap: 6px;
+    }
+    #inspire,
+    #mode,
+    #save,
+    #say,
+    #back,
+    #reveal,
+    form button {
+      color: var(--blue);
+    }
+    #inspire {
+      padding-left: 1px;
+    }
+    #create {
+      background: #e0eafc;
+      color: #0055b7;
+      border-radius: 50px;
+      padding: 9px 15px;
     }
     #usable .entry {
-      padding: 0 0 10px;
-      flex-wrap: wrap;
-      align-content: space-between;
-      border-bottom: 1px solid #81837b;
-      min-height: 100px;
+      padding: 11px 12px 11px 18px;
     }
-    #usable .entry button {
-      font-size: 0.94rem;
+    #usable button,
+    .entry button {
+      flex-shrink: 0;
     }
-    #catalog {
-      margin: 16px 0 8px;
+    #drafts {
+      padding-top: 16px;
     }
-    #name {
-      font-family: Georgia, serif;
-      letter-spacing: -0.066em;
-      font-size: clamp(4rem, 9vw, 8rem);
-      line-height: 1.04;
-      max-width: 100%;
+    #options {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin: 12px 0;
     }
-    #metrics,
-    #caption {
-      font-variant-numeric: tabular-nums;
+    #options .strip {
+      background: var(--soft);
       font-size: 0.875rem;
-      color: var(--muted);
     }
-    .arrows button {
-      font-size: 1.7rem;
-      min-width: 46px;
+    #options button[aria-pressed="true"] {
+      background: #e6f1ff;
+      box-shadow: inset 0 0 0 1px #007aff;
     }
-    .edition {
-      margin: 0 0 10px;
+    #newName {
+      margin: 0;
     }
-    #shelf button {
-      border-top: 0;
-      background: transparent;
-      padding: 8px 0;
+    section > p {
+      max-width: 60ch;
+      margin: 12px auto 24px;
+      text-align: center;
+      color: var(--secondary);
+      text-wrap: pretty;
     }
-    #shelf button[aria-pressed="true"] span {
-      text-decoration: underline;
-      text-underline-offset: 0.25em;
+    article {
+      max-width: 700px;
+      margin: 28px auto 0;
+      border-radius: 22px;
+      padding: 24px;
+      background: var(--soft);
     }
-    #shelf button[aria-pressed="true"] svg {
-      background: var(--green);
+    small {
+      color: var(--secondary);
+      font-size: 0.8125rem;
     }
-    #shelf button svg {
-      padding: 3px;
+    blockquote {
+      font-weight: 500;
+      line-height: 1.35;
+      font-size: clamp(1.2rem, 2.4vw, 1.7rem);
+      letter-spacing: -0.03em;
+      margin-top: 20px;
+    }
+    article canvas {
+      width: 100%;
+      height: 82px;
+      margin: 16px 0;
+      display: block;
+    }
+    #mic {
+      display: flex;
+      margin: auto;
+      background: #d92c28;
+    }
+    #review {
+      margin-top: 22px;
+    }
+    audio,
+    progress {
+      width: 100%;
+      margin-bottom: 18px;
+    }
+    #words,
+    #message {
+      background: white;
+    }
+    #test {
+      margin-top: 12px;
+    }
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+    }
+    #grid article {
+      width: 100%;
+      margin-top: 12px;
+    }
+    #grid p {
+      color: var(--secondary);
+      margin: 8px 0 12px;
+    }
+    #grid .row {
+      justify-content: start;
+    }
+    #grid .row button,
+    #original,
+    #cut {
+      background: #e8e8ed;
+    }
+    #grid .playing,
+    #original.playing,
+    #say.playing {
+      background: var(--blue);
+      color: white;
+    }
+    #log {
+      height: clamp(170px, 30vh, 460px);
+      overflow: auto;
+    }
+    #log div {
+      background: #e6e6eb;
+      border-radius: 18px;
+      max-width: 80%;
+      width: fit-content;
+      padding: 9px 14px;
+      margin: 10px 0;
+      overflow-wrap: anywhere;
+    }
+    #log .me {
+      margin-left: auto;
+      color: white;
+      background: #0071e3;
+    }
+    form.row {
+      flex-wrap: nowrap;
+      margin: 14px 0;
+    }
+    #message {
+      margin: 0;
+      flex: 1;
+      padding: 10px 14px;
     }
     @media (hover: hover) {
-      #listen:hover {
-        background: #343733;
+      button:enabled:hover {
+        background-color: #80808e15;
       }
-      #shelf button:hover {
-        color: #565c55;
+      button.main:enabled:hover,
+      #talk:enabled:hover,
+      #create:enabled:hover {
+        filter: brightness(0.95);
+      }
+      .strip[aria-pressed="true"]:hover {
+        background: white;
       }
     }
     @media (prefers-reduced-motion: no-preference) {
       button {
         transition:
-          scale 150ms ease-out,
-          background-color 150ms ease-out;
+          scale 0.15s ease-out,
+          background-color 0.15s ease-out;
       }
       button:enabled:active {
         scale: 0.96;
       }
       #listen svg {
         transition:
-          opacity 300ms cubic-bezier(0.2, 0, 0, 1),
-          scale 300ms cubic-bezier(0.2, 0, 0, 1),
-          filter 300ms cubic-bezier(0.2, 0, 0, 1);
+          opacity 0.3s cubic-bezier(0.2, 0, 0, 1),
+          scale 0.3s cubic-bezier(0.2, 0, 0, 1),
+          filter 0.3s cubic-bezier(0.2, 0, 0, 1);
       }
       #listen:not(.running) svg + svg,
       #listen.running svg:first-child {
@@ -561,136 +580,248 @@
     }
     @media (prefers-reduced-motion: reduce) {
       #listen svg {
-        transition: opacity 150ms ease-out;
+        transition: opacity 0.15s ease-out;
       }
     }
     @media (max-width: 800px) {
-      #editor {
+      main {
         display: block;
       }
-      #usable {
-        margin-top: 24px;
+      aside {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 3;
+        width: min(86vw, 310px);
+        display: none;
+        overscroll-behavior: contain;
       }
-      #sleeve {
-        min-height: 7rem;
+      #drawer,
+      #closeMenu {
+        display: flex;
+        color: var(--blue);
+        padding: 4px;
       }
-      #art {
-        height: 100px;
+      #closeMenu {
+        margin-left: auto;
       }
-      #mode {
-        margin-left: 0.5rem;
+      .menu aside {
+        display: flex;
       }
-      #brief {
-        font-size: 1.1rem;
+      .menu #shade {
+        display: block;
+        position: fixed;
+        inset: 0;
+        background: #0004;
+        z-index: 2;
       }
-      #copy {
-        font-size: 1rem;
+      .bar {
+        padding: 0 16px;
+        min-height: 58px;
       }
-      #editor .tools button {
+      #heading {
         font-size: 0.875rem;
       }
-      #catalog {
-        margin-top: 12px;
+      section {
+        width: 90%;
+        margin-top: 38px;
       }
-      .title {
-        gap: 6px;
+      #track {
+        margin-top: 24px;
       }
-      #name {
-        font-size: clamp(3.6rem, 14vw, 5rem);
-      }
-      .arrows button {
-        min-width: 36px;
-      }
-    }
-    #name,
-    #talkLabel {
-      overflow-wrap: anywhere;
-      min-width: 0;
-    }
-    @media (max-width: 800px) {
-      #usable .entry {
-        min-height: 0;
-      }
-      #brief {
-        min-height: 7.5rem;
-      }
-      #shelf {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
-      }
-      #shelf button {
-        gap: 4px;
-        font-size: 1rem;
-        min-width: 0;
-      }
-      #shelf button svg {
-        width: 24px;
-      }
-      #options {
-        display: grid;
-        grid-template-columns: repeat(3, minmax(0, 1fr));
+      .transport {
+        margin-bottom: 18px;
       }
       #options .strip {
-        font-size: 0.94rem;
-        gap: 4px;
-        padding: 6px 0;
-        min-width: 0;
+        gap: 5px;
+        padding: 8px 5px;
       }
       #options .strip svg {
-        width: 18px;
+        width: 23px;
+        height: 23px;
+        padding: 4px;
+      }
+      #grid {
+        grid-template-columns: 1fr;
+      }
+      article {
+        padding: 16px;
+      }
+    }
+    @media (max-width: 440px) {
+      #heading {
+        display: none;
+      }
+      #talk {
+        max-width: 78%;
+      }
+      #editor .box {
+        padding: 14px;
+      }
+      #brief {
+        min-height: 7.2rem;
+      }
+      #inspire,
+      #create {
+        font-size: 0.81rem;
+      }
+      #create {
+        padding: 8px 10px;
+      }
+      .brand {
+        padding-top: 0;
+      }
+      #options .strip[aria-pressed="true"]:after {
+        display: none;
       }
     }
   </style>
   <main>
-    <header>
+    <div id="shade"></div>
+    <aside id="panel" aria-label="Voice library">
       <div class="brand">
-        <svg viewBox="0 0 36 36" aria-hidden="true">
-          <path
-            fill="none"
+        <svg
+          aria-hidden="true"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          stroke="currentColor"
+          fill="none"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M2 10v4 M6 6v12 M10 2v20 M14 7v10 M18 4v16 M22 10v4" /></svg
+        >Resonance<button id="closeMenu" aria-label="Close sidebar">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
             stroke="currentColor"
-            stroke-width="3"
-            d="M2 17v4M7 11v14M12 4v28M17 9v18M22 6v24M27 12v12M32 15v6"
-          /></svg
-        >Resonance
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M6 6l12 12M6 18L18 6" />
+          </svg>
+        </button>
       </div>
       <nav>
-        <button id="home" class="on">Voice design</button
-        ><button id="clone">Record a voice</button>
+        <button id="home">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M3 7h6m4 0h8M3 17h11m4 0h3M9 4v6h4V4ZM14 14v6h4v-6Z"
+            /></svg
+          >Voice Design
+        </button>
+        <button id="clone">
+          <svg
+            aria-hidden="true"
+            width="20"
+            height="20"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0ZM5 11a7 7 0 0 0 14 0M12 18v4M9 22h6"
+            /></svg
+          >Record a Voice
+        </button>
       </nav>
-      <button id="quit">Quit studio</button>
-    </header>
-    <p id="status" role="status"></p>
-    <p id="error" role="alert"></p>
-    <section id="design">
-      <div id="desk">
-        <div class="row title">
-          <h1 id="name"></h1>
-          <div class="arrows">
-            <button id="prev" aria-label="Previous voice">←</button
-            ><button id="nextVoice" aria-label="Next voice">→</button>
-          </div>
+      <div id="catalog">
+        <h2>Saved Voices</h2>
+        <div id="shelf"></div>
+      </div>
+      <footer>
+        <button id="reset">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 10A8 8 0 1 1 6 18M4 4v6h6" /></svg
+          >Start Over</button
+        ><button id="quit">
+          <svg
+            aria-hidden="true"
+            width="18"
+            height="18"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M12 2v10M6 5a9 9 0 1 0 12 0" /></svg
+          >Quit Studio
+        </button>
+      </footer>
+    </aside>
+    <div class="workspace">
+      <header class="bar">
+        <button id="drawer" aria-controls="panel" aria-label="Open sidebar">
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 4h16q2 0 2 2v12q0 2-2 2H4q-2 0-2-2V6q0-2 2-2ZM9 4v16" />
+          </svg></button
+        ><span id="heading">Voice Design</span>
+        <button id="talk" hidden>
+          <svg
+            aria-hidden="true"
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            fill="none"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M2 10v4 M6 6v12 M10 2v20 M14 7v10 M18 4v16 M22 10v4"
+            /></svg
+          ><span id="talkLabel"></span>
+        </button>
+      </header>
+      <p id="status" role="status"></p>
+      <p id="error" role="alert"></p>
+      <section id="design">
+        <h1 id="name"></h1>
+        <div class="subtitle">
+          <span id="caption"></span><span id="metrics"></span>
         </div>
         <div id="sleeve">
-          <button id="listen" aria-label="Play voice">
-            <svg
-              viewBox="0 0 32 32"
-              width="34"
-              height="34"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M9 4L29 16L9 28Z" /></svg
-            ><svg
-              viewBox="0 0 32 32"
-              width="34"
-              height="34"
-              fill="currentColor"
-              aria-hidden="true"
-            >
-              <path d="M7 5h6v22H7zM19 5h6v22h-6z" />
-            </svg>
-          </button>
           <div id="track">
             <canvas
               id="art"
@@ -707,28 +838,117 @@
               aria-label="Playback position"
             />
           </div>
-        </div>
-        <div class="edition">
-          <span id="caption"></span>
-          <div>
-            <span id="metrics"></span> <button id="mode">Spectrum</button>
+          <div class="timing">
+            <span id="elapsed">0:00</span><button id="mode">Spectrum</button
+            ><span id="remaining"></span>
+          </div>
+          <div class="transport">
+            <button id="prev" aria-label="Previous voice">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+                width="29"
+                height="29"
+                fill="currentColor"
+              >
+                <path
+                  transform="translate(32 0) scale(-1 1)"
+                  d="M2 8Q2 6 4 7L15 14V8Q15 6 17 7L30 15Q31 16 30 17L17 25Q15 26 15 24V18L4 25Q2 26 2 24Z"
+                />
+              </svg>
+            </button>
+            <button id="listen" aria-label="Play voice">
+              <svg
+                viewBox="0 0 32 32"
+                width="34"
+                height="34"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M9 4L29 16L9 28Z" /></svg
+              ><svg
+                viewBox="0 0 32 32"
+                width="34"
+                height="34"
+                fill="currentColor"
+                aria-hidden="true"
+              >
+                <path d="M7 5h6v22H7zM19 5h6v22h-6z" />
+              </svg>
+            </button>
+            <button id="nextVoice" aria-label="Next voice">
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 32 32"
+                width="29"
+                height="29"
+                fill="currentColor"
+              >
+                <path
+                  d="M2 8Q2 6 4 7L15 14V8Q15 6 17 7L30 15Q31 16 30 17L17 25Q15 26 15 24V18L4 25Q2 26 2 24Z"
+                />
+              </svg>
+            </button>
           </div>
         </div>
         <div id="editor">
+          <div id="usable">
+            <label for="copy">Try a Phrase</label>
+            <div class="entry">
+              <input
+                id="copy"
+                maxlength="180"
+                value="Hey, are you still there?"
+              /><button id="say">
+                <svg
+                  aria-hidden="true"
+                  width="20"
+                  height="20"
+                  viewBox="0 0 24 24"
+                  stroke="currentColor"
+                  fill="none"
+                  stroke-width="1.75"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <path
+                    d="M3 9h4l5-4v14l-5-4H3ZM16 8q4 4 0 8M19 5q7 7 0 14"
+                  /></svg
+                >Speak
+              </button>
+            </div>
+          </div>
           <div>
-            <label for="brief">Voice direction</label>
-            <textarea
-              id="brief"
-              rows="3"
-              maxlength="650"
-              spellcheck="true"
-            ></textarea>
-            <div class="tools">
-              <button id="create">Generate variations</button
-              ><button id="inspire">Shuffle prompt</button>
+            <label for="brief">Voice Description</label>
+            <div class="box">
+              <textarea
+                id="brief"
+                rows="3"
+                maxlength="650"
+                placeholder="Describe how this voice should sound…"
+              ></textarea>
+              <div class="tools">
+                <button id="inspire">
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    stroke="currentColor"
+                    fill="none"
+                    stroke-width="1.75"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                  >
+                    <path
+                      d="M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-6q2-3 3-3h3m-3-3 3 3-3 3"
+                    /></svg
+                  >Shuffle</button
+                ><button id="create">Generate Voices</button>
+              </div>
             </div>
             <div id="drafts" hidden>
-              <h2>New takes</h2>
+              <h2>New Voices</h2>
               <div id="options"></div>
               <div class="entry">
                 <input
@@ -736,102 +956,77 @@
                   maxlength="40"
                   placeholder="Name this voice"
                   aria-label="Voice name"
-                /><button id="save">Save voice +</button>
+                /><button id="save">Save Voice</button>
               </div>
             </div>
           </div>
-          <div id="usable">
-            <label for="copy">Test a line</label>
-            <div class="entry">
-              <input
-                id="copy"
-                maxlength="180"
-                value="Hey, are you still there?"
-              /><button id="say">▶ Read line</button>
-            </div>
-            <button class="main" id="talk">
-              <span id="talkLabel">Talk live</span><span>→</span>
-            </button>
+        </div>
+      </section>
+      <section id="record" hidden>
+        <h1>Record a Voice</h1>
+        <p>
+          Read this aloud in a quiet room, or speak naturally for 8–15 seconds.
+          Record only your own voice or one you have permission to use.
+        </p>
+        <article>
+          <div class="row">
+            <label>Reading sample</label><small id="timer">00.0 / 20 s</small>
           </div>
+          <blockquote>
+            “I was walking home last night when the rain stopped. For a moment,
+            the whole street went quiet. Have you ever noticed how different the
+            city sounds after a storm?”
+          </blockquote>
+          <canvas width="1200" height="160"></canvas
+          ><button class="main" id="mic">Record</button>
+          <div id="review" hidden>
+            <audio controls id="ref"></audio
+            ><label for="words">Check the exact words you spoke</label
+            ><textarea id="words" rows="3"></textarea
+            ><button class="main" id="test">Compare Voices</button>
+          </div>
+        </article>
+      </section>
+      <section id="audition" hidden>
+        <h1>Compare Voices</h1>
+        <p id="info">
+          Two Qwen models, two settings each. Every take gets the same two
+          sentences.
+        </p>
+        <progress id="bar" value="0" max="9"></progress>
+        <div id="ready" hidden>
+          <div class="row">
+            <button id="original">▶ Your recording</button
+            ><button id="reveal">Reveal models</button>
+          </div>
+          <p></p>
+          <div id="grid"></div>
         </div>
-      </div>
-      <div id="catalog">
-        <div class="row">
-          <h2>Saved voices</h2>
-          <small>On this Mac</small>
-        </div>
-        <div id="shelf"></div>
-      </div>
-    </section>
-    <section id="record" hidden>
-      <h1>Record a voice</h1>
-      <p>
-        Read this aloud in a quiet room, or speak naturally for 8–15 seconds.
-        Record only your own voice or one you have permission to use.
-      </p>
-      <article>
-        <div class="row">
-          <label>Reading sample</label><small id="timer">00.0 / 20 s</small>
-        </div>
-        <blockquote>
-          “I was walking home last night when the rain stopped. For a moment,
-          the whole street went quiet. Have you ever noticed how different the
-          city sounds after a storm?”
-        </blockquote>
-        <canvas width="1200" height="160"></canvas
-        ><button class="main" id="mic">● &nbsp; Record my voice</button>
-        <div id="review" hidden>
-          <audio controls id="ref"></audio
-          ><label for="words">Check the exact words you spoke</label
-          ><textarea id="words" rows="3"></textarea
-          ><button class="main" id="test">Test both models →</button>
-        </div>
-      </article>
-    </section>
-    <section id="audition" hidden>
-      <h1>Find your voice.</h1>
-      <p id="info">
-        Two Qwen models, two settings each. Every take gets the same two
-        sentences.
-      </p>
-      <progress id="bar" value="0" max="9"></progress>
-      <div id="ready" hidden>
-        <div class="row">
-          <button id="original">▶ Your recording</button
-          ><button id="reveal">Reveal models</button>
-        </div>
-        <p></p>
-        <div id="grid"></div>
-      </div>
-    </section>
-    <section id="live" hidden>
-      <h1>Live conversation</h1>
-      <p id="details"></p>
-      <article>
-        <div id="log" aria-live="polite"></div>
-        <canvas width="1200" height="120"></canvas>
-        <div class="row">
-          <button class="main" id="start">Start conversation</button
-          ><button id="cut" disabled>Interrupt</button
-          ><button id="back">Switch voice</button>
-        </div>
-        <form class="row">
-          <input
-            id="message"
-            placeholder="Or type a message…"
-            maxlength="1200"
-            autocomplete="off"
-            aria-label="Message"
-          /><button>Send</button>
-        </form>
-        <small>AI-generated speech · Input ignored during replies</small>
-      </article>
-    </section>
-
-    <footer>
-      <span>On this Mac · English · Temporary takes cleared on quit</span
-      ><button class="quiet" id="reset">Start over</button>
-    </footer>
+      </section>
+      <section id="live" hidden>
+        <h1>Live Conversation</h1>
+        <p id="details"></p>
+        <article>
+          <div id="log" aria-live="polite"></div>
+          <canvas width="1200" height="120"></canvas>
+          <div class="row">
+            <button class="main" id="start">Start Conversation</button
+            ><button id="cut" disabled>Interrupt</button
+            ><button id="back">Switch voice</button>
+          </div>
+          <form class="row">
+            <input
+              id="message"
+              placeholder="Or type a message…"
+              maxlength="1200"
+              autocomplete="off"
+              aria-label="Message"
+            /><button>Send</button>
+          </form>
+          <small>AI-generated speech · Input ignored during replies</small>
+        </article>
+      </section>
+    </div>
   </main>
   <script>
     const $ = (id) => document.getElementById(id),
@@ -856,7 +1051,30 @@
       sources = [],
       preview = new Audio(),
       bars = Array(125).fill(0);
+    const narrow = matchMedia("(max-width:800px)");
+    function menu(open) {
+      const wasOpen = document.body.classList.contains("menu");
+      document.body.classList.toggle("menu", open);
+      $("drawer").setAttribute("aria-expanded", String(open));
+      document.querySelector(".workspace").inert = open;
+      if (open) $("closeMenu").focus();
+      else if (wasOpen && narrow.matches) $("drawer").focus();
+    }
+    $("drawer").onclick = () => menu(true);
+    $("closeMenu").onclick = $("shade").onclick = () => menu(false);
+    narrow.onchange = () => menu(false);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") menu(false);
+    });
     function go(name) {
+      menu(false);
+      $("heading").textContent = {
+        design: "Voice Design",
+        record: "Record a Voice",
+        live: "Conversation",
+        audition: "Compare Voices",
+      }[name];
+      $("talk").hidden = name !== "design" || !voice;
       stage = name;
       for (const n of ["design", "record", "audition", "live"])
         $(n).hidden = n !== name;
@@ -883,7 +1101,7 @@
       g.clearRect(0, 0, c.width, c.height);
       bars.forEach((y, i) => {
         let h = Math.min(c.height, 4 + y * 760);
-        g.fillStyle = y > 0.008 ? "#c3f78e" : "#555e51";
+        g.fillStyle = y > 0.008 ? "#007aff" : "#c7c7cc";
         g.fillRect(i * 9.6, (c.height - h) / 2, 5, h);
       });
     }
@@ -1162,7 +1380,7 @@
     function endLive() {
       live = false;
       stopMic();
-      $("start").textContent = "Start conversation";
+      $("start").textContent = "Start Conversation";
       $("start").classList.remove("hot");
     }
     function listen() {
@@ -1298,6 +1516,14 @@
     ];
 
     let spectrum = false;
+    function clock(seconds) {
+      return (
+        "0:" +
+        Math.floor(seconds).toString().padStart(2, "0") +
+        "." +
+        (Math.floor(seconds * 10) % 10)
+      );
+    }
     function ink(v) {
       const g = $("art").getContext("2d");
       g.clearRect(0, 0, 2200, 310);
@@ -1312,20 +1538,38 @@
           });
           g.lineTo(2200, 310);
           g.lineTo(0, 310);
-          g.fillStyle = "#f4f5ee";
+          g.fillStyle = "#ffffff";
           g.fill();
-          g.strokeStyle = "#101110";
+          g.strokeStyle = "#303035";
           g.lineWidth = 2;
           g.stroke();
         }
       } else {
-        for (let i = 0; i < 440; i++) {
-          const y = Math.max(2, Math.pow(v.wave[i], 0.72) * 149);
-          g.fillStyle = i / 440 < ratio ? "#777e70" : "#101110";
-          g.fillRect(i * 5, 155 - y, 3.6, 2 * y);
+        const n = Math.min(
+          260,
+          Math.max(70, Math.floor($("track").clientWidth / 3.6)),
+        );
+        g.lineWidth = (2200 / n) * 0.58;
+        g.lineCap = "round";
+        for (let i = 0; i < n; i++) {
+          const sample = Math.max(
+            ...v.wave.slice(
+              Math.floor((i * 440) / n),
+              Math.floor(((i + 1) * 440) / n),
+            ),
+          );
+          const y = Math.max(1, Math.pow(sample, 0.83) * 135);
+          const x = ((i + 0.5) * 2200) / n;
+          g.strokeStyle = i / n < ratio ? "#007aff" : "#303035";
+          g.beginPath();
+          g.moveTo(x, 155 - y);
+          g.lineTo(x, 155 + y);
+          g.stroke();
         }
       }
-      g.fillStyle = "#d3471e";
+      $("elapsed").textContent = clock(v.seconds * ratio);
+      $("remaining").textContent = "−" + clock(v.seconds * (1 - ratio));
+      g.fillStyle = "#007aff";
       g.fillRect(2194 * ratio, 0, 6, 310);
       $("seek").value = Math.round(1000 * ratio);
       $("seek").setAttribute(
@@ -1399,9 +1643,21 @@
           return "M" + (2 + i * 3.6) + " " + (15 - n) + "v" + 2 * n;
         }).join(""),
       );
+      const colors = [
+        ["#65b4ff", "#2562db"],
+        ["#bb97ff", "#7540ca"],
+        ["#fc9c86", "#e54856"],
+        ["#59cabc", "#008489"],
+        ["#ffb759", "#ec6721"],
+        ["#91a0b8", "#475678"],
+      ];
+      const color = colors[v.seed % colors.length];
+      b.style.setProperty("--tint", color[0]);
+      b.style.setProperty("--shade", color[1]);
       b.disabled = busy;
       b.onclick = () =>
         run(async () => {
+          if (stage !== "design" || recording) visit("design");
           if (draft) selectVoice(v, true);
           else await loadVoice(v.key);
           audition();
@@ -1417,7 +1673,9 @@
       $("prev").hidden = $("nextVoice").hidden = catalog.length < 2;
     }
     function selectVoice(v, draft = false) {
+      menu(false);
       voice = v ? { ...v, draft } : null;
+      $("talk").hidden = !v;
       resetAudio();
       $("name").textContent = v?.name || "New voice";
       $("brief").value = v?.prompt || ideas[0];
@@ -1535,11 +1793,27 @@
       go(name);
       if (name === "design") ink(voice);
     }
+    document.addEventListener("keydown", (e) => {
+      if (
+        e.code === "Space" &&
+        e.target === document.body &&
+        stage === "design" &&
+        !busy &&
+        voice &&
+        !document.body.classList.contains("menu")
+      ) {
+        e.preventDefault();
+        audition();
+      }
+    });
     $("home").onclick = () => visit("design");
     $("clone").onclick = () => {
       fromDesign = false;
       visit("record");
     };
+    new ResizeObserver(() => {
+      if ($("art")) ink(voice);
+    }).observe($("track"));
     go("design");
     run(library);
   </script>

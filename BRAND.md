@@ -1,16 +1,16 @@
 # Resonance
 
-Help builders hear an original synthetic voice before deciding whether to use it. Describe the speaking performance in ordinary words. Use short verbs, and name the difference between a generated preview, a reading of new text, and a conversation.
+A Mac voice studio for people who want to hear how a synthetic voice performs. Put listening first. Name actions in ordinary words. Keep model diagnostics in Compare Voices.
 
-## The studio
+## Layout and controls
 
-- Use the existing paper #f4f5ee, ink #101110 and green #c3f78e. Set the editor on paper with ink text. Green marks the generation action. Use ink for the waveform and Live action. Use #d3471e for the playback cursor. Muted copy uses #585e58 and thin rules use #bfc3ba.
-- Use Helvetica Neue with Helvetica and Arial fallbacks for controls. Voice names use regular Georgia with a serif fallback. Keep body text at 1rem and avoid small uppercase instructions.
-- Lead with the voice name, followed by a full-width seekable audio player above the editor. Let the controls sit on the page. Avoid nested panels. On phones keep the full timeline above stacked controls. Saved voices use three columns.
-- For Kit, draw 440 measured amplitude peaks and allow switching to spectral energy over time. Low frequencies sit at the bottom. The line height is scaled for legibility. Eight RMS energy measurements per sample form its library glyph. Frequency and length labels come from the recording. Play advances a thin line. At rest or with reduced motion the entire plot remains legible.
-- Give controls a visible focus ring. Keep listening and stopping available by keyboard. Pair progress and errors with text. Keep microphone capture in the separate Record flow.
-- Before review, check the no-library state, named recordings, 320px layout, long descriptions, rejected generations, voice persistence, playback, and conversation.
+- Use system type throughout. Titles use semibold, tight tracking and a maximum of 44 px at the default text size. Body text is 15 px, text entry 16 px and metadata 13–14 px.
+- Use white for the workspace, #1d1d1f for labels, #63636b for metadata, #f5f5f7 for grouped fields, #0071e3 for primary actions and #007aff for playback. Reserve #d92c28 for recording. Voice glyph colors differentiate library entries and never communicate a required state alone.
+- Keep saved voices, recording and session controls in the sidebar. At 800 px and below, the sidebar opens from a button, accepts Escape and leaves the full player width available.
+- Center the voice name, player and playback controls. Put the phrase test before voice generation. Use the toolbar for Live. Keep the layout flat. Do not use display serifs, promotional headings, dashboard tiles or colored page backgrounds.
+- Kit is a useful example. Use real waveform peaks grouped to the available width. The track is keyboard seekable. Show elapsed and remaining time. The blue playhead and pause icon indicate playback. Spectrum is optional. The saved voice icon uses eight loudness measurements.
+- Use rounded system controls and subtle hairline separators. Use a reduced-motion fade for transport icons. Keep focus visible for keyboard navigation. Check desktop, 390 px and 320 px widths, keyboard seek, sidebar, recording, new voices, long names and live turns.
 
-## Sources and implementation
+## References and implementation
 
-DesignTaste references included Suno’s short creation prompt, ElevenLabs’ direct voice auditions, Radio Garden’s play surface, and Teenage Engineering’s indexed objects. Resonance uses an original frequency plot and system fonts. No reference assets ship with the product. Layout, controls and canvas live in resonance/studio.html. Frequency features and saved synthetic voices live in resonance/design.py. Local routes live in resonance/studio.py.
+The sidebar, timeline and transport follow the listening workflow of Voice Memos on Mac. The app uses original SVG controls, browser system fonts and measured voice data. The surface and canvas live in resonance/studio.html. The local routes live in resonance/studio.py and signal analysis in resonance/design.py.
