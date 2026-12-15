@@ -135,7 +135,7 @@ class ReferenceSelection(unittest.TestCase):
 
     def test_audition_uses_chosen_source(self):
         import json
-        from unittest.mock import MagicMock, patch
+        from unittest.mock import patch
 
         from resonance.__main__ import main
 
@@ -162,7 +162,7 @@ class ReferenceSelection(unittest.TestCase):
                         str(d / "out.wav"),
                     ],
                 ),
-                patch.dict("sys.modules", {"mlx_audio.tts.utils": MagicMock()}),
+                patch("resonance.backend.load_model"),
                 patch(
                     "resonance.__main__.synth",
                     return_value=(np.ones(24000) * 0.1, [(0.2, 1)]),

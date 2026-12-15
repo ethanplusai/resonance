@@ -64,7 +64,7 @@ def main():
         else:
             lines = [
                 line.strip()
-                for line in a.lines.read_text().splitlines()
+                for line in a.lines.read_text(encoding="utf-8").splitlines()
                 if line.strip()
             ]
             if (
@@ -104,7 +104,7 @@ def main():
             if a.lines is None
             else [
                 line.strip()
-                for line in a.lines.read_text().splitlines()
+                for line in a.lines.read_text(encoding="utf-8").splitlines()
                 if line.strip()
             ]
         )
@@ -112,7 +112,7 @@ def main():
             p.error("Supply nonempty prompts up to 200 characters each")
         a.out.mkdir(mode=0o700, parents=True)
         sf.write(a.out / "reference.wav", x, RATE, subtype="FLOAT")
-        (a.out / "reference.txt").write_text(a.transcript)
+        (a.out / "reference.txt").write_text(a.transcript, encoding="utf-8")
         render(a.out, a.model, lines)
         state = evaluate(a.out, a.verifier, a.asr)
         report(a.out)
@@ -120,9 +120,9 @@ def main():
             "Measured pick:", state["pick"] or "Review manually", a.out / "Listen.html"
         )
     else:
-        cfg = json.loads((a.session / "session.json").read_text())["configs"].get(
-            a.take.upper()
-        )
+        cfg = json.loads((a.session / "session.json").read_text(encoding="utf-8"))[
+            "configs"
+        ].get(a.take.upper())
         if not cfg or not a.text.strip() or len(a.text) > 200:
             p.error("Pick a valid take and 1–200 characters")
         if not Path(cfg["model"]).is_dir():

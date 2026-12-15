@@ -47,7 +47,10 @@ def mix(s, data, send):
     if len(set(paths)) != 3:
         raise ValueError("Choose three different voices.")
     base = weights(data.get("weights"))
-    names = [json.loads((p / "voice.json").read_text())["name"] for p in paths]
+    names = [
+        json.loads((p / "voice.json").read_text(encoding="utf-8"))["name"]
+        for p in paths
+    ]
     s.release()
     model = load_model(str(s.models[0]))
     refs = [
@@ -105,7 +108,9 @@ def mix(s, data, send):
                     "name": f"Blend {i + 1}",
                     "seed": seed,
                     "prompt": " ".join(
-                        json.loads((p / "voice.json").read_text())["prompt"][:200]
+                        json.loads((p / "voice.json").read_text(encoding="utf-8"))[
+                            "prompt"
+                        ][:200]
                         for p, amount in zip(paths, w, strict=True)
                         if amount > 0
                     ),

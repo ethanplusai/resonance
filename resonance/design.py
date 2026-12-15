@@ -70,7 +70,7 @@ def envelope(x):
 
 
 def describe(folder):
-    meta = json.loads((folder / "voice.json").read_text())
+    meta = json.loads((folder / "voice.json").read_text(encoding="utf-8"))
     x, r = sf.read(folder / "reference.wav")
     if r != RATE or x.ndim != 1:
         raise ValueError("Invalid sample")
@@ -88,7 +88,7 @@ def install(root, x, meta, transcript=SCRIPT):
     path = root / secrets.token_hex(8)
     path.mkdir(mode=0o700)
     sf.write(path / "reference.wav", x, RATE)
-    (path / "reference.txt").write_text(transcript)
+    (path / "reference.txt").write_text(transcript, encoding="utf-8")
     (path / "voice.json").write_text(json.dumps(meta))
     return path
 
@@ -104,7 +104,7 @@ def route(s, path, body, send):
         result = []
         for folder in voices(library).values():
             file = folder / "voice.json"
-            meta = json.loads(file.read_text())
+            meta = json.loads(file.read_text(encoding="utf-8"))
             result.append(
                 dict(
                     **meta,
@@ -153,13 +153,18 @@ def route(s, path, body, send):
         if not 8 <= len(prompt) <= 650:
             raise ValueError("Describe a voice in 8–650 characters.")
         if not (s.root / "design").is_dir():
-            raise ValueError("Run resonance-models to install VoiceDesign.")
+            from .backend import WINDOWS
+
+            command = "resonance-models --full" if WINDOWS else "resonance-models"
+            raise ValueError(f"Run {command} to install VoiceDesign.")
         s.release()
         model = load_model(str(s.root / "design"))
 
         from .acoustics import distance, measures
 
-        limits = json.loads(Path(__file__).with_name("ranges.json").read_text())
+        limits = json.loads(
+            Path(__file__).with_name("ranges.json").read_text(encoding="utf-8")
+        )
         candidates = []
         count = 6 if data.get("select") else 3
         for i in range(count):
@@ -224,14 +229,14 @@ def route(s, path, body, send):
         db = data.get("db")
         if db not in [-4, 4]:
             raise ValueError("Choose warmer or brighter.")
-        meta = json.loads((source / "voice.json").read_text())
+        meta = json.loads((source / "voice.json").read_text(encoding="utf-8"))
         meta["name"] = "Warmer" if db < 0 else "Brighter"
         meta["tone_db"] = db
         folder = install(
             draft,
             tone(sf.read(source / "reference.wav")[0], db),
             meta,
-            (source / "reference.txt").read_text(),
+            (source / "reference.txt").read_text(encoding="utf-8"),
         )
         send({"candidate": describe(folder)})
         return
@@ -276,13 +281,13 @@ def route(s, path, body, send):
             or not name.isprintable()
         ):
             raise ValueError("Choose a name other than default.")
-        meta = json.loads((source / "voice.json").read_text())
+        meta = json.loads((source / "voice.json").read_text(encoding="utf-8"))
         meta["name"] = name
         dest = install(
             library,
             sf.read(source / "reference.wav")[0],
             meta,
-            (source / "reference.txt").read_text(),
+            (source / "reference.txt").read_text(encoding="utf-8"),
         )
         send({"candidate": describe(dest)})
         return

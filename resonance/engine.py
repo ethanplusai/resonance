@@ -42,7 +42,7 @@ def synth(model, folder, text, temp, seed):
         text=text,
         lang_code="english",
         ref_audio=str(folder / "reference.wav"),
-        ref_text=(folder / "reference.txt").read_text().strip(),
+        ref_text=(folder / "reference.txt").read_text(encoding="utf-8").strip(),
         temperature=temp,
         max_tokens=400,
         stream=True,
