@@ -88,11 +88,21 @@ class Mirror:
         x = clean_turn(raw)
         first = not self.clips
         if x is None or (first and len(x) < 3 * 16000):
-            return self.info(
-                "Read the entire line clearly in one go."
-                if first
-                else "Skipped a short, quiet or clipped turn."
-            )
+            if raw and not len(raw) % 2:
+                samples = np.frombuffer(raw, dtype="<i2").astype("f") / 32768
+                if (np.abs(samples) > 0.99).mean() > 0.003:
+                    return self.info(
+                        "Audio clipped. Lower the microphone level and try again."
+                    )
+                if samples.std() < 0.004:
+                    return self.info(
+                        "Too quiet. Move closer to the microphone and try again."
+                    )
+            if first:
+                return self.info(
+                    "Read the whole line in one turn. Allow at least 3 seconds of speech after silence is removed."
+                )
+            return self.info("Skipped a short or noisy turn. Try a longer phrase.")
         seconds = len(x) / 16000
         if seconds + self.seconds + len(self.clips) * 0.10 > LIMIT:
             return self.info("This turn was too long for the remaining space.")

@@ -18,8 +18,19 @@ import soundfile as sf
 from .design import install
 from .engine import RATE, synth
 from .environment import gap, render_mix, scene, settings
-from .library import bundle, resolve, unpack, voices
+from .library import bundle, portable_mix, resolve, unpack, voices
 from .prosody import shape
+
+
+def voice_settings(folder):
+    meta = json.loads((folder / "voice.json").read_text(encoding="utf-8"))
+    if isinstance(meta, dict) and meta.get("recipeId") in (
+        "standard",
+        "large",
+        "alternate",
+    ):
+        return portable_mix(meta.get("mix", {}))
+    return {}
 
 
 class Speaker:
@@ -28,14 +39,16 @@ class Speaker:
         self.library = models.parent / "voices"
         self.model = None
         self.previous = None
+        self.checkpoint = "q0.6"
 
     def speak(self, voice, text, params=None, scene_id=None):
         if scene_id is not None:
             if params is not None or voice is not None:
                 raise ValueError("Use a saved scene or a voice with settings.")
             voice, params = scene(self.models, scene_id)
-        cfg = settings(params if params is not None else {})
-        raw = self.perform(resolve(self.library, voice), text, cfg)
+        folder = resolve(self.library, voice)
+        cfg = settings(params if params is not None else voice_settings(folder))
+        raw = self.perform(folder, text, cfg)
         return render_mix(self.models, raw, cfg)
 
     def perform(self, folder, text, cfg):
@@ -43,14 +56,23 @@ class Speaker:
             return self.render(folder, text, cfg["performance"])
         return self.render(folder, text, cfg["performance"], cfg)
 
-    def render(self, folder, text, performance="standard", controls=None):
+    def render(
+        self, folder, text, performance="standard", controls=None, *, recipe=None
+    ):
         controls = controls or settings({"performance": performance})
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
             raise ValueError("Use 1–1500 characters.")
-        if self.model is None:
-            from .backend import load_model
+        from .optimize import preferred
 
-            self.model = load_model(str(self.models / "q0.6"))
+        recipe = recipe or preferred(folder, self.models)
+        if self.model is None or recipe.model != self.checkpoint:
+            from .backend import clear_cache, load_model
+
+            self.model = None
+            self.previous = None
+            clear_cache()
+            self.model = load_model(str(self.models / recipe.model))
+            self.checkpoint = recipe.model
         # Do not reuse MLX's approximate reference cache across voices.
         identity = (folder / "reference.wav").read_bytes()
         if self.previous != identity:
@@ -71,13 +93,17 @@ class Speaker:
                 )
                 if end < 1:
                     raise ValueError("Use shorter words.")
-                temp = {"conversation": 0.62, "measured": 0.22}.get(performance, 0.3)
+                temp = {"conversation": 0.62, "measured": 0.22}.get(
+                    performance, recipe.temperature
+                )
                 x, _ = synth(
                     self.model,
                     folder,
                     sentence[:end],
                     temp,
-                    41 if performance == "standard" else 41 + len(audio),
+                    recipe.seed
+                    if performance == "standard"
+                    else recipe.seed + len(audio),
                 )
                 if not np.isfinite(x).all() or x.std() < 0.001:
                     raise ValueError("Unusable speech.")
@@ -217,6 +243,11 @@ def main():
                     "seed": meta["seed"],
                     "name": name,
                     "source": "imported",
+                    **(
+                        {"recipeId": meta["recipeId"], "mix": voice_settings(folder)}
+                        if meta.get("recipeId") in ("standard", "large", "alternate")
+                        else {}
+                    ),
                 },
                 (folder / "reference.txt").read_text(encoding="utf-8"),
             )
@@ -242,7 +273,7 @@ def main():
         config = (
             json.loads(args.settings.read_text(encoding="utf-8"))
             if args.settings
-            else {}
+            else voice_settings(folder)
         )
         cfg = saved if args.scene else settings(config.get("settings", config))
         raw = render_mix(

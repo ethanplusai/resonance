@@ -35,6 +35,11 @@ OLLAMA = "http://127.0.0.1:11434/api/"
 
 
 DESIGN_PATHS = (
+    "/match",
+    "/take",
+    "/keep-match",
+    "/recreate",
+    "/transfer",
     "/import",
     "/recording",
     "/tone",
@@ -234,6 +239,7 @@ def answer(history, brain, scenario=""):
 
 class Studio:
     def __init__(self, root, session, brain):
+        self.match = None
         self.mirror = None
         self.root = root
         self.folder = session
@@ -343,6 +349,7 @@ class Studio:
         return text
 
     def release(self):
+        self.match = None
         mirror.clear(self)
         self.dry = None
         self.active = self.model = self.reader = None
@@ -442,6 +449,15 @@ class Studio:
         if target == current:
             return None, "That voice is already selected."
         candidate = describe(target)
+        if self.active == "V":
+            from .backend import load_model
+            from .optimize import preferred
+
+            recipe = preferred(target, self.root)
+            path = str(self.root / recipe.model)
+            if self.configs["V"].get("model", str(self.models[0])) != path:
+                self.model = load_model(path)
+            self.configs["V"].update(model=path, temp=recipe.temperature)
         self.live_ref = live_reference(target, self.folder)
         self.speaker_folder = target
         self.last_take = None
@@ -502,7 +518,15 @@ class Studio:
             (self.folder / "clean.wav").unlink(missing_ok=True)
             sf.write(self.folder / "reference.wav", resample_poly(x, 3, 2), RATE)
             shutil.copyfile(self.folder / "reference.wav", self.folder / "capture.wav")
-            send({"transcript": text, "reference": clip(self.folder / "reference.wav")})
+            from .optimize import diagnostics
+
+            send(
+                {
+                    "transcript": text,
+                    "reference": clip(self.folder / "reference.wav"),
+                    "diagnostics": diagnostics(x),
+                }
+            )
         elif path == "/compare":
             if (self.folder / "capture.wav").exists():
                 shutil.copyfile(
