@@ -1,4 +1,4 @@
-# Resonance | private beta review
+# Resonance | early release evaluation
 
 ## What to demonstrate
 
@@ -40,10 +40,10 @@ Exploratory synthesis with cumulative synthetic clips and two seeds per length y
 
 The middle Samantha sample scored lower twice. Avoid “gets better every second.” A worthwhile next experiment is a blind comparison of the first and latest references using identical unseen lines, then letting the user restore the preferred one.
 
-## Public release gates
+## Further validation
 
 - Repeat the README on a clean Apple Silicon Mac without developer caches. Measure cold startup, peak memory and warm end-of-speech to audible reply at median and 95th percentile. Check permission denial, interrupted downloads, sleep and restart.
 - Use consenting human testers across accents, microphones and noisy rooms. Test overlapping speakers, replay, ASR errors, false rejections and unwanted capture. Verify that a failed challenge never writes a profile and that a bystander cannot silently replace the reference. Treat the current checks as friction only.
 - Ask first-time users to create a speaker, hear the change, save and use the voice in another app without coaching. Track task completion, time and whether they understand what a pack contains.
 - Review code, model terms and third-party audio separately. The MIT license covers project code. Confirm provenance and redistribution permissions for all 26 synthetic references and seven ambience beds, including [asset notes](resonance/ambience/README.md). Confirm the [VoiceDesign weights](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit) and each downloaded dependency against the release manifest. Pin model revisions before promising reproducibility.
-- Repeat the secret and personal-audio review on the final combined history, check packaged assets, add a reporting contact and test upgrade paths. Keep the repository private until reviewed. No public release or independent safety assessment is implied.
+- Repeat the secret and personal-audio review before each release, check packaged assets and test upgrade paths. This evaluation is not an independent safety assessment.
