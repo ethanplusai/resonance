@@ -870,6 +870,139 @@
       background: transparent;
       border: 0;
     }
+    #sound {
+      margin-top: 16px;
+      border-block: 1px solid var(--rule);
+      padding: 9px 0;
+    }
+    .soundbar,
+    .mKnob {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #sound select {
+      background: var(--soft);
+      border: none;
+      border-radius: 10px;
+      padding: 8px;
+      font: inherit;
+      font-size: 14px;
+      color: var(--ink);
+      max-width: 100%;
+      min-width: 0;
+    }
+    #sound .soundbar > label {
+      flex: 1;
+      font-size: 15px;
+    }
+    #sound button,
+    #separation button,
+    #liveBed {
+      font-size: 14px;
+      color: var(--blue);
+    }
+    #spacePanel {
+      padding: 8px 0;
+    }
+    #spacePanel .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin: 15px 0;
+    }
+    #spacePanel .pair label {
+      font-size: 14px;
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+    }
+    .mKnob {
+      display: grid;
+      grid-template-columns: 125px 1fr 40px;
+      padding: 5px 0;
+      font-size: 14px;
+      font-weight: 450;
+    }
+    .mKnob input {
+      accent-color: var(--blue);
+      width: 100%;
+      min-width: 0;
+    }
+    .mKnob output {
+      text-align: right;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    #sound small,
+    #roomHint,
+    #separation small {
+      display: block;
+      font-size: 13px;
+      line-height: 1.5;
+      color: var(--secondary);
+      margin: 8px 0;
+      overflow-wrap: anywhere;
+    }
+    #sound .soundbar input {
+      flex: 1;
+      width: 120px;
+      min-width: 90px;
+      background: var(--soft);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+    }
+    #sound #mixerBtn,
+    #sound #sceneSave,
+    #sound #roomSave {
+      padding-inline: 12px;
+      background: #0071e311;
+      border-radius: 20px;
+    }
+    #sound .actions {
+      gap: 12px;
+      align-items: center;
+    }
+    #sound audio {
+      width: 100%;
+      height: 38px;
+      margin: 10px 0;
+    }
+    #separation {
+      margin: 10px 0;
+    }
+    #separation .actions {
+      gap: 10px;
+    }
+    #separation [aria-pressed="true"] {
+      font-weight: 600;
+      background: var(--soft);
+    }
+    #sound #environment {
+      max-width: 45%;
+    }
+    #sound #scenes {
+      max-width: 52%;
+    }
+    @media (max-width: 450px) {
+      #sound .soundbar {
+        gap: 5px;
+      }
+      #sound .soundbar > label {
+        font-size: 14px;
+      }
+      #sound #environment {
+        max-width: 42%;
+      }
+      .mKnob {
+        grid-template-columns: 101px 1fr 30px;
+      }
+      #sound #scenes {
+        max-width: 100%;
+      }
+    }
   </style>
   <main>
     <div id="shade"></div>
@@ -1120,6 +1253,97 @@
                 >Speak
               </button>
             </div>
+            <div id="sound">
+              <div class="soundbar">
+                <label for="environment">Environment</label
+                ><select id="environment">
+                  <option value="studio">Studio · silent</option>
+                  <option value="home">Quiet home</option>
+                  <option value="office">Office</option>
+                  <option value="kitchen">Kitchen</option>
+                  <option value="cafe">Coffee shop</option>
+                  <option value="car">Car</option>
+                  <option value="outdoors">Outdoors</option>
+                  <option value="construction">Construction</option>
+                </select>
+                <button
+                  id="mixerBtn"
+                  aria-expanded="false"
+                  aria-controls="spacePanel"
+                >
+                  Mix
+                </button>
+              </div>
+              <div id="spacePanel" hidden>
+                <div class="soundbar">
+                  <select id="scenes" aria-label="Saved setups">
+                    <option value="">Load a setup…</option></select
+                  ><button id="bedListen">Listen to room</button
+                  ><button id="neutral">Reset mix</button>
+                </div>
+                <div class="pair">
+                  <label
+                    >Delivery<select id="performance">
+                      <option value="standard">Standard</option>
+                      <option value="conversation">Conversational</option>
+                      <option value="measured">Measured</option>
+                    </select></label
+                  >
+                  <label
+                    >Microphone<select id="micType">
+                      <option value="clean">Clean</option>
+                      <option value="warm">Warm</option>
+                      <option value="laptop">Laptop</option>
+                      <option value="phone">Phone</option>
+                    </select></label
+                  >
+                </div>
+                <div id="knobs"></div>
+                <label class="check"
+                  ><input type="checkbox" id="adapt" />Lift voice level and
+                  brightness in louder surroundings</label
+                >
+                <div class="actions">
+                  <button id="roomCapture">Record ambience</button
+                  ><button id="roomUpload">Import WAV</button
+                  ><button id="clap">Measure decay</button>
+                </div>
+                <input type="file" accept=".wav" hidden id="roomFile" />
+                <div id="roomReview" hidden>
+                  <audio controls id="roomPlayer"></audio>
+                  <div class="soundbar">
+                    <input
+                      id="roomName"
+                      maxlength="48"
+                      placeholder="Name this recording"
+                      aria-label="Room name"
+                    /><button id="roomSave">Save room</button>
+                  </div>
+                </div>
+                <p id="roomHint" role="status">
+                  For room tone, record 5–30 seconds without speech. For decay,
+                  clap once after a second of silence. Use headphones in
+                  conversation.
+                </p>
+                <div class="soundbar" id="sceneStore">
+                  <input
+                    id="sceneName"
+                    maxlength="48"
+                    placeholder="Name this setup"
+                    aria-label="Setup name"
+                  /><button id="sceneSave">Save setup</button
+                  ><button id="sceneExport">Export JSON</button>
+                </div>
+                <small id="sceneKey"></small>
+              </div>
+              <div class="actions" id="compareMix" hidden>
+                <button id="dryAgain">Dry voice</button
+                ><button id="wetAgain">Play mix</button
+                ><button id="stopSound">Stop</button
+                ><small id="mixNote">Same take</small>
+              </div>
+            </div>
+
             <div class="actions">
               <button id="preferred">Use for Reader</button
               ><button id="pack">Export Voice</button
@@ -1221,8 +1445,25 @@
           <canvas width="1200" height="160"></canvas
           ><button class="main" id="mic">Record</button>
           <div id="review" hidden>
-            <audio controls id="ref"></audio
-            ><label for="words">Check the exact words you spoke</label
+            <audio controls id="ref"></audio>
+            <div id="separation">
+              <button id="isolate">Separate speech from noise</button>
+              <div id="isoReview" hidden>
+                <div class="actions">
+                  <button id="cleanPlay">Clean voice</button
+                  ><button id="removedPlay">Removed sound</button>
+                </div>
+                <label class="check"
+                  ><input type="checkbox" id="useClean" />Use cleaned voice for
+                  saving and model tests</label
+                >
+                <small
+                  >Listen for lost syllables or remaining voices. Noise removal
+                  can leave speech in either track.</small
+                >
+              </div>
+            </div>
+            <label for="words">Check the exact words you spoke</label
             ><textarea id="words" maxlength="800" rows="3"></textarea>
             <label class="check"
               ><input id="consent" type="checkbox" />I have permission to save
@@ -1259,6 +1500,7 @@
       <section id="live" hidden>
         <h1>Live Conversation</h1>
         <p id="details"></p>
+        <button hidden id="liveBed">Mute environment</button>
         <small id="timing"></small>
         <article>
           <div id="log" aria-live="polite"></div>
@@ -1393,7 +1635,7 @@
       $("brief").readOnly = value;
       $("tone").disabled = value;
       for (const b of document.querySelectorAll(
-        "button, #channels select, #channels input",
+        "button, #channels select, #channels input, #sound input, #sound select, #useClean",
       ))
         if (!["quit", "cut"].includes(b.id)) b.disabled = value;
     }
@@ -1460,8 +1702,9 @@
       const mic = await navigator.mediaDevices.getUserMedia({
         audio: {
           channelCount: 1,
-          echoCancellation: true,
-          noiseSuppression: true,
+          echoCancellation: mode !== "ambience",
+          noiseSuppression: mode !== "ambience",
+          autoGainControl: mode !== "ambience",
         },
       });
       stream = mic;
@@ -1495,6 +1738,24 @@
           dt = x.length / ctx.sampleRate;
         frames.push(x);
         samples += x.length;
+        if (mode === "ambience") {
+          const t = samples / ctx.sampleRate,
+            clapping = roomMode === "clap";
+          if (++ticks % 12 === 0)
+            $("roomHint").textContent =
+              (clapping
+                ? t < 1
+                  ? "Wait…"
+                  : t < 2
+                    ? "Clap once now"
+                    : "Let it fade…"
+                : "Listening to the room…") +
+              " " +
+              t.toFixed(1) +
+              " s";
+          if (t >= (clapping ? 4 : 29.9)) finishRoom();
+          return;
+        }
         if (++ticks % 9 === 0) draw(level);
         if (mode === "record") {
           $("timer").textContent =
@@ -1546,6 +1807,7 @@
         status("Transcribing locally…");
         await post("record", encode(), (e) => {
           if (e.reference) {
+            resetIsolation();
             $("ref").src = e.reference;
             $("review").hidden = false;
             $("consent").checked = false;
@@ -1604,13 +1866,21 @@
       });
     function play(url, b) {
       preview.pause();
+      $("roomPlayer").pause();
+      $("bedListen").textContent = "Listen to room";
       document
         .querySelectorAll(".playing")
         .forEach((n) => n.classList.remove("playing"));
       preview.src = url;
       b.classList.add("playing");
-      preview.onended = () => b.classList.remove("playing");
-      preview.play();
+      preview.onended = () => {
+        b.classList.remove("playing");
+        $("bedListen").textContent = "Listen to room";
+      };
+      preview.play().catch((e) => {
+        if (e.name !== "AbortError")
+          $("error").textContent = "Playback failed. Try again.";
+      });
     }
     $("original").onclick = () => play($("ref").src, $("original"));
     $("reveal").onclick = () => {
@@ -1669,6 +1939,7 @@
     }
     function endLive() {
       live = false;
+      muteBed();
       stopMic();
       $("start").textContent = "Start Conversation";
       $("start").classList.remove("hot");
@@ -1686,6 +1957,7 @@
           return;
         }
         await capture("live");
+        startBed();
         live = true;
         listen();
         $("start").classList.add("hot");
@@ -1709,7 +1981,7 @@
       );
       const src = ctx.createBufferSource();
       src.buffer = b;
-      src.connect(ctx.destination);
+      src.connect(voiceBus || ctx.destination);
       next = Math.max(ctx.currentTime + 0.035, next);
       src.start(next);
       next += b.duration;
@@ -1780,6 +2052,7 @@
     };
     $("back").onclick = () => {
       endLive();
+      stopBus();
       go(fromDesign ? "design" : "audition");
       if (fromDesign) ink(voice);
     };
@@ -1788,6 +2061,7 @@
         endLive();
         preview.pause();
         $("ref").pause();
+        stopBus();
         await post("clear");
         location.reload();
       });
@@ -1796,11 +2070,14 @@
       endLive();
       preview.pause();
       $("ref").pause();
+      stopBus();
+      $("roomPlayer").pause();
       await post("quit");
       document.querySelector("main").textContent =
         "Studio closed. You can close this tab.";
     };
     window.onpagehide = () => {
+      stopBus();
       stopMic();
       halt();
     };
@@ -1898,6 +2175,7 @@
     };
     let ratio = 0;
     function resetAudio() {
+      $("bedListen").textContent = "Listen to room";
       document
         .querySelectorAll(".playing")
         .forEach((el) => el.classList.remove("playing"));
@@ -1997,6 +2275,9 @@
         });
       });
     function selectVoice(v, draft = false) {
+      dropTake();
+      $("sceneKey").textContent = "";
+      $("scenes").value = "";
       $("preferred").hidden = !v || draft;
       $("preferred").textContent =
         preferred === v?.key ? "Reader Voice ✓" : "Use for Reader";
@@ -2134,7 +2415,12 @@
       const a = document.createElement("a");
       const url = URL.createObjectURL(
         new Blob([Uint8Array.from(atob(raw), (c) => c.charCodeAt(0))], {
-          type: ext === "zip" ? "application/zip" : "audio/wav",
+          type:
+            ext === "json"
+              ? "application/json"
+              : ext === "zip"
+                ? "application/zip"
+                : "audio/wav",
         }),
       );
       a.href = url;
@@ -2234,26 +2520,31 @@
       run(async () => {
         resetAudio();
         status("Rendering your line…");
-        await req("read", { ...refKey(), text: $("copy").value }, (e) => {
-          if (e.reading) {
-            preview.ontimeupdate = null;
-            play(e.reading, $("say"));
-            $("saveLine").hidden = false;
-            $("saveLine").onclick = () =>
-              download(e.reading.split(",")[1], "wav");
-            status("Generated with the selected voice.");
-          }
-        });
+        dropTake();
+        await req(
+          "read",
+          { ...refKey(), text: $("copy").value, settings: config() },
+          (e) => {
+            if (e.dry) rawTake = e.dry;
+            if (e.reading) {
+              hearMix(e.reading);
+              status("Change the mix and press Play mix to reuse this take.");
+            }
+          },
+        );
       });
     $("talk").onclick = () =>
       run(async () => {
         resetAudio();
         await context();
         status("Preparing the voice…");
-        await req("use", refKey(), (e) => {
+        dropTake();
+        await prepareBus();
+        await req("use", { ...refKey(), settings: config() }, (e) => {
           if (e.preparing) status("Loading local chat and speech models…");
           if (e.brain) {
             fromDesign = true;
+            startBed();
             go("live");
             $("log").replaceChildren();
             $("details").textContent =
@@ -2265,6 +2556,8 @@
         });
       });
     function visit(name) {
+      stopBus();
+      $("roomPlayer").pause();
       endLive();
       resetAudio();
       $("ref").pause();
@@ -2290,6 +2583,7 @@
     }
     function captureReview(e) {
       if (!e.reference) return;
+      resetIsolation();
       $("ref").src = e.reference;
       $("consent").checked = false;
       $("recordName").value = "";
@@ -2307,6 +2601,7 @@
       menu(false);
       if (recording) stopMic();
       resetAudio();
+      stopBus();
       $("newDialog").showModal();
     };
     $("cancelNew").onclick = () => $("newDialog").close();
@@ -2469,7 +2764,398 @@
     new ResizeObserver(() => {
       if ($("art")) ink(voice);
     }).observe($("track"));
+    const knobs = {
+      level: ["Background", 22],
+      size: ["Room size", 35],
+      reverb: ["Reflections", 0],
+      distance: ["Mic distance", 0],
+      variation: ["Variation", 25],
+    };
+    let rawTake = "",
+      wetTake = "",
+      bedSource = null,
+      voiceBus = null,
+      roomMode = "",
+      setups = [],
+      roomCache = null,
+      cleanTake = "",
+      residual = "",
+      capturing = false;
+    for (const [k, [title, value]] of Object.entries(knobs)) {
+      const label = document.createElement("label");
+      label.className = "mKnob";
+      label.innerHTML =
+        title +
+        '<input id="' +
+        k +
+        '" type="range" min="0" max="100" value="' +
+        value +
+        '"><output>' +
+        value +
+        "</output>";
+      $("knobs").append(label);
+    }
+    function config() {
+      const v = {
+        environment: $("environment").value,
+        mic: $("micType").value,
+        performance: $("performance").value,
+        adapt: $("adapt").checked,
+      };
+      for (const k in knobs) v[k] = Number($(k).value);
+      return v;
+    }
+    function updateOptions(cfg) {
+      $("environment").value = cfg.environment;
+      $("performance").value = cfg.performance;
+      $("micType").value = cfg.mic;
+      $("adapt").checked = cfg.adapt;
+      for (const k in knobs) {
+        $(k).value = cfg[k];
+        $(k).nextElementSibling.textContent = cfg[k];
+      }
+      dropTake();
+    }
+    function dropTake() {
+      rawTake = wetTake = "";
+      $("compareMix").hidden = $("saveLine").hidden = true;
+    }
+    function resetIsolation() {
+      cleanTake = residual = "";
+      $("isoReview").hidden = true;
+      $("isolate").hidden = false;
+      $("useClean").checked = false;
+    }
+    $("isolate").onclick = () =>
+      run(async () => {
+        $("ref").pause();
+        status("Separating speech on this Mac…");
+        await post("isolate", "", (e) => {
+          if (e.clean) {
+            cleanTake = e.clean;
+            residual = e.removed;
+            $("isoReview").hidden = false;
+            $("isolate").hidden = true;
+          }
+        });
+        status("Compare the tracks. Your original is still selected.");
+      });
+    $("cleanPlay").onclick = () => {
+      $("ref").pause();
+      play(cleanTake, $("cleanPlay"));
+    };
+    $("removedPlay").onclick = () => {
+      $("ref").pause();
+      play(residual, $("removedPlay"));
+    };
+    $("ref").onplay = () => preview.pause();
+    $("roomPlayer").onplay = () => preview.pause();
+    $("useClean").onchange = () =>
+      run(async () => {
+        const check = $("useClean");
+        try {
+          await req("isolate-use", { clean: check.checked });
+          status(
+            check.checked
+              ? "Cleaned reference selected."
+              : "Original reference selected.",
+          );
+        } catch (error) {
+          check.checked = !check.checked;
+          throw error;
+        }
+      });
+    function dirty() {
+      $("scenes").value = "";
+      $("sceneKey").textContent = "";
+      if (rawTake) {
+        wetTake = "";
+        $("saveLine").hidden = true;
+        $("mixNote").textContent = "Play mix to hear changes";
+      }
+    }
+    for (const k in knobs)
+      $(k).oninput = () => {
+        $(k).nextElementSibling.textContent = $(k).value;
+        dirty();
+      };
+    $("micType").onchange = $("adapt").onchange = dirty;
+    $("performance").onchange = () => {
+      dirty();
+      dropTake();
+      status("Press Speak to render this delivery.");
+    };
+    $("environment").onchange = () => {
+      dirty();
+      if ($("environment").value !== "studio") openMix(true);
+    };
+    function openMix(expand) {
+      $("spacePanel").hidden = !expand;
+      $("mixerBtn").setAttribute("aria-expanded", String(expand));
+      $("mixerBtn").textContent = expand ? "Close" : "Mix";
+    }
+    $("mixerBtn").onclick = () => openMix($("spacePanel").hidden);
+    $("neutral").onclick = () => {
+      $("environment").value = "studio";
+      $("micType").value = "clean";
+      $("adapt").checked = false;
+      for (const k in knobs) {
+        $(k).value = knobs[k][1];
+        $(k).oninput();
+      }
+      status("Dry voice. Delivery unchanged.");
+    };
+    function hearMix(url) {
+      wetTake = url;
+      preview.ontimeupdate = null;
+      play(url, $("wetAgain"));
+      $("compareMix").hidden = $("saveLine").hidden = false;
+      $("saveLine").onclick = () => download(wetTake.split(",")[1], "wav");
+      $("mixNote").textContent = "Same take";
+    }
+    $("dryAgain").onclick = () => play(rawTake, $("dryAgain"));
+    $("stopSound").onclick = () => resetAudio();
+    $("wetAgain").onclick = () =>
+      run(async () => {
+        if (wetTake) return hearMix(wetTake);
+        await req("remix", { settings: config() }, (e) => {
+          if (e.mixed) hearMix(e.mixed);
+        });
+      });
+    async function roomData() {
+      let output;
+      await req("room-preview", { settings: config() }, (e) => {
+        if (e.bed) output = e;
+      });
+      return output;
+    }
+    $("bedListen").onclick = () =>
+      run(async () => {
+        if (!preview.paused) {
+          resetAudio();
+          $("bedListen").textContent = "Listen to room";
+          return;
+        }
+        if (config().environment === "studio" || !config().level)
+          throw Error("Choose a room and raise Background first.");
+        const data = await roomData();
+        preview.ontimeupdate = null;
+        play(data.bed, $("bedListen"));
+        $("bedListen").textContent = "Stop room";
+      });
+    async function prepareBus() {
+      stopBus();
+      await context();
+      const v = config();
+      if (
+        v.environment === "studio" &&
+        !v.reverb &&
+        !v.distance &&
+        v.mic === "clean"
+      )
+        return;
+      const data = await roomData();
+      const decoded = (raw) =>
+        ctx.decodeAudioData(
+          Uint8Array.from(atob(raw.split(",")[1]), (x) => x.charCodeAt(0))
+            .buffer,
+        );
+      if (data.ir) {
+        const con = ctx.createConvolver();
+        con.normalize = false;
+        const buffer = await decoded(data.ir);
+        const gain = ctx.createGain();
+        gain.gain.value = (data.gain * 24000) / ctx.sampleRate;
+        con.buffer = buffer;
+        con.connect(gain);
+        gain.connect(ctx.destination);
+        voiceBus = con;
+      }
+      if (v.environment !== "studio" && v.level)
+        roomCache = await decoded(data.bed);
+      $("liveBed").hidden = !roomCache;
+    }
+    function startBed() {
+      if (!roomCache || bedSource) return;
+      bedSource = ctx.createBufferSource();
+      bedSource.loop = true;
+      bedSource.buffer = roomCache;
+      bedSource.connect(ctx.destination);
+      bedSource.start();
+      $("liveBed").textContent = "Mute environment";
+    }
+    function muteBed() {
+      if (bedSource) {
+        bedSource.stop();
+        bedSource.disconnect();
+        bedSource = null;
+      }
+      $("liveBed").textContent = "Hear environment";
+    }
+    function stopBus() {
+      muteBed();
+      voiceBus?.disconnect();
+      voiceBus = null;
+      roomCache = null;
+      $("liveBed").hidden = true;
+    }
+    $("liveBed").onclick = () => (bedSource ? muteBed() : startBed());
+    function addRoom(room) {
+      $("environment").add(new Option(room.name, room.key));
+    }
+    function addScene(s) {
+      setups.push(s);
+      $("scenes").add(new Option(s.name, s.key));
+    }
+    async function fetchRooms() {
+      await post("rooms", "", (e) => {
+        if (e.rooms) {
+          e.rooms.forEach(addRoom);
+          e.scenes.forEach(addScene);
+        }
+      });
+    }
+    $("scenes").onchange = () =>
+      run(async () => {
+        const s = setups.find((v) => v.key === $("scenes").value);
+        if (!s) return;
+        await loadVoice(s.voice);
+        updateOptions(s.settings);
+        $("scenes").value = s.key;
+        $("sceneKey").textContent = "Local API scene · " + s.key;
+        status("Setup loaded. Press Speak to try it.");
+      });
+    for (const action of ["Save", "Export"])
+      $("scene" + action).onclick = () =>
+        run(async () => {
+          if (!voice || voice.draft)
+            throw Error("Save your voice before saving its setup.");
+          await req(
+            "scene-" + action.toLowerCase(),
+            {
+              voice: voice.key,
+              settings: config(),
+              name: $("sceneName").value,
+            },
+            (e) => {
+              if (e.file) download(e.file, "json");
+              if (e.scene) {
+                addScene(e.scene);
+                $("scenes").value = e.scene.key;
+                $("sceneKey").textContent = "Local API scene · " + e.scene.key;
+                $("sceneName").value = "";
+                status("Saved voice and room settings on this Mac.");
+              }
+            },
+          );
+        });
+    function captureLock(on) {
+      capturing = on;
+      for (const e of document.querySelectorAll("button,select,input,textarea"))
+        if (e.id !== "quit") e.disabled = on;
+      if (on) $(roomMode === "clap" ? "clap" : "roomCapture").disabled = false;
+      $("cut").disabled = true;
+    }
+    async function startRoom(mode) {
+      if (capturing) {
+        finishRoom();
+        return;
+      }
+      if (busy) return;
+      $("error").textContent = "";
+      roomMode = mode;
+      captureLock(true);
+      $("roomPlayer").pause();
+      $("roomReview").hidden = true;
+      try {
+        await capture("ambience");
+        $(mode === "clap" ? "clap" : "roomCapture").textContent = "Stop";
+      } catch (e) {
+        stopMic();
+        captureLock(false);
+        $("error").textContent = e.message;
+      }
+    }
+    function finishRoom() {
+      if (!capturing) return;
+      const mode = roomMode;
+      stopMic();
+      captureLock(false);
+      roomMode = "";
+      $("roomCapture").textContent = "Record ambience";
+      $("clap").textContent = "Measure decay";
+      $("roomHint").textContent = "Capture ended.";
+      const pcm = encode();
+      run(() => post(mode, pcm, reviewRoom));
+    }
+    function reviewRoom(e) {
+      if (e.captured) {
+        $("roomReview").hidden = false;
+        $("roomPlayer").src = e.captured;
+        $("roomHint").textContent =
+          "Listen for private speech before saving this recording locally.";
+      }
+      if (e.calibration) {
+        $("size").value = e.calibration.size;
+        $("size").oninput();
+        if (!$("reverb").valueAsNumber) {
+          $("reverb").value = 30;
+          $("reverb").oninput();
+        }
+        $("roomHint").textContent =
+          "Estimated decay " +
+          e.calibration.seconds +
+          " s. Room size adjusted. This is an approximation.";
+      }
+    }
+    $("roomCapture").onclick = () => startRoom("room-capture");
+    $("clap").onclick = () => startRoom("clap");
+    $("roomUpload").onclick = () => {
+      $("roomFile").value = "";
+      $("roomFile").click();
+    };
+    $("roomFile").onchange = () =>
+      run(async () => {
+        const f = $("roomFile").files[0];
+        if (!f) return;
+        if (!f.name.toLowerCase().endsWith(".wav") || f.size > 24000000)
+          throw Error("Choose a WAV up to 24 MB.");
+        const buf = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(
+          await f.arrayBuffer(),
+        );
+        if (buf.duration < 5 || buf.duration > 30)
+          throw Error("Choose 5–30 seconds of ambience.");
+        const x = new Float32Array(buf.length);
+        for (let j = 0; j < buf.numberOfChannels; j++) {
+          const ch = buf.getChannelData(j);
+          for (let i = 0; i < x.length; i++)
+            x[i] += ch[i] / buf.numberOfChannels;
+        }
+        await post(
+          "room-capture",
+          Int16Array.from(x, (v) => 32767 * Math.max(-1, Math.min(1, v))),
+          reviewRoom,
+        );
+      });
+    $("roomSave").onclick = () =>
+      run(async () => {
+        await req("room-save", { name: $("roomName").value }, (e) => {
+          if (e.room) {
+            addRoom(e.room);
+            $("environment").value = e.room.key;
+            $("roomPlayer").pause();
+            $("roomReview").hidden = true;
+            $("roomName").value = "";
+            dirty();
+            $("roomHint").textContent = "Room saved locally and selected.";
+          }
+        });
+      });
+
     go("design");
-    run(library);
+    run(async () => {
+      await library();
+      await fetchRooms();
+    });
   </script>
 </html>

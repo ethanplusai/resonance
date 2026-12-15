@@ -322,7 +322,12 @@ def route(s, path, body, send):
                     }
                 )
             return
-        audio = s.reader.render(source, text)
+        from .environment import render_mix, settings, uri
+
+        cfg = settings(data.get("settings", {}))
+        s.dry = s.reader.render(source, text, performance=cfg["performance"])
+        audio = render_mix(s.root, s.dry, cfg)
+        send({"dry": uri(s.dry)})
         send({"reading": "data:audio/wav;base64," + base64.b64encode(audio).decode()})
         return
     s.release()
@@ -330,5 +335,10 @@ def route(s, path, body, send):
         shutil.copyfile(source / name, s.folder / name)
     s.configs = {"V": {"model": str(s.models[0]), "temp": 0.3}}
     if path == "/use":
+        from .environment import settings
+
+        s.configs["V"]["performance"] = settings(data.get("settings", {}))[
+            "performance"
+        ]
         s.handle("/choose", b"V", send)
         return

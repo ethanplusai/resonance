@@ -17,6 +17,7 @@ import soundfile as sf
 
 from .design import install
 from .engine import RATE, synth
+from .environment import render_mix, scene, settings
 from .library import bundle, resolve, unpack, voices
 
 
@@ -27,7 +28,16 @@ class Speaker:
         self.model = None
         self.previous = None
 
-    def render(self, folder, text):
+    def speak(self, voice, text, params=None, scene_id=None):
+        if scene_id is not None:
+            if params is not None or voice is not None:
+                raise ValueError("Use a saved scene or a voice with settings.")
+            voice, params = scene(self.models, scene_id)
+        cfg = settings(params if params is not None else {})
+        raw = self.render(resolve(self.library, voice), text, cfg["performance"])
+        return render_mix(self.models, raw, cfg)
+
+    def render(self, folder, text, performance="standard"):
         if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1500:
             raise ValueError("Use 1–1500 characters.")
         if self.model is None:
@@ -40,7 +50,12 @@ class Speaker:
             getattr(self.model, "_icl_cache", {}).clear()
             self.previous = identity
         audio = []
-        for sentence in re.split(r"(?<=[.!?])\s+", text.strip()):
+        lines = (
+            [text.strip()]
+            if performance == "conversation"
+            else re.split(r"(?<=[.!?])\s+", text.strip())
+        )
+        for sentence in lines:
             while sentence:
                 end = (
                     len(sentence)
@@ -49,10 +64,17 @@ class Speaker:
                 )
                 if end < 1:
                     raise ValueError("Use shorter words.")
-                x, _ = synth(self.model, folder, sentence[:end], 0.3, 41)
+                temp = {"conversation": 0.62, "measured": 0.22}.get(performance, 0.3)
+                x, _ = synth(
+                    self.model,
+                    folder,
+                    sentence[:end],
+                    temp,
+                    41 if performance == "standard" else 41 + len(audio),
+                )
                 if not np.isfinite(x).all() or x.std() < 0.001:
                     raise ValueError("Unusable speech.")
-                audio.extend([x, np.zeros(3600)])
+                audio.extend([x, np.zeros(6720 if performance == "measured" else 3600)])
                 sentence = sentence[end:].strip()
         wav = io.BytesIO()
         y = np.concatenate(audio[:-1])
@@ -95,8 +117,11 @@ class API(BaseHTTPRequestHandler):
             ):
                 return self.send_error(400)
             engine = self.server.engine
-            result = engine.render(
-                resolve(engine.library, data.get("voice")), data.get("input")
+            result = engine.speak(
+                data.get("voice"),
+                data.get("input"),
+                data.get("settings"),
+                data.get("scene"),
             )
         except (ValueError, TypeError):
             return self.send_error(400)
@@ -129,6 +154,9 @@ def main():
     say.add_argument("voice")
     say.add_argument("text", nargs="?")
     say.add_argument("-o", "--output", type=Path)
+    say.add_argument(
+        "--settings", type=Path, help="JSON from Studio or a settings object"
+    )
     args = p.parse_args()
     engine = Speaker(args.models.resolve())
     if args.cmd == "list":
@@ -193,8 +221,16 @@ def main():
             with args.output.open("xb") as f:
                 f.write(bundle(folder))
             return
-        raw = engine.render(
-            folder, args.text if args.text is not None else sys.stdin.read(1501)
+        config = json.loads(args.settings.read_text()) if args.settings else {}
+        cfg = settings(config.get("settings", config))
+        raw = render_mix(
+            engine.models,
+            engine.render(
+                folder,
+                args.text if args.text is not None else sys.stdin.read(1501),
+                cfg["performance"],
+            ),
+            cfg,
         )
         if args.output:
             with args.output.open("xb") as f:

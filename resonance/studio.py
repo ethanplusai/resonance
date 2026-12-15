@@ -19,6 +19,7 @@ from urllib.request import Request, urlopen
 import numpy as np
 import soundfile as sf
 
+from . import environment
 from .engine import RATE, render
 from .evaluate import evaluate
 from .report import clip
@@ -145,11 +146,14 @@ class Studio:
         return text
 
     def release(self):
+        self.dry = None
         self.active = self.model = self.reader = None
         self.history = []
         gc.collect()
 
     def handle(self, path, body, send):
+        if path in environment.PATHS:
+            return environment.route(self, path, body, send)
         if path in DESIGN_PATHS:
             from .design import route
 
@@ -172,6 +176,8 @@ class Studio:
             self.configs = {}
             from scipy.signal import resample_poly
 
+            sf.write(self.folder / "original.wav", x, 16000)
+            (self.folder / "clean.wav").unlink(missing_ok=True)
             sf.write(self.folder / "reference.wav", resample_poly(x, 3, 2), RATE)
             shutil.copyfile(self.folder / "reference.wav", self.folder / "capture.wav")
             send({"transcript": text, "reference": clip(self.folder / "reference.wav")})
@@ -265,12 +271,15 @@ class Studio:
                     return
                 send({"reply": sentence})
                 full.append(sentence)
+                delivery = self.configs[self.active].get("performance", "standard")
                 for part in self.model.generate(
                     text=sentence,
                     lang_code="english",
                     ref_audio=str(self.folder / "reference.wav"),
                     ref_text=(self.folder / "reference.txt").read_text(),
-                    temperature=self.configs[self.active]["temp"],
+                    temperature={"conversation": 0.62, "measured": 0.22}.get(
+                        delivery, self.configs[self.active]["temp"]
+                    ),
                     max_tokens=400,
                     stream=True,
                     streaming_interval=0.24,
@@ -332,6 +341,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(403)
         if self.path not in (
             *DESIGN_PATHS,
+            *environment.PATHS,
             "/record",
             "/compare",
             "/choose",

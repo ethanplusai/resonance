@@ -45,7 +45,55 @@ echo 'The next train leaves in ten minutes.' | resonance-voice say default
 
 For the Mac launcher, place a Python 3.12 environment at `~/Library/Application Support/Resonance/.venv` with the project dependencies installed and the models at `~/Library/Application Support/Resonance/models`. Run `mac/reader.sh` from the checkout with Apple's Swift tools installed. Open Resonance Reader in ~/Applications once. Select up to 1,500 characters in an app supporting text Services and choose **Services → Speak with Resonance**. The reader starts a local process per selection. Model loading can take several seconds. Long text is rendered in sections and played after synthesis. The reader quits after idle time. This registers a Service, separate from the system voice picker. Move the app out of Applications to uninstall. Rebuild it for Python source changes.
 
-### Loopback speech endpoint
+## Place a voice in a room
+
+Select a saved voice or draft. Type a short line, pick an **Environment** and press **Speak**. Open **Mix** and change the background, microphone or reflections, then use **Dry voice** and **Play mix** to compare the exact same vocal take. **Save Phrase** writes the last rendered mix. The reference waveform and exported voice pack stay dry.
+
+- **Environment** offers silence and seven [CC0 field recordings](resonance/ambience/README.md). **Listen to room** plays one background cycle by itself. Background adjusts room tone independently of reverb. Variation crossfades differently phased copies of the recording. It eventually repeats.
+- **Delivery** changes synthesis, so it requires a new take. Standard renders sentence by sentence. Conversational renders up to 180 characters in one pass with increased sampling variation. Measured uses lower variation and longer gaps. Live still streams replies sentence by sentence and adjusts only sampling temperature.
+- **Microphone** approximates frequency responses. Distance changes level and spectral balance. Room size changes simulated reflection timing and decay. Raise Reflections above zero to hear it. The optional voice lift uses the background slider to increase gain and brightness. It cannot infer or change the speaker's physical effort.
+- **Talk** plays continuous background audio between turns. Use headphones so the microphone doesn't pick it up. You can mute it independently. For live room effects, start Talk from a designed or saved voice. The temporary microphone model comparison path stays dry.
+
+### Capture a room or clean up speech
+
+**Record ambience** captures 5–30 seconds on your Mac. Avoid private conversation. You can also import a WAV. Review the unfiltered sound, then name and save it. **Measure decay** separately records four seconds. Clap once after the first second and let the sound fade. Studio estimates the decay from the first part of the tail and sets room size. This approximation can be wrong with microphone processing, repeated peaks or noisy rooms. The clap stays in memory.
+
+For a speech recording or imported voice WAV use **Separate speech from noise**. Compare the original with **Clean voice** and **Removed sound**. Enable the cleaned voice explicitly before saving or comparing. Listen for distorted syllables. [DPDFNet2](https://github.com/ceva-ip/DPDFNet) suppresses background noise and may retain other speakers or remove some of the intended speaker. The residual can still contain speech. Record ambience separately. Existing installations can run `resonance-models` to fetch the checksum-pinned denoiser (about 10 MB) alongside the other weights. No downloads happen during inference.
+
+### Save a setup
+
+**Save setup** stores the selected voice ID, environment ID and mix settings. Choose one in **Load a setup**. A local client can send its displayed ID in the `scene` field instead of a voice. **Export JSON** saves a recipe with local IDs. Transfer the voice pack separately. Custom recordings stay in the environments folder beside models. Setup metadata stays in scenes. Neither is encrypted by the app. Reset clears temporary captures, leaving explicitly saved files in place.
+
+```sh
+resonance-voice say June "I thought you were on your way." --settings June.json -o example.wav
+```
+
+An authenticated client can pass inline controls to the speech endpoint below.
+
+```json
+{
+  "voice": "June",
+  "input": "Are you still there?",
+  "settings": {
+    "environment": "office",
+    "performance": "conversation",
+    "mic": "warm",
+    "level": 32,
+    "size": 40,
+    "distance": 10,
+    "reverb": 22,
+    "variation": 45,
+    "adapt": false
+  }
+}
+```
+
+Use 0–100 for numeric settings. Environments are `studio`, `home`, `kitchen`, `office`, `car`, `construction`, `outdoors`, `cafe` or a saved recording ID. Microphones are `clean`, `warm`, `laptop` and `phone`. Performance accepts `standard`, `conversation` and `measured`. A saved setup request looks like `{"scene":"<16-character ID>","input":"Hello."}`. Each HTTP request renders a self-contained WAV. Continuous ambience is a Studio Live feature. Identify synthetic voices clearly in applications that use them.
+
+See [the listening study and engineering checks](research/environments/README.md) for measured limitations.
+
+
+## Loopback speech endpoint
 
 ```sh
 export RESONANCE_TOKEN="$(openssl rand -hex 32)"

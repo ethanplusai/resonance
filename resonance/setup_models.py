@@ -40,6 +40,9 @@ def main():
             out.write(data)
     if sha256(dest.read_bytes()).hexdigest() != CHECKSUM:
         raise ValueError("Unexpected local verifier. Check models/verify.onnx.")
+    from .environment import denoiser_file
+
+    denoiser_file(root, download=True)
     print("Ready.")
 
 

@@ -1,0 +1,191 @@
+[
+  {
+    "voice": "June",
+    "environment": "home",
+    "match": true,
+    "before": 5.01,
+    "after": 15.06,
+    "peak": 0.6512,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "office",
+    "match": true,
+    "before": 5.06,
+    "after": 10.31,
+    "peak": 0.646,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "kitchen",
+    "match": true,
+    "before": 4.99,
+    "after": 18.12,
+    "peak": 0.6465,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "cafe",
+    "match": true,
+    "before": 4.92,
+    "after": 14.87,
+    "peak": 0.6444,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "car",
+    "match": true,
+    "before": 5.08,
+    "after": 16.54,
+    "peak": 0.647,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "outdoors",
+    "match": true,
+    "before": 5.1,
+    "after": 14.27,
+    "peak": 0.648,
+    "error": 0.0
+  },
+  {
+    "voice": "June",
+    "environment": "construction",
+    "match": true,
+    "before": 5.02,
+    "after": 20.22,
+    "peak": 0.6477,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "home",
+    "match": true,
+    "before": 5.0,
+    "after": 13.78,
+    "peak": 0.5135,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "office",
+    "match": true,
+    "before": 4.95,
+    "after": 13.66,
+    "peak": 0.5163,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "kitchen",
+    "match": true,
+    "before": 5.01,
+    "after": 17.45,
+    "peak": 0.511,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "cafe",
+    "match": true,
+    "before": 5.05,
+    "after": 13.3,
+    "peak": 0.5125,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "car",
+    "match": true,
+    "before": 5.05,
+    "after": 13.5,
+    "peak": 0.5162,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "outdoors",
+    "match": true,
+    "before": 5.03,
+    "after": 13.13,
+    "peak": 0.5086,
+    "error": 0.0
+  },
+  {
+    "voice": "Theo",
+    "environment": "construction",
+    "match": true,
+    "before": 5.0,
+    "after": 17.16,
+    "peak": 0.5133,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "home",
+    "match": true,
+    "before": 4.96,
+    "after": 14.46,
+    "peak": 0.5413,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "office",
+    "match": true,
+    "before": 4.97,
+    "after": 10.61,
+    "peak": 0.5432,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "kitchen",
+    "match": true,
+    "before": 4.93,
+    "after": 13.51,
+    "peak": 0.5423,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "cafe",
+    "match": true,
+    "before": 4.9,
+    "after": 12.92,
+    "peak": 0.5404,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "car",
+    "match": true,
+    "before": 4.97,
+    "after": 15.49,
+    "peak": 0.5371,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "outdoors",
+    "match": true,
+    "before": 4.99,
+    "after": 14.48,
+    "peak": 0.5404,
+    "error": 0.0
+  },
+  {
+    "voice": "Cleo",
+    "environment": "construction",
+    "match": true,
+    "before": 4.99,
+    "after": 16.67,
+    "peak": 0.5417,
+    "error": 0.0
+  }
+]
