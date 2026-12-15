@@ -107,15 +107,31 @@ class TorchSpeech:
             else:
                 rate = 24000
             kwargs.update(ref_audio=(ref_audio, rate), ref_text=ref_text)
-        yield self.packet(
+        # The PyTorch API accepts the complete text. Keep short phrases
+        # from running to the global 400-frame ceiling on a stalled decoder.
+        limit = min(max_tokens, max(80, 32 + 3 * len(text)))
+        packet = self.packet(
             self.model.generate_voice_clone(
                 text=text,
                 language=lang_code,
                 temperature=temperature,
-                max_new_tokens=max_tokens,
+                non_streaming_mode=True,
+                max_new_tokens=limit,
                 **kwargs,
             )
         )
+
+        audio = packet.audio
+        if (
+            len(audio) >= (limit - 1) * 1920
+            or not np.isfinite(audio).all()
+            or not audio.size
+            or audio.std() < 0.004
+        ):
+            raise ValueError(
+                "Speech was too quiet or exceeded the expected length. Try a shorter sentence or a different reference."
+            )
+        yield packet
 
     def generate_voice_design(self, *, max_tokens, **kwargs):
         yield self.packet(

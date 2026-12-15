@@ -40,7 +40,7 @@ class WindowsTests(unittest.TestCase):
                 args = self.model.generate_voice_clone.call_args.kwargs
                 self.assertEqual(args["ref_text"], "Reference")
                 self.assertEqual(args["ref_audio"][1], 24000)
-                self.assertEqual(args["max_new_tokens"], 100)
+                self.assertEqual(args["max_new_tokens"], 80)
                 self.assertNotIn("stream", args)
 
     def test_blend_uses_supplied_vector(self):
@@ -56,6 +56,16 @@ class WindowsTests(unittest.TestCase):
         prompt = args["voice_clone_prompt"][0]
         self.assertTrue(prompt.x_vector_only_mode)
         self.assertIs(prompt.ref_spk_embedding, vector)
+
+    def test_reject_silent_and_runaway_output(self):
+        for wav in (self.samples * 0.001, np.tile(self.samples, 7)):
+            self.model.generate_voice_clone.return_value = ([wav], 24000)
+            with self.assertRaisesRegex(ValueError, "too quiet"):
+                list(
+                    self.engine.generate(
+                        **self.kw, ref_audio=self.samples, ref_text="Reference"
+                    )
+                )
 
     def test_design_and_sample_rate(self):
         self.model.generate_voice_design.return_value = ([self.samples], 24000)
