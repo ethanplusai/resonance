@@ -7,6 +7,7 @@ import json
 import os
 import re
 import secrets
+import shutil
 import tempfile
 import threading
 import webbrowser
@@ -27,6 +28,9 @@ LINES = [
     "Give me a second. I left my keys in the kitchen.",
 ]
 OLLAMA = "http://127.0.0.1:11434/api/"
+
+
+DESIGN_PATHS = ("/design", "/save", "/sample", "/library", "/use", "/read")
 
 
 def pcm(body):
@@ -106,11 +110,18 @@ class Studio:
         gc.collect()
 
     def handle(self, path, body, send):
+        if path in DESIGN_PATHS:
+            from .design import route
+
+            return route(self, path, body, send)
         if path == "/clear":
             self.release()
             self.configs = {}
             for f in self.folder.iterdir():
-                f.unlink()
+                if f.name == "drafts" and f.is_dir():
+                    shutil.rmtree(f)
+                else:
+                    f.unlink()
             return
         if path == "/record":
             x = pcm(body)
@@ -266,6 +277,7 @@ class Handler(BaseHTTPRequestHandler):
         ):
             return self.send_error(403)
         if self.path not in (
+            *DESIGN_PATHS,
             "/record",
             "/compare",
             "/choose",

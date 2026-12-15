@@ -4,6 +4,14 @@ Hear your own voice through different local speech settings. Choose a take blind
 
 An experimental English calibration tool for Apple Silicon and Python 3.12. The browser supports microphone conversations and offline listening reports. Model inference runs locally through MLX. There is no account, paid endpoint or telemetry in Resonance.
 
+## Make an original voice
+
+Choose Voice design in the local studio. Describe the register, texture, accent, speaking pace and attitude of an imagined speaker. For example, try “a slightly raspy low tenor who sounds amused and speaks in short, quick bursts.” Give the model a direction you can recognize by ear. Descriptions are guidance and may not be followed precisely.
+
+Generate variations makes three attempts using Qwen VoiceDesign on one fixed script. Whisper screens for missing or changed words. Fewer than three previews may qualify. The plot on each sleeve shows energy over time within frequency bands. The Hz value estimates median pitch, which can be off by an octave. Use Read line to test your own words or Talk live to try a conversation. Both use the local 0.6B base model conditioned on the synthetic preview, so delivery may change.
+
+Name a take and save it to keep a copy of the generated reference, text, description and seed in the voices folder beside models. Start over and normal shutdown clear temporary takes, leaving explicitly saved designs in place. Keep the voices folder private. New installs start with example descriptions and no saved recordings. Record a voice still supports testing both base models.
+
 ## Use the local studio
 
 After the model setup below, open Ollama with a local Qwen3 8B chat model installed. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
@@ -11,7 +19,7 @@ After the model setup below, open Ollama with a local Qwen3 8B chat model instal
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
 3. Start a conversation, speak, then pause for about 0.8 seconds. The app ignores microphone input during responses. Use Interrupt to stop playback. Type instead if preferred. Switching voices starts a fresh chat.
-4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. No voice profile is saved permanently. Use only your own speech or a consenting speaker.
+4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. Microphone profiles are temporary. Use only your own speech or a consenting speaker.
 
 Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
 
@@ -19,7 +27,7 @@ Only one tab at a time is supported. Keep Ollama local and avoid cloud model tag
 
 Use a clean 3–20 second recording of one speaker you have permission to synthesize. Write down exactly what they said. Avoid music and long silences. Use a trusted machine and keep generated files private.
 
-Install [uv](https://docs.astral.sh/uv/) and run these commands from the checkout. Allow about 6 GB of storage for dependencies and weights. Model setup needs internet access.
+Install [uv](https://docs.astral.sh/uv/) and run these commands from the checkout. Allow about 8 GB of storage for dependencies and weights. Model setup needs internet access.
 
 ```sh
 uv venv --python 3.12

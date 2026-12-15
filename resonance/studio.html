@@ -6,249 +6,765 @@
   />
   <title>Resonance · Voice studio</title>
   <style>
+    :root {
+      --paper: #f4f5ee;
+      --ink: #101110;
+      --muted: #585e58;
+      --green: #c3f78e;
+      --hair: #bfc3ba;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
     * {
       box-sizing: border-box;
     }
     body {
       margin: 0;
-      background: #101110;
-      color: #f4f5ee;
+      background: var(--paper);
+      color: var(--ink);
       font:
-        16px/1.48 -apple-system,
-        BlinkMacSystemFont,
+        1rem/1.44 "Helvetica Neue",
+        Helvetica,
         Arial,
         sans-serif;
     }
     main {
-      max-width: 950px;
+      width: min(1270px, 93%);
       margin: auto;
-      padding: 30px 24px 68px;
+      padding: 0 0 36px;
     }
     header,
     nav,
     .row,
-    footer {
+    footer,
+    .tools,
+    .brand,
+    .edition {
       display: flex;
       align-items: center;
-      gap: 12px;
-      flex-wrap: wrap;
+      gap: 14px;
       justify-content: space-between;
+      flex-wrap: wrap;
     }
     header {
-      padding-bottom: 24px;
-      border-bottom: 1px solid #343633;
+      min-height: 78px;
+      border-bottom: 2px solid var(--ink);
     }
-    b {
-      font-size: 24px;
-      letter-spacing: -1.2px;
-      font-weight: 590;
+    .brand {
+      gap: 9px;
+      font-size: 1.64rem;
+      font-weight: 700;
+      letter-spacing: -0.065em;
     }
-    em {
-      font-style: normal;
-      color: #c3f78e;
-    }
-    small,
-    nav,
-    label {
-      font:
-        12px ui-monospace,
-        monospace;
-      letter-spacing: 1px;
-      text-transform: uppercase;
-    }
-    nav {
-      margin: 30px 0 48px;
-      color: #92958d;
-    }
-    nav i {
-      background: #393e38;
-      height: 1px;
-      flex: 1;
-    }
-    nav .on {
-      color: #c3f78e;
-    }
-    h1 {
-      font-size: clamp(41px, 7vw, 72px);
-      line-height: 1.03;
-      margin: 0 0 14px;
-      letter-spacing: -0.045em;
-      font-weight: 500;
-    }
-    p,
-    footer {
-      color: #b2b6ae;
-    }
-    p {
-      margin: 6px 0 20px;
-      max-width: 660px;
-    }
-    article {
-      background: #1b1e1b;
-      border: 1px solid #323530;
-      border-radius: 21px;
-      padding: 26px;
-      margin-top: 24px;
-    }
-    blockquote {
-      font-size: clamp(21px, 3.4vw, 31px);
-      line-height: 1.28;
-      letter-spacing: -0.035em;
-      margin: 18px 0;
-      max-width: 740px;
+    .brand svg {
+      width: 33px;
+      height: 38px;
     }
     button,
-    input,
-    textarea {
+    textarea,
+    input {
       font: inherit;
       color: inherit;
-      border: 1px solid #40453e;
-      background: transparent;
-      padding: 12px 18px;
-      border-radius: 12px;
+      background: none;
+      border: none;
+      padding: 0;
     }
     button {
       cursor: pointer;
+      font-weight: 500;
+      line-height: 1.15;
+      min-height: 40px;
     }
-    button:hover {
-      border-color: #caf797;
+    @media (hover: hover) {
+      button:hover {
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+    }
+    button:focus-visible,
+    input:focus-visible,
+    textarea:focus-visible {
+      outline: 3px solid #427423;
+      outline-offset: 3px;
     }
     button:disabled {
-      opacity: 0.5;
-      cursor: wait;
+      opacity: 0.52;
+      cursor: progress;
     }
-    button.main {
-      background: #c3f78e;
-      color: #122108;
-      border: none;
-      font-weight: 600;
+    button.main,
+    .ink {
+      color: var(--paper);
+      background: var(--ink);
+      padding: 13px 20px;
+      border-radius: 3px;
     }
-    button.quiet {
-      font-size: 14px;
-      padding: 8px 13px;
+    @media (hover: hover) {
+      button.main:hover,
+      .ink:hover,
+      .playing {
+        background: var(--green);
+        color: var(--ink);
+        text-decoration: none;
+      }
     }
-    button.hot {
-      background: #ffab94;
-      color: #190b04;
+    nav {
+      gap: 26px;
     }
-    input,
-    textarea {
-      background: #131513;
-      width: 100%;
+    nav button {
+      font-size: 0.94rem;
     }
-    textarea {
-      display: block;
-      resize: vertical;
-      margin: 14px 0;
+    nav button.on {
+      font-weight: 700;
+      text-decoration: underline;
+      text-underline-offset: 6px;
     }
-    input {
+    #quit,
+    footer,
+    small,
+    label,
+    .meta {
+      font-size: 0.84rem;
+      color: var(--muted);
+    }
+    h1,
+    h2,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-weight: 500;
+      font-size: clamp(2.5rem, 5.5vw, 5.75rem);
+      line-height: 1;
+      letter-spacing: -0.06em;
+    }
+    p {
+      max-width: 64ch;
+      line-height: 1.5;
+    }
+    section {
+      margin-top: 32px;
+    }
+    .edition {
+      margin: 12px 0 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .edition button {
+      min-height: 28px;
+      font-size: 1.35rem;
+      min-width: 40px;
+    }
+    #editor .row {
+      margin: 12px 0;
+    }
+    #editor .tools {
+      border-bottom: 1px solid var(--hair);
+      padding: 0 0 14px;
+    }
+    #editor .tools button {
+      font-size: 0.94rem;
+    }
+    #editor .tools button:first-child {
+      padding: 9px 13px;
+      background: var(--green);
+      border-radius: 3px;
+    }
+    @media (hover: hover) {
+      #editor .tools button:first-child:hover {
+        background: var(--ink);
+        color: var(--paper);
+        text-decoration: none;
+      }
+    }
+    .entry {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 6px;
+    }
+    .entry input {
       flex: 1;
-      min-width: 140px;
+      min-width: 80px;
+      padding: 9px 0;
+      border-bottom: 1px solid var(--hair);
     }
-    audio {
+    .entry button {
+      flex-shrink: 0;
+    }
+    #editor #talk {
       width: 100%;
-      height: 40px;
-      margin: 16px 0;
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
     }
-    canvas {
-      width: 100%;
-      height: 100px;
-      display: block;
-      margin: 14px 0;
+    #catalog {
+      margin: 36px 0 12px;
+      border-top: 1px solid var(--ink);
     }
-    footer {
-      font-size: 13px;
-      margin-top: 24px;
+    #catalog h2,
+    #drafts h2 {
+      font-weight: 500;
+      font-size: 1.16rem;
+      letter-spacing: -0.035em;
+      margin: 13px 0;
+    }
+    #shelf,
+    #options {
+      display: flex;
+      gap: 12px;
+      overflow: auto;
+      padding: 4px 2px 10px;
+    }
+    .strip {
+      flex: 1 0 140px;
+      text-align: left;
+      padding: 11px 10px;
+      border-top: 2px solid var(--hair);
+      font-size: 1.25rem;
+      letter-spacing: -0.03em;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .strip span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .strip[aria-pressed="true"] {
+      border-color: var(--ink);
+      background: #e6e8df;
+    }
+    .strip svg {
+      flex: none;
+    }
+    #status,
+    #error {
+      margin: 10px 0;
+      font-size: 1rem;
     }
     #error {
-      color: #ffb09f;
+      color: #a72912;
     }
-    #status {
-      color: #c3f78e;
-      font-size: 15px;
+    #status:empty,
+    #error:empty {
+      display: none;
+    }
+    footer {
+      border-top: 1px solid var(--hair);
+      padding-top: 12px;
+      margin-top: 24px;
+    }
+    article {
+      border-top: 1px solid var(--ink);
+      padding: 16px 0;
+      margin-top: 24px;
+    }
+    article canvas {
+      width: 100%;
+      height: 95px;
+      background: var(--ink);
+      padding: 8px 14px;
+      margin: 16px 0;
+    }
+    section > p {
+      margin: 16px 0;
+    }
+    blockquote {
+      margin: 20px 0;
+      font:
+        clamp(1.5rem, 3vw, 2.9rem)/1.27 Georgia,
+        serif;
+      max-width: 36ch;
+      letter-spacing: -0.035em;
+    }
+    audio,
+    textarea,
+    progress {
+      width: 100%;
+    }
+    audio {
+      margin: 16px 0;
+    }
+    #words,
+    #message {
+      border: 1px solid var(--hair);
+      padding: 12px;
+    }
+    #message {
+      flex: 1;
+      min-width: 0;
     }
     #grid {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    #grid article {
-      margin: 0;
-      padding: 20px;
-    }
-    #grid article p {
-      font-size: 14px;
+      grid-template-columns: 1fr 1fr;
+      column-gap: 42px;
     }
     #log {
-      height: 260px;
+      height: 36vh;
       overflow: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
     }
     #log div {
-      max-width: 84%;
-      padding: 10px 15px;
-      background: #2b2e29;
-      border-radius: 15px;
-      white-space: pre-wrap;
+      font:
+        1.5rem/1.35 Georgia,
+        serif;
+      max-width: 75%;
+      margin: 16px 0;
       overflow-wrap: anywhere;
     }
     #log .me {
       margin-left: auto;
-      background: #c3f78e;
-      color: #161a12;
+      text-align: right;
+      color: var(--muted);
+      font:
+        1.05rem/1.5 Helvetica,
+        sans-serif;
     }
     form {
-      margin: 14px 0;
-    }
-    progress {
-      width: 100%;
-      accent-color: #c3f78e;
-    }
-    button.playing {
-      color: #c3f78e;
+      margin: 18px 0;
     }
     [hidden] {
       display: none !important;
     }
-    @media (max-width: 600px) {
+    @media (max-width: 800px) {
       main {
-        padding: 18px 15px;
+        width: 92%;
       }
-      article {
-        padding: 17px;
+      header {
+        gap: 6px;
+        padding: 12px 0;
       }
       nav {
-        font-size: 10px;
-        gap: 7px;
-        margin: 25px 0 36px;
+        order: 3;
+        width: 100%;
+        justify-content: flex-start;
+        gap: 24px;
+      }
+      #desk {
+        grid-template-columns: 1fr;
+        gap: 10px;
+      }
+      #sleeve {
+        max-width: 480px;
+        margin: auto;
       }
       #grid {
         grid-template-columns: 1fr;
       }
-      header small {
-        display: none;
+      section {
+        margin-top: 18px;
       }
+      #editor label {
+        margin-top: 12px;
+      }
+      #brief {
+        min-height: 110px;
+      }
+      #name {
+        font-size: 3.3rem;
+      }
+      #listen {
+        height: 48px;
+        width: 48px;
+      }
+      #catalog {
+        margin-top: 22px;
+      }
+      #sleeve .meta {
+        font-size: 0.79rem;
+      }
+      .entry button {
+        font-size: 0.9rem;
+      }
+      .tools {
+        gap: 8px;
+      }
+    }
+    #desk {
+      display: block;
+    }
+    #sleeve {
+      display: flex;
+      align-items: center;
+      gap: 3%;
+      min-height: 9rem;
+    }
+    #track {
+      flex: 1;
+      position: relative;
+      min-width: 0;
+    }
+    #art {
+      width: 100%;
+      height: clamp(8rem, 13vw, 11rem);
+      display: block;
+    }
+    #seek {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      opacity: 0;
+      cursor: ew-resize;
+    }
+    #track:focus-within {
+      outline: 2px solid var(--ink);
+      outline-offset: 5px;
+    }
+    #listen {
+      flex: none;
+      width: clamp(54px, 7vw, 88px);
+      aspect-ratio: 1;
+      display: grid;
+      place-items: center;
+      border-radius: 50%;
+      color: var(--paper);
+      background: var(--ink);
+    }
+    #listen svg {
+      grid-area: 1/1;
+    }
+    #listen svg + svg,
+    #listen.running svg:first-child {
+      opacity: 0;
+    }
+    #listen.running svg + svg {
+      opacity: 1;
+    }
+    #listen.running {
+      background: #343733;
+    }
+    #mode {
+      font-size: 0.875rem;
+      margin-left: 1.25rem;
+      text-decoration: underline;
+      text-underline-offset: 0.22em;
+    }
+    #editor {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8%;
+      border-top: 1px solid var(--ink);
+      padding: 18px 0;
+    }
+    #editor label {
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--muted);
+      display: block;
+      margin-bottom: 8px;
+    }
+    #editor .tools {
+      border: 0;
+      padding: 0;
+      margin: 12px 0 0;
+    }
+    #brief {
+      font:
+        1.26rem/1.33 "Helvetica Neue",
+        Helvetica,
+        Arial,
+        sans-serif;
+      resize: vertical;
+      width: 100%;
+      border-bottom: 1px solid #81837b;
+      display: block;
+      min-height: 100px;
+    }
+    #editor #talk {
+      margin-top: 12px;
+    }
+    #copy {
+      width: 100%;
+      min-width: 0;
+      font-size: 1.26rem;
+      padding: 0;
+      line-height: 1.33;
+      border: 0;
+    }
+    #usable .entry {
+      padding: 0 0 10px;
+      flex-wrap: wrap;
+      align-content: space-between;
+      border-bottom: 1px solid #81837b;
+      min-height: 100px;
+    }
+    #usable .entry button {
+      font-size: 0.94rem;
+    }
+    #catalog {
+      margin: 16px 0 8px;
+    }
+    #name {
+      font-family: Georgia, serif;
+      letter-spacing: -0.066em;
+      font-size: clamp(4rem, 9vw, 8rem);
+      line-height: 1.04;
+      max-width: 100%;
+    }
+    #metrics,
+    #caption {
+      font-variant-numeric: tabular-nums;
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+    .arrows button {
+      font-size: 1.7rem;
+      min-width: 46px;
+    }
+    .edition {
+      margin: 0 0 10px;
+    }
+    #shelf button {
+      border-top: 0;
+      background: transparent;
+      padding: 8px 0;
+    }
+    #shelf button[aria-pressed="true"] span {
+      text-decoration: underline;
+      text-underline-offset: 0.25em;
+    }
+    #shelf button[aria-pressed="true"] svg {
+      background: var(--green);
+    }
+    #shelf button svg {
+      padding: 3px;
+    }
+    @media (hover: hover) {
+      #listen:hover {
+        background: #343733;
+      }
+      #shelf button:hover {
+        color: #565c55;
+      }
+    }
+    @media (prefers-reduced-motion: no-preference) {
       button {
-        padding: 10px 13px;
+        transition:
+          scale 150ms ease-out,
+          background-color 150ms ease-out;
       }
-      #log {
-        height: 210px;
+      button:enabled:active {
+        scale: 0.96;
+      }
+      #listen svg {
+        transition:
+          opacity 300ms cubic-bezier(0.2, 0, 0, 1),
+          scale 300ms cubic-bezier(0.2, 0, 0, 1),
+          filter 300ms cubic-bezier(0.2, 0, 0, 1);
+      }
+      #listen:not(.running) svg + svg,
+      #listen.running svg:first-child {
+        scale: 0.25;
+        filter: blur(4px);
+      }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      #listen svg {
+        transition: opacity 150ms ease-out;
+      }
+    }
+    @media (max-width: 800px) {
+      #editor {
+        display: block;
+      }
+      #usable {
+        margin-top: 24px;
+      }
+      #sleeve {
+        min-height: 7rem;
+      }
+      #art {
+        height: 100px;
+      }
+      #mode {
+        margin-left: 0.5rem;
+      }
+      #brief {
+        font-size: 1.1rem;
+      }
+      #copy {
+        font-size: 1rem;
+      }
+      #editor .tools button {
+        font-size: 0.875rem;
+      }
+      #catalog {
+        margin-top: 12px;
+      }
+      .title {
+        gap: 6px;
+      }
+      #name {
+        font-size: clamp(3.6rem, 14vw, 5rem);
+      }
+      .arrows button {
+        min-width: 36px;
+      }
+    }
+    #name,
+    #talkLabel {
+      overflow-wrap: anywhere;
+      min-width: 0;
+    }
+    @media (max-width: 800px) {
+      #usable .entry {
+        min-height: 0;
+      }
+      #brief {
+        min-height: 7.5rem;
+      }
+      #shelf {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+      }
+      #shelf button {
+        gap: 4px;
+        font-size: 1rem;
+        min-width: 0;
+      }
+      #shelf button svg {
+        width: 24px;
+      }
+      #options {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      #options .strip {
+        font-size: 0.94rem;
+        gap: 4px;
+        padding: 6px 0;
+        min-width: 0;
+      }
+      #options .strip svg {
+        width: 18px;
       }
     }
   </style>
   <main>
     <header>
-      <b><em>∿</em> Resonance</b><small>Local voice studio</small
-      ><button class="quiet" id="quit">Quit studio</button>
+      <div class="brand">
+        <svg viewBox="0 0 36 36" aria-hidden="true">
+          <path
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            d="M2 17v4M7 11v14M12 4v28M17 9v18M22 6v24M27 12v12M32 15v6"
+          /></svg
+        >Resonance
+      </div>
+      <nav>
+        <button id="home" class="on">Voice design</button
+        ><button id="clone">Record a voice</button>
+      </nav>
+      <button id="quit">Quit studio</button>
     </header>
-    <nav>
-      <span class="on">01 Record</span><i></i><span>02 Audition</span><i></i
-      ><span>03 Live</span>
-    </nav>
-    <section id="record">
-      <h1>Start with your voice.</h1>
+    <p id="status" role="status"></p>
+    <p id="error" role="alert"></p>
+    <section id="design">
+      <div id="desk">
+        <div class="row title">
+          <h1 id="name"></h1>
+          <div class="arrows">
+            <button id="prev" aria-label="Previous voice">←</button
+            ><button id="nextVoice" aria-label="Next voice">→</button>
+          </div>
+        </div>
+        <div id="sleeve">
+          <button id="listen" aria-label="Play voice">
+            <svg
+              viewBox="0 0 32 32"
+              width="34"
+              height="34"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M9 4L29 16L9 28Z" /></svg
+            ><svg
+              viewBox="0 0 32 32"
+              width="34"
+              height="34"
+              fill="currentColor"
+              aria-hidden="true"
+            >
+              <path d="M7 5h6v22H7zM19 5h6v22h-6z" />
+            </svg>
+          </button>
+          <div id="track">
+            <canvas
+              id="art"
+              width="2200"
+              height="310"
+              aria-label="Voice waveform"
+            ></canvas
+            ><input
+              type="range"
+              min="0"
+              max="1000"
+              value="0"
+              id="seek"
+              aria-label="Playback position"
+            />
+          </div>
+        </div>
+        <div class="edition">
+          <span id="caption"></span>
+          <div>
+            <span id="metrics"></span> <button id="mode">Spectrum</button>
+          </div>
+        </div>
+        <div id="editor">
+          <div>
+            <label for="brief">Voice direction</label>
+            <textarea
+              id="brief"
+              rows="3"
+              maxlength="650"
+              spellcheck="true"
+            ></textarea>
+            <div class="tools">
+              <button id="create">Generate variations</button
+              ><button id="inspire">Shuffle prompt</button>
+            </div>
+            <div id="drafts" hidden>
+              <h2>New takes</h2>
+              <div id="options"></div>
+              <div class="entry">
+                <input
+                  id="newName"
+                  maxlength="40"
+                  placeholder="Name this voice"
+                  aria-label="Voice name"
+                /><button id="save">Save voice +</button>
+              </div>
+            </div>
+          </div>
+          <div id="usable">
+            <label for="copy">Test a line</label>
+            <div class="entry">
+              <input
+                id="copy"
+                maxlength="180"
+                value="Hey, are you still there?"
+              /><button id="say">▶ Read line</button>
+            </div>
+            <button class="main" id="talk">
+              <span id="talkLabel">Talk live</span><span>→</span>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div id="catalog">
+        <div class="row">
+          <h2>Saved voices</h2>
+          <small>On this Mac</small>
+        </div>
+        <div id="shelf"></div>
+      </div>
+    </section>
+    <section id="record" hidden>
+      <h1>Record a voice</h1>
       <p>
         Read this aloud in a quiet room, or speak naturally for 8–15 seconds.
         Record only your own voice or one you have permission to use.
@@ -289,7 +805,7 @@
       </div>
     </section>
     <section id="live" hidden>
-      <h1>Talk to your voice.</h1>
+      <h1>Live conversation</h1>
       <p id="details"></p>
       <article>
         <div id="log" aria-live="polite"></div>
@@ -311,10 +827,9 @@
         <small>AI-generated speech · Input ignored during replies</small>
       </article>
     </section>
-    <p id="status" role="status"></p>
-    <p id="error" role="alert"></p>
+
     <footer>
-      <span>On this Mac · English · Session cleared on quit</span
+      <span>On this Mac · English · Temporary takes cleared on quit</span
       ><button class="quiet" id="reset">Start over</button>
     </footer>
   </main>
@@ -343,12 +858,13 @@
       bars = Array(125).fill(0);
     function go(name) {
       stage = name;
-      ["record", "audition", "live"].forEach((n, i) => {
+      for (const n of ["design", "record", "audition", "live"])
         $(n).hidden = n !== name;
-        document
-          .querySelectorAll("nav span")
-          [i].classList.toggle("on", n === name);
-      });
+      $("home").classList.toggle("on", name === "design");
+      $("clone").classList.toggle(
+        "on",
+        name === "record" || name === "audition",
+      );
       status("");
       $("error").textContent = "";
       draw(0);
@@ -357,7 +873,12 @@
       bars.push(v);
       bars.shift();
       const c = $(stage).querySelector("canvas");
-      if (!c) return;
+      if (
+        !c ||
+        stage === "design" ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+      )
+        return;
       const g = c.getContext("2d");
       g.clearRect(0, 0, c.width, c.height);
       bars.forEach((y, i) => {
@@ -368,6 +889,7 @@
     }
     function controls(value) {
       busy = value;
+      $("brief").readOnly = value;
       for (const b of document.querySelectorAll("button"))
         if (!["quit", "cut"].includes(b.id)) b.disabled = value;
     }
@@ -737,7 +1259,8 @@
     };
     $("back").onclick = () => {
       endLive();
-      go("audition");
+      go(fromDesign ? "design" : "audition");
+      if (fromDesign) ink(voice);
     };
     $("reset").onclick = () =>
       run(async () => {
@@ -760,6 +1283,264 @@
       stopMic();
       halt();
     };
-    draw(0);
+    let catalog = [],
+      drafts = [],
+      voice = null,
+      fromDesign = false,
+      example = 0;
+    const ideas = [
+      "A woman in her early thirties, warm and close, low mid register, lightly husky, unhurried, with a subtle southern British accent and a dry smile. Conversational, no announcer projection.",
+      "A thoughtful older man, deep and grainy, American Midwest. Patient pauses, intimate late-night radio, gently amused, never booming.",
+      "A young adult woman with a clear bright Dublin accent, lively and precise consonants, quick changes in pitch, speaking excitedly to a close friend.",
+      "A man in his thirties with an airy light tenor, gentle West Coast American vowels and quick conversational timing. Easy, playful and curious.",
+      "A woman in her fifties with precise English, a resonant dark alto and a measured, matter-of-fact delivery. Crisp consonants. Quietly authoritative.",
+      "An adult male with a soft, breathy London voice. Slightly rough and bright at the top. Relaxed pauses, a private aside, understated and mischievous.",
+    ];
+
+    let spectrum = false;
+    function ink(v) {
+      const g = $("art").getContext("2d");
+      g.clearRect(0, 0, 2200, 310);
+      if (!v) return;
+      if (spectrum) {
+        for (let j = 0; j < v.bands[0].length; j++) {
+          g.beginPath();
+          v.bands.forEach((b, i) => {
+            const x = (i * 2200) / (v.bands.length - 1),
+              y = 58 + j * 7 - Math.pow(b[b.length - 1 - j] / 255, 2) * 57;
+            g.lineTo(x, y);
+          });
+          g.lineTo(2200, 310);
+          g.lineTo(0, 310);
+          g.fillStyle = "#f4f5ee";
+          g.fill();
+          g.strokeStyle = "#101110";
+          g.lineWidth = 2;
+          g.stroke();
+        }
+      } else {
+        for (let i = 0; i < 440; i++) {
+          const y = Math.max(2, Math.pow(v.wave[i], 0.72) * 149);
+          g.fillStyle = i / 440 < ratio ? "#777e70" : "#101110";
+          g.fillRect(i * 5, 155 - y, 3.6, 2 * y);
+        }
+      }
+      g.fillStyle = "#d3471e";
+      g.fillRect(2194 * ratio, 0, 6, 310);
+      $("seek").value = Math.round(1000 * ratio);
+      $("seek").setAttribute(
+        "aria-valuetext",
+        (v.seconds * ratio).toFixed(1) + " seconds",
+      );
+    }
+    $("mode").onclick = () => {
+      spectrum = !spectrum;
+      $("mode").textContent = spectrum ? "Waveform" : "Spectrum";
+      $("art").setAttribute(
+        "aria-label",
+        spectrum ? "Voice spectrum" : "Voice waveform",
+      );
+      ink(voice);
+    };
+    $("seek").oninput = () => {
+      if (!voice) return;
+      ratio = Number($("seek").value) / 1000;
+      if (preview.src === voice.preview)
+        preview.currentTime = ratio * voice.seconds;
+      ink(voice);
+    };
+    let ratio = 0;
+    function resetAudio() {
+      document
+        .querySelectorAll(".playing")
+        .forEach((el) => el.classList.remove("playing"));
+      preview.pause();
+      preview.currentTime = 0;
+      ratio = 0;
+      $("listen").classList.remove("running");
+      $("listen").setAttribute("aria-label", "Play voice");
+      ink(voice);
+    }
+    function audition() {
+      if (!voice) return;
+      if (!preview.paused && preview.src === voice.preview) {
+        preview.pause();
+        $("listen").classList.remove("running");
+        $("listen").setAttribute("aria-label", "Play voice");
+        return;
+      }
+      document
+        .querySelectorAll(".playing")
+        .forEach((el) => el.classList.remove("playing"));
+      if (preview.src !== voice.preview) preview.src = voice.preview;
+      preview.currentTime = ratio * voice.seconds;
+      preview.onended = resetAudio;
+      preview.ontimeupdate = () => {
+        if (stage === "design" && preview.src === voice?.preview) {
+          ratio = preview.currentTime / preview.duration || 0;
+          ink(voice);
+        }
+      };
+      $("listen").classList.add("running");
+      $("listen").setAttribute("aria-label", "Pause voice");
+      preview.play().catch(resetAudio);
+    }
+    function strip(v, draft) {
+      const b = document.createElement("button");
+      b.className = "strip";
+      b.setAttribute("aria-pressed", String(voice?.key === v.key));
+      b.innerHTML =
+        '<svg width="30" height="30" viewBox="0 0 30 30" aria-hidden="true"><path stroke="currentColor" fill="none" stroke-width="2"/></svg><span></span>';
+      b.querySelector("span").textContent = v.name;
+      b.querySelector("path").setAttribute(
+        "d",
+        Array.from({ length: 8 }, (_, i) => {
+          let n = 2 + 11 * (v.envelope?.[i] ?? 0.5);
+          return "M" + (2 + i * 3.6) + " " + (15 - n) + "v" + 2 * n;
+        }).join(""),
+      );
+      b.disabled = busy;
+      b.onclick = () =>
+        run(async () => {
+          if (draft) selectVoice(v, true);
+          else await loadVoice(v.key);
+          audition();
+        });
+      return b;
+    }
+    function lists() {
+      $("shelf").replaceChildren(...catalog.map((v) => strip(v, false)));
+      $("options").replaceChildren(...drafts.map((v) => strip(v, true)));
+      $("catalog").hidden = !catalog.length;
+      $("drafts").hidden = !drafts.length;
+      $("newName").hidden = $("save").hidden = !voice?.draft;
+      $("prev").hidden = $("nextVoice").hidden = catalog.length < 2;
+    }
+    function selectVoice(v, draft = false) {
+      voice = v ? { ...v, draft } : null;
+      resetAudio();
+      $("name").textContent = v?.name || "New voice";
+      $("brief").value = v?.prompt || ideas[0];
+      $("metrics").textContent = v
+        ? (v.pitch ? "≈ " + v.pitch + " Hz    /    " : "") +
+          v.seconds.toFixed(1) +
+          " s"
+        : "";
+      $("caption").textContent = v
+        ? "" + (draft ? "Unsaved take" : "Synthetic voice")
+        : "Write a description to begin.";
+      $("sleeve").hidden = $("mode").hidden = $("usable").hidden = !v;
+      $("talkLabel").textContent = "Talk with " + v?.name;
+      $("newName").value = "";
+      lists();
+      status("");
+    }
+    const req = (route, obj, fn) => post(route, JSON.stringify(obj), fn);
+    const loadVoice = (key) =>
+      req("sample", { key }, (e) => {
+        if (e.candidate) selectVoice(e.candidate);
+      });
+    const refKey = () => ({ key: voice.key, draft: voice.draft });
+    async function library() {
+      await post("library", "", (e) => {
+        if (e.library) catalog = e.library;
+      });
+      if (catalog.length) await loadVoice(catalog[0].key);
+      else selectVoice(null);
+    }
+    $("prev").onclick = () => move(-1);
+    $("nextVoice").onclick = () => move(1);
+    function move(delta) {
+      run(async () => {
+        const i = catalog.findIndex((v) => v.key === voice?.key);
+        await loadVoice(
+          catalog[(Math.max(0, i) + delta + catalog.length) % catalog.length]
+            .key,
+        );
+      });
+    }
+    $("listen").onclick = audition;
+    $("inspire").onclick = () => {
+      $("brief").value = ideas[++example % ideas.length];
+      $("brief").focus();
+    };
+    $("create").onclick = () =>
+      run(async () => {
+        resetAudio();
+        drafts = [];
+        lists();
+        const prompt = $("brief").value;
+        status("Making up to three takes on your Mac and checking the words…");
+        await req("design", { prompt }, (e) => {
+          if (e.candidate) {
+            drafts.push(e.candidate);
+            if (drafts.length === 1) selectVoice(e.candidate, true);
+            lists();
+            status(drafts.length + " verified. Still generating…");
+          }
+        });
+        if (!drafts.length)
+          throw Error(
+            "None matched the script. Try a simpler voice description.",
+          );
+        status(
+          drafts.length +
+            " of 3 matched the script. Listen, name your favorite and save it.",
+        );
+      });
+    $("save").onclick = () =>
+      run(async () => {
+        await req("save", { ...refKey(), name: $("newName").value }, (e) => {
+          if (e.candidate) {
+            catalog.unshift(e.candidate);
+            selectVoice(e.candidate);
+            status("Saved locally.");
+          }
+        });
+      });
+    $("say").onclick = () =>
+      run(async () => {
+        resetAudio();
+        status("Rendering your line…");
+        await req("read", { ...refKey(), text: $("copy").value }, (e) => {
+          if (e.reading) {
+            preview.ontimeupdate = null;
+            play(e.reading, $("say"));
+            status("Generated with the selected voice.");
+          }
+        });
+      });
+    $("talk").onclick = () =>
+      run(async () => {
+        resetAudio();
+        await context();
+        status("Preparing the voice…");
+        await req("use", refKey(), (e) => {
+          if (e.brain) {
+            fromDesign = true;
+            go("live");
+            $("log").replaceChildren();
+            $("details").textContent =
+              voice.name +
+              " · " +
+              e.brain +
+              " · Speak and pause, or type a message.";
+          }
+        });
+      });
+    function visit(name) {
+      endLive();
+      resetAudio();
+      $("ref").pause();
+      go(name);
+      if (name === "design") ink(voice);
+    }
+    $("home").onclick = () => visit("design");
+    $("clone").onclick = () => {
+      fromDesign = false;
+      visit("record");
+    };
+    go("design");
+    run(library);
   </script>
 </html>

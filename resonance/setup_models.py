@@ -13,7 +13,12 @@ SOURCE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recong
 def main():
     root = Path("models")
     root.mkdir(exist_ok=True)
-    print("Downloading approximately 4.3 GB of models into", root.resolve())
+    print("Downloading approximately 6.5 GB of models into", root.resolve())
+    snapshot_download(
+        "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",
+        local_dir=root / "design",
+        max_workers=3,
+    )
     for size in ("0.6", "1.7"):
         snapshot_download(
             f"mlx-community/Qwen3-TTS-12Hz-{size}B-Base-4bit",
