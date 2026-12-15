@@ -1,5 +1,6 @@
 """Explicit model download, separate from offline inference."""
 
+import argparse
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
@@ -11,9 +12,33 @@ SOURCE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recong
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fast-only",
+        action="store_true",
+        help="Add just the optional Tiny English recognizer to an existing setup.",
+    )
+    args = parser.parse_args()
     root = Path("models")
+    if args.fast_only:
+        snapshot_download(
+            "Systran/faster-whisper-tiny.en",
+            local_dir=root / "whisper-tiny",
+            allow_patterns=[
+                "config.json",
+                "model.bin",
+                "tokenizer.json",
+                "vocabulary.txt",
+            ],
+        )
+        return
     root.mkdir(exist_ok=True)
-    print("Downloading approximately 4.3 GB of models into", root.resolve())
+    print("Downloading approximately 6.5 GB of models into", root.resolve())
+    snapshot_download(
+        "mlx-community/Qwen3-TTS-12Hz-1.7B-VoiceDesign-4bit",
+        local_dir=root / "design",
+        max_workers=3,
+    )
     for size in ("0.6", "1.7"):
         snapshot_download(
             f"mlx-community/Qwen3-TTS-12Hz-{size}B-Base-4bit",
@@ -35,6 +60,9 @@ def main():
             out.write(data)
     if sha256(dest.read_bytes()).hexdigest() != CHECKSUM:
         raise ValueError("Unexpected local verifier. Check models/verify.onnx.")
+    from .environment import denoiser_file
+
+    denoiser_file(root, download=True)
     print("Ready.")
 
 

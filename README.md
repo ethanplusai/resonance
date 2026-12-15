@@ -1,90 +1,102 @@
-# Resonance
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/media/resonance-dark.svg">
+    <img src="docs/media/resonance.svg" alt="Resonance" width="326">
+  </picture>
+</p>
 
-Hear your own voice through different local speech settings. Choose a take blind, check the timing and word accuracy, then use that take to speak new text.
+<p align="center"><strong>Design a voice by talking to it.</strong></p>
+<p align="center">An open-source voice studio for Apple Silicon. Create a speaker, direct a performance out loud and use the result in your own apps. Speech runs on your Mac.</p>
 
-An experimental English calibration tool for Apple Silicon and Python 3.12. The browser supports microphone conversations and offline listening reports. Model inference runs locally through MLX. There is no account, paid endpoint or telemetry in Resonance.
+<p align="center">
+  <a href="#install">Install</a> · <a href="#hear-the-difference">Listen</a> · <a href="GUIDE.md">Studio guide</a> · <a href="GUIDE.md#loopback-speech-endpoint">Local API</a> · <a href="RELEASE_REVIEW.md">Test results</a>
+</p>
 
-## Use the local studio
+![The Studio playing June’s synthetic reference. The blue playhead follows the waveform across the screen.](docs/media/studio.gif)
 
-After the model setup below, open Ollama with a local Qwen3 8B chat model installed. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
+## Hear the difference
 
-1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
-2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
-3. Start a conversation, speak, then pause for about 0.8 seconds. The app ignores microphone input during responses. Use Interrupt to stop playback. Type instead if preferred. Switching voices starts a fresh chat.
-4. Use Quit studio or Control-C in Terminal. Closing the tab alone leaves the process running. The session directory contains the audio, transcript and generated samples until reset or normal shutdown. A crash may leave temporary files. No voice profile is saved permanently. Use only your own speech or a consenting speaker.
+> We took the long way home. There was a little shop on the corner, still playing records at midnight. Do you remember that place?
 
-Only one tab at a time is supported. Keep Ollama local and avoid cloud model tags. The server checks the browser origin and session token. Do not expose it through a proxy. Test with headphones in a quiet room.
+One performance by **June**, one of 26 synthetic voices included with Studio. Listen to what changes when you move her voice into a different room. Each link opens an 8.7-second MP3.
 
-## Try it
+**[Studio · dry](https://raw.githubusercontent.com/ethanplusai/resonance/main/docs/media/june-studio.mp3)** &nbsp; / &nbsp; **[Coffee shop · warm mic](https://raw.githubusercontent.com/ethanplusai/resonance/main/docs/media/june-cafe.mp3)** &nbsp; / &nbsp; **[Office · phone mic](https://raw.githubusercontent.com/ethanplusai/resonance/main/docs/media/june-phone.mp3)**
 
-Use a clean 3–20 second recording of one speaker you have permission to synthesize. Write down exactly what they said. Avoid music and long silences. Use a trusted machine and keep generated files private.
+## Direct the next take
 
-Install [uv](https://docs.astral.sh/uv/) and run these commands from the checkout. Allow about 6 GB of storage for dependencies and weights. Model setup needs internet access.
+Choose **Talk with June**, put on headphones and try these in order. With **Edit by voice** enabled, you can speak or type.
 
-```sh
-uv venv --python 3.12
-uv pip install .
-source .venv/bin/activate
-resonance-models
-```
+| Say | Watch and listen for |
+| --- | --- |
+| “Pitch up and pace down.” | Two controls move. Listen to the timing of the next line. |
+| “Put me in a café.” | The room changes while the speaker stays the same. |
+| “Undo that.” | The previous mix returns. |
+| “Replicate my voice.” | Studio asks you to confirm and read a fresh line before using your speech. |
 
-Provide your WAV and transcript below. Omit the second model to compare only the two settings of the smaller one. Use a new output directory per session. For a second test, add `--lines my-prompts.txt` with a few unfamiliar short English sentences, one per line. Compare model names and temperatures across runs because the letters shuffle.
+<p align="center"><img src="docs/media/new.png" alt="New Voice offers Design, Blend, Record and Import" width="49%"> <img src="docs/media/cafe.png" alt="June playing through a warm microphone in a coffee shop with the mixer open" width="49%"></p>
 
-```sh
-resonance compare ~/Downloads/reference.wav \
-  --transcript "Replace this with the exact words in the recording." \
-  --model models/q0.6 --model models/q1.7 \
-  --verifier models/verify.onnx --asr models/whisper --out sessions/first
-open sessions/first/Listen.html
-```
+**Start from a description.** Describe a speaker, compare different takes blind and test the favorite on a line the model hasn't seen in the preview. Or blend three library voices and audition a few variations.
 
-To check whether a recommendation holds up, repeat the same command with the same reference, transcript and checkpoints, changing the output to `sessions/second` and adding `--lines my-prompts.txt`. Run `resonance check sessions/first sessions/second` and open `sessions/first/Compare.html`. It aligns the letters across scripts and flags disagreement.
+**Try your own voice.** Read the consent line, then listen to a new sentence. As you speak, Studio checks additional clips for quality and speaker similarity. Freeze the reference when you like it. More speech can change the match in either direction.
 
-Listen to the reference and each take. Rate all four lines before revealing results. Letters stay fixed within a session and shuffle on each new run. Ratings stay in the browser tab. To generate a new line, substitute your favorite letter for A.
+**Take it with you.** Render a WAV, export a reusable Resonance voice ZIP, read selected text on macOS or call the [local speech endpoint](GUIDE.md#loopback-speech-endpoint) from another app.
 
-```sh
-resonance say sessions/first --take A "We can leave whenever you're ready." --out ~/Downloads/answer.wav
-```
+## Install
 
-Use short English lines up to 200 characters. Keep the local model folders in place. Only load sessions and models you trust. The session contains reference audio, transcript, generated clips and model paths. **The HTML embeds all the audio**, including the reference. Share only with permission and identify synthetic speech when sharing.
-
-## Find a reference in a longer recording
-
-Use 15–120 seconds of one authorized English speaker with short pauses. In the activated environment, run
+**Early release** · Apple Silicon Mac · English · Python 3.12 via [uv](https://docs.astral.sh/uv/) · about 10 GB free plus cache space. Initial downloads need internet access. Conversation also needs [Ollama](https://ollama.com/) running locally.
 
 ```sh
-resonance select ~/Downloads/speech.wav --out sessions/source \
-  --asr models/whisper --verifier models/verify.onnx
+mkdir -p ~/Projects
+cd ~/Projects
+git clone https://github.com/ethanplusai/resonance.git
+cd resonance
+R="$HOME/Library/Application Support/Resonance"
+mkdir -p "$R"
+uv venv --python 3.12 "$R/.venv"
+uv pip install --python "$R/.venv/bin/python" .
+(cd "$R" && .venv/bin/resonance-models && .venv/bin/resonance-models --fast-only)
 ```
 
-Listen to the extracted clips and verify each reference.txt. Correct transcription mistakes before generation. The selector looks for quiet boundaries, rejects heavy clipping, keeps the earliest usable baseline and up to three additional non-overlapping phrases of 4–11 seconds. It estimates how representative each excerpt is by comparing it against the rest of the recording. It penalizes low transcription confidence, silence and clipping. Scores in selection.json are experimental. Start and stop indices count 10 ms frames. No speaker separation is performed.
-
-To find out whether the prediction actually helps, give it a separate 3–20 second sample of the same speaker and a text file containing new lines. With at least two candidates, run
+For conversation, open Ollama and run `ollama pull qwen3:1.7b`. You can skip Ollama for voice design and rendering.
 
 ```sh
-resonance audition sessions/source --anchor ~/Downloads/separate.wav \
-  --model models/q0.6 --lines my-prompts.txt \
-  --asr models/whisper --verifier models/verify.onnx
-open sessions/source/audition/Listen.html
-resonance say sessions/source/audition --take B "How was your trip?" --out ~/Downloads/trip.wav
+zsh "./Open Resonance.command"
 ```
 
-Replace B with your listening choice. The comparison uses the same model, temperature and seed per line. The separate sample is only for comparison. Each new line is rendered with the chosen source excerpt. The listening report contains the separate sample and all extracted clips. Keep the session folder intact and private.
+Next time, double-click **Open Resonance.command** in the checkout. Use **Quit Studio** when you finish. Closing the tab leaves the local process running.
 
-The input prediction, highest measured similarity and fastest eligible take can disagree. Prefer your own listening judgment. In an early single-speaker synthetic trial the predicted source produced faster estimated onset while the baseline had higher similarity. This does not establish that selection improves naturalness.
+<details>
+<summary><strong>Render a WAV from Terminal</strong></summary>
 
-## What did it measure?
+```sh
+cd "$HOME/Library/Application Support/Resonance"
+.venv/bin/resonance-voice list
+.venv/bin/resonance-voice say June "Your table is ready." -o table.wav
+afplay table.wav
+```
 
-- Each checkpoint speaks the same four lines at temperatures 0.30 and 0.65. Temperature changes the randomness of the model's choices. The seed is shared across candidates for a line. We warm each model before measuring and alternate the order of the settings.
-- Whisper transcribes each clip. We compare normalized words, including numbers zero through twenty. A mismatch is a review flag. Whisper can make mistakes.
-- WeSpeaker compares each clip against the reference. Higher cosine similarity means the speaker features are closer. A high score cannot establish identity, consent, naturalness or human preference.
-- We simulate starting playback once 100 ms after the first detected sound is buffered, keeping up to 50 ms before it. We use a 10 ms RMS window and 0.008 threshold. The median estimated onset excludes model loading, device latency, transcription and any chatbot. Playback in the listening test retains original timing with level matching. The say command trims excess opening silence.
-- A candidate with a transcript flag, simulated gap over 1 ms or median speed at or below realtime is ineligible. Of those within 0.02 cosine similarity of the best eligible candidate, we suggest the quickest onset. This margin is a heuristic. A listener can choose any take. If all fail, review manually.
+[Save a setup](GUIDE.md#save-a-setup) to reuse your mix or [connect the Mac selection reader](GUIDE.md#mac-selection-reader).
 
-Four lines are a screen. Repeat on unfamiliar phrases before trusting a result. Identical words and seeds can produce different audio across hardware or model versions. The current pilot covers Qwen3-TTS Base only. Streaming to an application and automatic hardware selection are future experiments.
+</details>
 
-## Development
+## How it works
 
-Run `python -m unittest -v` in the activated environment. CPU tests use synthetic signals and require no weights. For an end-to-end check, follow the comparison above, inspect all transcript flags and synthesize a fresh line.
+[Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) generates speech on Apple Silicon through [MLX Audio](https://github.com/Blaizzy/mlx-audio). VoiceDesign creates original speakers from descriptions. The Base model uses reference audio and its transcript to speak new words without training a new model.
 
-MIT covers this repository's code. Dependencies, downloaded weights and input audio have separate terms. See the [smaller checkpoint](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-4bit), [larger checkpoint](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit), [Whisper](https://huggingface.co/Systran/faster-whisper-small.en) and [WeSpeaker distribution](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models).
+In conversation, Silero detects speech, Whisper transcribes it and Ollama writes responses. Studio applies supported voice directions to the mixer. You can interrupt playback. This is turn-based speech with variable latency.
+
+- [How we screened 100 generated takes](research/voices/README.md)
+- [How we tested room sound and speech cleanup](research/environments/README.md)
+- [What we measured on one Mac and what remains untested](RELEASE_REVIEW.md)
+
+## Privacy and responsible use
+
+Use your own voice or a recording with explicit permission for synthesis and the intended use. Disclose synthetic speech. The read-aloud and speaker checks can make mistakes and cannot prove identity or permission.
+
+Temporary self-reference audio stays in process memory. **Stop & forget** clears the active reference. Saved voices and ZIPs include actual speech and transcripts, stored without app-level encryption. Keep them private. [Storage and session details](GUIDE.md#try-your-own-voice-during-a-conversation).
+
+## Contributing
+
+Start with the [development notes](GUIDE.md#development) and [interface guide](BRAND.md). When reporting a bug, include your Mac chip, macOS version, browser, steps and what you heard. Reproduce it with a bundled voice whenever possible. Keep personal recordings, packs and credentials out of public issues.
+
+[MIT](LICENSE) covers the code. [Room recordings](resonance/ambience/README.md) are CC0. The bundled synthetic references were generated with Qwen VoiceDesign. Downloaded weights and dependencies have [separate terms](GUIDE.md#development).
