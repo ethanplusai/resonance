@@ -1,0 +1,59 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Resonance — listening test</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101111;color:#f6f5ef;font:16px/1.5 system-ui,sans-serif}main{max-width:880px;margin:auto;padding:36px 20px 90px}
+header,nav,.row{display:flex;align-items:center;justify-content:space-between;gap:9px;flex-wrap:wrap}header{border-bottom:1px solid #363837;padding-bottom:22px;font-weight:650;letter-spacing:-.6px;font-size:21px}
+small,label{font:12px monospace;letter-spacing:1px;text-transform:uppercase;color:#c3f78e}h1{font-size:clamp(34px,6vw,62px);line-height:1.07;letter-spacing:-.055em;margin:36px 0 12px}p{color:#bcbfbd;margin:8px 0 18px}
+button{font:inherit;border-radius:9px;cursor:pointer;border:1px solid #424643;padding:10px 17px;background:transparent;color:inherit}button:hover,button[aria-pressed=true]{border-color:#c3f78e;color:#c3f78e}button.active,.primary{color:#101111;background:#c3f78e}button:disabled{opacity:.4;cursor:default}
+section{margin:25px 0 18px;padding:22px;background:#1a1c1b;border-radius:16px}blockquote{font-size:clamp(21px,3vw,28px);letter-spacing:-.6px;line-height:1.33;margin:20px 0;min-height:2.8em}
+#takes{display:grid;grid-template-columns:repeat(auto-fit,minmax(126px,1fr));gap:9px}#takes button{padding:18px 8px;font-weight:600}audio{width:100%;height:38px;margin-top:16px}hr{border:0;border-top:1px solid #353836;margin:24px 0}article{border-bottom:1px solid #424643;padding:16px 0}strong{color:#c3f78e}summary{cursor:pointer}code{word-break:break-all}#votes button{min-width:43px;padding:9px}#votes{display:flex;gap:6px;flex-wrap:wrap}
+</style>
+<main><header>∿ &nbsp;Resonance <small>01 / Voice calibration</small></header>
+<h1>Which sounds like them?</h1>
+<p>Play the reference, then listen for the same person speaking naturally. Pick a favorite for each line. Everything plays offline.</p>
+<button id="ref">▶ &nbsp; Original reference</button>
+<section><nav><label id="position"></label><div><button id="prev" aria-label="Previous line">←</button> <button id="next" aria-label="Next line">→</button></div></nav>
+<blockquote id="line"></blockquote><div id="takes"></div>
+<audio controls id="player"></audio><hr><div class="row">My pick<div id="votes"></div></div></section>
+<nav><span id="count" aria-live="polite"></span><button class="primary" id="reveal">Reveal results ↓</button></nav>
+<div id="results" hidden></div></main>
+<script>
+const data=/*SESSION*/;
+const el=id=>document.getElementById(id),keys=Object.keys(data.configs),player=el('player'),votes={};
+let i=0;
+function stop(){player.pause();document.querySelectorAll('.active').forEach(b=>b.classList.remove('active'))}
+function play(key,b){stop();player.src=data.audio[key];player.play();b.classList.add('active')}
+player.onended=stop;
+el('ref').onclick=()=>play('ref',el('ref'));
+function add(root,tag,text){const e=document.createElement(tag);e.textContent=text;root.append(e);return e}
+function draw(){
+ stop();player.removeAttribute('src');player.load();
+ el('position').textContent='Line 0'+(i+1)+' / 0'+data.lines.length;el('line').textContent=data.lines[i];
+ el('prev').disabled=i===0;el('next').disabled=i===data.lines.length-1;
+ el('votes').replaceChildren();el('takes').replaceChildren();
+ for(const k of keys){
+ const b=add(el('takes'),'button','▶  Take '+k);b.onclick=()=>play(k+i,b);
+ const v=add(el('votes'),'button',k);v.setAttribute('aria-pressed',String(votes[i]===k));v.onclick=()=>{votes[i]=k;draw();if(!el('results').hidden)results()};
+ }
+ el('count').textContent=Object.keys(votes).length+' of '+data.lines.length+' rated';
+}
+el('next').onclick=()=>{i++;draw()};el('prev').onclick=()=>{i--;draw()};
+function results(){
+ const root=el('results');root.replaceChildren();root.hidden=false;
+ add(root,'h2',data.pick?'Measured pick · '+data.pick:'Manual review needed');
+ if(data.checks){
+ add(root,'strong','Lines 1–'+data.split+' → '+(data.checks[0]||'review')+'   /   Lines '+(data.split+1)+'–'+data.lines.length+' → '+(data.checks[1]||'review'));
+ add(root,'p',data.pick?'Both scripts agree.':'The two scripts did not produce a shared winner. Use your listening picks. Scores below cover both scripts together.');
+}
+ add(root,'p','The fastest estimated speech onset within 0.02 of the best speaker score, after excluding transcript flags, simulated playback gaps and slower-than-realtime takes. This rule is experimental. Your ears decide.');
+ for(const k of keys){
+ const c=data.configs[k],s=c.summary,a=add(root,'article','');
+ add(a,'strong',k+'  /  '+c.model+'  ·  temperature '+c.temp);
+ add(a,'p',Object.values(votes).filter(x=>x===k).length+' picks  ·  '+s.similarity.toFixed(3)+' similarity  ·  '+Math.round(s.onset*1000)+' ms  ·  '+s.speed.toFixed(1)+'× realtime  ·  '+s.flags+' flags');
+ const d=add(a,'details','');add(d,'summary','Check each line');
+ c.runs.forEach((r,j)=>add(d,'p',(j+1)+' · '+(r.match?'Matched':'Check transcript')+' · '+Math.round(r.play*1000)+' ms · '+r.similarity.toFixed(3)+' similarity · '+Math.round(r.gap*1000)+' ms simulated gap · '+r.heard));
+ }
+ add(root,'p','Similarity is a WeSpeaker cosine score, not a percentage. Latency estimates model a warm engine with 50 ms of leading silence and 100 ms of buffering after detected onset. The clips retain original timing. Whisper can mishear words. Votes stay in this tab.');
+}
+el('reveal').onclick=()=>{results();el('results').scrollIntoView({behavior:'smooth'})};draw()
+</script></html>

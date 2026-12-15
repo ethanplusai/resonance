@@ -1,0 +1,54 @@
+# Resonance
+
+Hear your own voice through different local speech settings. Choose a take blind, check the timing and word accuracy, then use that take to speak new text.
+
+An experimental English calibration tool for Apple Silicon and Python 3.12. The browser plays an offline report. Model inference runs locally through MLX. There is no account, paid endpoint, server or telemetry in Resonance.
+
+## Try it
+
+Use a clean 3–20 second recording of one speaker you have permission to synthesize. Write down exactly what they said. Avoid music and long silences. Use a trusted machine and keep generated files private.
+
+Install [uv](https://docs.astral.sh/uv/) and run these commands from the checkout. Allow about 6 GB of storage for dependencies and weights. Model setup needs internet access.
+
+```sh
+uv venv --python 3.12
+uv pip install .
+source .venv/bin/activate
+resonance-models
+```
+
+Provide your WAV and transcript below. Omit the second model to compare only the two settings of the smaller one. Use a new output directory per session. For a second test, add `--lines my-prompts.txt` with a few unfamiliar short English sentences, one per line. Compare model names and temperatures across runs because the letters shuffle.
+
+```sh
+resonance compare ~/Downloads/reference.wav \
+  --transcript "Replace this with the exact words in the recording." \
+  --model models/q0.6 --model models/q1.7 \
+  --verifier models/verify.onnx --asr models/whisper --out sessions/first
+open sessions/first/Listen.html
+```
+
+To check whether a recommendation holds up, repeat the same command with the same reference, transcript and checkpoints, changing the output to `sessions/second` and adding `--lines my-prompts.txt`. Run `resonance check sessions/first sessions/second` and open `sessions/first/Compare.html`. It aligns the letters across scripts and flags disagreement.
+
+Listen to the reference and each take. Rate all four lines before revealing results. Letters stay fixed within a session and shuffle on each new run. Ratings stay in the browser tab. To generate a new line, substitute your favorite letter for A.
+
+```sh
+resonance say sessions/first --take A "We can leave whenever you're ready." --out ~/Downloads/answer.wav
+```
+
+Use short English lines up to 200 characters. Keep the local model folders in place. Only load sessions and models you trust. The session contains reference audio, transcript, generated clips and model paths. **The HTML embeds all the audio**, including the reference. Share only with permission and identify synthetic speech when sharing.
+
+## What did it measure?
+
+- Each checkpoint speaks the same four lines at temperatures 0.30 and 0.65. Temperature changes the randomness of the model's choices. The seed is shared across candidates for a line. We warm each model before measuring and alternate the order of the settings.
+- Whisper transcribes each clip. We compare normalized words, including numbers zero through twenty. A mismatch is a review flag. Whisper can make mistakes.
+- WeSpeaker compares each clip against the reference. Higher cosine similarity means the speaker features are closer. A high score cannot establish identity, consent, naturalness or human preference.
+- We simulate starting playback once 100 ms after the first detected sound is buffered, keeping up to 50 ms before it. We use a 10 ms RMS window and 0.008 threshold. The median estimated onset excludes model loading, device latency, transcription and any chatbot. Playback in the listening test retains original timing with level matching. The say command trims excess opening silence.
+- A candidate with a transcript flag, simulated gap over 1 ms or median speed at or below realtime is ineligible. Of those within 0.02 cosine similarity of the best eligible candidate, we suggest the quickest onset. This margin is a heuristic. A listener can choose any take. If all fail, review manually.
+
+Four lines are a screen. Repeat on unfamiliar phrases before trusting a result. Identical words and seeds can produce different audio across hardware or model versions. The current pilot covers Qwen3-TTS Base only. Reference selection, streaming to an application and automatic hardware selection are future experiments.
+
+## Development
+
+Run `python -m unittest -v` in the activated environment. CPU tests use synthetic signals and require no weights. For an end-to-end check, follow the comparison above, inspect all transcript flags and synthesize a fresh line.
+
+MIT covers this repository's code. Dependencies, downloaded weights and input audio have separate terms. See the [smaller checkpoint](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-0.6B-Base-4bit), [larger checkpoint](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-Base-4bit), [Whisper](https://huggingface.co/Systran/faster-whisper-small.en) and [WeSpeaker distribution](https://github.com/k2-fsa/sherpa-onnx/releases/tag/speaker-recongition-models).

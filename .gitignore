@@ -1,0 +1,13 @@
+.venv/
+*.egg-info/
+__pycache__/
+*.wav
+*.onnx
+*.safetensors
+session.json
+reference.txt
+sessions/
+models/
+.ruff_cache/
+build/
+dist/

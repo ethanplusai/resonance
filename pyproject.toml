@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "resonance-voice-lab"
+version = "0.1.0"
+description = "Blind calibration for local English speech synthesis on Apple Silicon"
+requires-python = ">=3.12,<3.13"
+dependencies = ["mlx-audio==0.6.11", "numpy", "scipy", "soundfile", "sherpa-onnx==2.0.4", "faster-whisper==1.2.1"]
+
+[project.scripts]
+resonance = "resonance.__main__:main"
+resonance-models = "resonance.setup_models:main"
+
+[tool.setuptools.package-data]
+resonance = ["listen.html"]
