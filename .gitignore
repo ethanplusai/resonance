@@ -22,3 +22,16 @@ voices/
 *.mp3
 *.aiff
 *.webm
+
+# Local recordings, review notes and editor sessions
+*.mp4
+*.mov
+*.ogg
+*.aac
+*.flac
+.DS_Store
+.codex/
+.claude/
+.local/
+PLAN.md
+PLANNING.md
