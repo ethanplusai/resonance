@@ -1,5 +1,6 @@
 """Explicit model download, separate from offline inference."""
 
+import argparse
 from hashlib import sha256
 from pathlib import Path
 from urllib.request import urlopen
@@ -11,7 +12,26 @@ SOURCE = "https://github.com/k2-fsa/sherpa-onnx/releases/download/speaker-recong
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--fast-only",
+        action="store_true",
+        help="Add just the optional Tiny English recognizer to an existing setup.",
+    )
+    args = parser.parse_args()
     root = Path("models")
+    if args.fast_only:
+        snapshot_download(
+            "Systran/faster-whisper-tiny.en",
+            local_dir=root / "whisper-tiny",
+            allow_patterns=[
+                "config.json",
+                "model.bin",
+                "tokenizer.json",
+                "vocabulary.txt",
+            ],
+        )
+        return
     root.mkdir(exist_ok=True)
     print("Downloading approximately 6.5 GB of models into", root.resolve())
     snapshot_download(

@@ -73,10 +73,30 @@ def voice_probability(body):
     return float(np.max(scores[-2:]))
 
 
-DIRECTIVE = (
-    "You are an AI role-playing in spoken English. Start with a short sentence of at most six words. "
-    "Use one or two natural sentences without formatting or stage directions. "
-)
+DIRECTIVE = " Respond in one short spoken sentence. Answer directly or ask a relevant follow-up. Use plain words without emoji."
+
+
+FAST = "qwen3:1.7b"
+FULL = "qwen3:8b"
+
+
+def speech_start(chunks):
+    """Remove only leading quiet. Retain 45 ms for consonants and soft attacks."""
+    tail = np.empty(0, dtype="f")
+    started = False
+    for block in chunks:
+        if started:
+            yield block
+            continue
+        x = np.concatenate((tail, block))
+        hits = np.flatnonzero(abs(x) >= 0.003)
+        if len(hits):
+            started = True
+            yield x[max(0, int(hits[0]) - 1080) :]
+        else:
+            tail = x[-1080:]
+    if not started and tail.size:
+        yield tail
 
 
 def preload(brain):
@@ -122,14 +142,35 @@ def instructions_for(role, custom):
     return ROLES[role]
 
 
+def spoken_lines(lines, prompt):
+    """Skip an echoed preamble, retaining an intentional standalone repetition."""
+
+    def words(text):
+        return re.findall(r"\w+", text.casefold())
+
+    echo = None
+    started = False
+    for line in lines:
+        tokens = words(line)
+        if not tokens:
+            continue
+        if not started and len(tokens) > 1 and tokens == words(prompt):
+            echo = line
+            continue
+        started = True
+        yield line
+    if not started and echo:
+        yield echo
+
+
 def answer(history, brain, scenario=""):
-    instructions = DIRECTIVE + scenario
+    instructions = scenario + DIRECTIVE
     data = {
         "model": brain,
         "messages": [{"role": "system", "content": instructions}] + history,
         "think": False,
         "stream": True,
-        "options": {"num_predict": 90, "num_ctx": 2048},
+        "options": {"num_predict": 52, "temperature": 0.45, "num_ctx": 2048},
     }
     with urlopen(
         Request(
@@ -156,7 +197,11 @@ class Studio:
     def __init__(self, root, session, brain):
         self.root = root
         self.folder = session
-        self.brain = brain
+        self.requested_brain = brain
+        self.brain = brain or FULL
+        self.available = []
+        self.fast_whisper = None
+        self.use_tiny = False
         self.models = [root / "q0.6", root / "q1.7"]
         self.whisper = self.reader = None
         self.accel = os.getenv("RESONANCE_ASR", "mps") == "mps"
@@ -166,6 +211,63 @@ class Studio:
         self.history = []
         self.scenario = None
         self.cancel = threading.Event()
+
+    def select_engine(self, available, selected=None):
+        self.available = (
+            [self.requested_brain]
+            if self.requested_brain
+            else [m for m in (FAST, FULL) if m in available]
+        )
+        self.available = [m for m in self.available if m in available]
+        name = selected or (self.available[0] if self.available else None)
+        if name not in self.available:
+            raise ValueError(
+                "Install "
+                + (self.requested_brain or FAST + " or " + FULL)
+                + " in Ollama."
+            )
+        self.brain = name
+        self.use_tiny = name == FAST and all(
+            (self.root / "whisper-tiny" / f).is_file()
+            for f in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt")
+        )
+
+    def engine_info(self):
+        return {
+            "brain": self.brain,
+            "engines": self.available,
+            "recognizer": "Tiny" if self.use_tiny else "Small",
+        }
+
+    def listen_live(self, x):
+        if self.use_tiny:
+            try:
+                if self.fast_whisper is None:
+                    from faster_whisper import WhisperModel
+
+                    self.fast_whisper = WhisperModel(
+                        str(self.root / "whisper-tiny"),
+                        device="mps" if self.accel else "cpu",
+                        compute_type="float32" if self.accel else "int8",
+                        cpu_threads=4,
+                        local_files_only=True,
+                    )
+                text = self.decode(self.fast_whisper, x)
+                if text:
+                    return text
+                if not np.any(x):
+                    return ""
+            except (RuntimeError, ValueError, OSError):
+                self.fast_whisper = None
+                self.use_tiny = False
+        return self.transcribe(x)
+
+    @staticmethod
+    def decode(model, x):
+        parts = model.transcribe(
+            x, language="en", beam_size=1, condition_on_previous_text=False
+        )[0]
+        return " ".join(s.text.strip() for s in parts).strip()
 
     def transcribe(self, x):
         try:
@@ -188,10 +290,7 @@ class Studio:
                 cpu_threads=4,
                 local_files_only=True,
             )
-        parts = self.whisper.transcribe(
-            x, language="en", beam_size=1, condition_on_previous_text=False
-        )[0]
-        text = " ".join(s.text.strip() for s in parts).strip()
+        text = self.decode(self.whisper, x)
         if not text:
             raise ValueError("Please speak a little closer to the microphone.")
         return text
@@ -216,7 +315,23 @@ class Studio:
             streaming_interval=0.08,
         )
 
+    def warm_recognizer(self):
+        if (self.fast_whisper if self.use_tiny else self.whisper) is None:
+            try:
+                self.listen_live(np.zeros(8000, dtype="f"))
+            except ValueError:
+                pass
+
     def handle(self, path, body, send):
+        if path == "/engine":
+            selected = body.decode()
+            if not self.active or selected not in self.available:
+                raise ValueError("Choose a local conversation model.")
+            preload(selected)
+            self.select_engine(self.available, selected)
+            self.warm_recognizer()
+            send(self.engine_info())
+            return
         if path in environment.PATHS:
             return environment.route(self, path, body, send)
         if path in DESIGN_PATHS:
@@ -296,8 +411,12 @@ class Studio:
                     available = [m["name"] for m in json.load(r)["models"]]
             except OSError as e:
                 raise ValueError("Open Ollama, then try again.") from e
-            if self.brain not in available:
-                raise ValueError("Install the local Ollama model " + self.brain)
+            self.select_engine(
+                available,
+                self.brain
+                if self.brain in self.available and self.brain in available
+                else None,
+            )
             from mlx_audio.tts.utils import load_model
 
             send({"preparing": True})
@@ -311,11 +430,7 @@ class Studio:
                     self.model = load_model(self.configs[key]["model"])
                 self.active = key
                 self.history = []
-                if self.whisper is None:
-                    try:
-                        self.transcribe(np.zeros(8000, dtype="f"))
-                    except ValueError:
-                        pass
+                self.warm_recognizer()
                 ready.result()
                 # Prime reference encoding and the decoder on this same MLX thread.
                 # No warm-up audio is sent to the browser or added to the transcript.
@@ -323,11 +438,11 @@ class Studio:
                 for packet in self.packets("Hello.", "standard"):
                     if np.asarray(packet.audio).size:
                         break
-            send({"brain": self.brain})
+            send(self.engine_info())
         elif path == "/caption":
             if not self.active:
                 raise ValueError("Choose a voice first.")
-            send({"caption": self.transcribe(pcm(body))})
+            send({"caption": self.listen_live(pcm(body))})
         elif path in ("/talk", "/text", "/rehearse"):
             if not self.active:
                 raise ValueError("Choose a voice first.")
@@ -348,7 +463,7 @@ class Studio:
                 message = data["text"].strip()
             else:
                 message = (
-                    self.transcribe(pcm(body))
+                    self.listen_live(pcm(body))
                     if path == "/talk"
                     else body.decode().strip()
                 )
@@ -362,7 +477,9 @@ class Studio:
             # Interrupting playback must not discard what the speaker said.
             self.history = history
             full = []
-            for sentence in answer(history, self.brain, scenario):
+            for sentence in spoken_lines(
+                answer(history, self.brain, scenario), message
+            ):
                 if self.cancel.is_set():
                     return
                 send({"reply": sentence})
@@ -374,7 +491,7 @@ class Studio:
                     if gap:
                         send({"audio": base64.b64encode(bytes(gap * 2)).decode()})
                 chunks = (np.asarray(part.audio).flatten() for part in parts)
-                for samples in shape(chunks, cfg):
+                for samples in speech_start(shape(chunks, cfg)):
                     if self.cancel.is_set():
                         return
                     if samples.size:
@@ -420,7 +537,7 @@ class Handler(BaseHTTPRequestHandler):
             .with_name("studio.html")
             .read_text()
             .replace("__KEY__", self.server.token)
-            .replace("__LIVE_VERSION__", "3")
+            .replace("__LIVE_VERSION__", "4")
             .encode()
         )
 
@@ -440,6 +557,7 @@ class Handler(BaseHTTPRequestHandler):
             "/talk",
             "/text",
             "/detect",
+            "/engine",
             "/caption",
             "/rehearse",
             "/cancel",
@@ -509,7 +627,7 @@ def main():
     os.environ["HF_HUB_OFFLINE"] = "1"
     p = argparse.ArgumentParser()
     p.add_argument("--models", type=Path, default=Path("models"))
-    p.add_argument("--brain", default="qwen3:8b")
+    p.add_argument("--brain", help="Pin a local Ollama tag. Auto prefers Qwen3 1.7B.")
     p.add_argument("--no-browser", action="store_true")
     a = p.parse_args()
     root = a.models.resolve()

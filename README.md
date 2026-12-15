@@ -129,7 +129,7 @@ This endpoint accepts local app requests, serializes inference and returns compl
 
 ## Use the local studio
 
-After the model setup below, open Ollama with a local Qwen3 8B chat model installed. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
+After the model setup below, open Ollama with Qwen3 1.7B or 8B installed locally. Run `resonance-studio` from the directory containing models. It opens a browser tab on the loopback interface. With another locally installed, non-thinking-capable or thinking-disabled Ollama chat model, pass its exact tag with `--brain`. The chat model handles the words, Whisper recognizes your speech and Qwen3-TTS generates the voice.
 
 1. Grant microphone access to the loopback page. Read the sample for 8–15 seconds, stop, then correct the transcript if necessary.
 2. Test both installed Qwen3-TTS sizes. Each speaks two lines at each of two temperatures. Listen first, reveal the measurements if useful and choose a voice. Estimated onset covers warmed synthesis only.
@@ -144,7 +144,9 @@ Choose casual chat, sales, customer support, personal assistant, podcast host or
 
 When testing a library voice or draft, edit the room, microphone and tone while a reply plays. **Dry voice** bypasses those effects and ambience. Pitch (±2 semitones), pace (approximately 83–117%), delivery and sentence gaps apply to the next reply. Pitch processing also shifts vocal resonances. Extreme edits can sound artificial. Sentence gaps are added between separately generated sentences. Studio phrase rendering in conversational mode uses one pass and can include its own pauses. Select **Save & use** to return to the editor with your changes. Name any unsaved voice first, then save a setup for reuse. Temporary blind model comparisons use their original settings.
 
-Live mode uses the Silero detector bundled with faster-whisper to distinguish speech from room noise. During a pause, Studio sends the utterance so far to local Whisper. Continuing to talk discards that provisional transcript. Quick, natural and long pauses wait at least 220, 550 or 1,050 ms after detected speech. Choose **Send now** to finish a turn manually. Headphones help avoid false interruptions. First packet timing starts at the last detected sound for speech or submission for text. Browser buffering and speaker latency are extra.
+Live mode uses the Silero detector bundled with faster-whisper to distinguish speech from room noise. During a pause, Studio sends the utterance so far to local Whisper. Continuing to talk discards that provisional transcript. Quick, natural and long pauses wait at least 180, 550 or 1,050 ms after detected speech. Choose **Send now** to finish a turn manually. Headphones help avoid false interruptions. The timing readout estimates the interval from the last detected speech or text submission to the first scheduled voice sample above a quiet threshold. It includes browser scheduling and excludes hardware output latency. Expand it for a breakdown.
+
+For quicker replies, run `ollama pull qwen3:1.7b` and then `resonance-models --fast-only` beside your existing models directory. Together these add about 1.5 GB. Studio prefers the smaller chat model when installed. Fast uses Whisper Tiny if present, otherwise Small. Full uses Qwen3 8B and Whisper Small. Try Full if short words or details get missed. Recording a voice still uses Small. When both chat models are installed, end the conversation to switch between them. Use **Replay reply** to listen to the same take while adjusting the mix.
 
 ## Try it
 

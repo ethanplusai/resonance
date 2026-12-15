@@ -1064,6 +1064,63 @@
       max-width: 1110px;
       margin-top: 28px;
     }
+    #engineRow,
+    #feedback,
+    #activity {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    #engineRow {
+      justify-content: center;
+      margin: 10px 0 22px;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+    #engine {
+      padding: 5px 10px;
+      color: var(--ink);
+      font: inherit;
+      font-weight: 550;
+      border: 0;
+      background: var(--soft);
+      border-radius: 10px;
+    }
+    #activity {
+      justify-content: space-between;
+      min-height: 40px;
+      margin: 10px 0;
+      color: var(--secondary);
+      font-size: 14px;
+    }
+    #activity canvas {
+      flex: 1;
+      min-width: 60px;
+      width: 80px;
+      height: 32px;
+      margin: 0;
+    }
+    #liveStatus {
+      max-width: 75%;
+      overflow-wrap: anywhere;
+    }
+    #feedback {
+      justify-content: space-between;
+      font-size: 13px;
+      margin: 10px 0;
+    }
+    #feedback summary {
+      cursor: pointer;
+      color: var(--secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    #feedback button {
+      padding: 0;
+      background: transparent;
+      color: var(--blue);
+      font-size: 14px;
+    }
     #liveGrid {
       display: grid;
       grid-template-columns: 1fr 1fr;
@@ -1733,7 +1790,10 @@
       </section>
       <section id="live" hidden>
         <h1 id="liveTitle">Live Conversation</h1>
-        <p id="details"></p>
+        <div id="engineRow">
+          <select id="engine" aria-label="Local conversation model"></select
+          ><span id="details"></span>
+        </div>
         <div id="liveGrid">
           <article>
             <div class="row liveTools">
@@ -1746,7 +1806,7 @@
                 <option value="custom">Custom character</option>
               </select>
               <select id="waitTime" aria-label="Pause before sending">
-                <option value=".22" selected>Quick reply</option>
+                <option value=".18" selected>Quick reply</option>
                 <option value=".55">Natural pause</option>
                 <option value="1.05">Long pause</option>
               </select>
@@ -1759,7 +1819,10 @@
               placeholder="Describe the person you want to talk to…"
             />
             <div id="log" aria-live="polite"></div>
-            <canvas width="1200" height="120"></canvas>
+            <div id="activity">
+              <span id="liveStatus">Ready</span
+              ><canvas width="1200" height="120"></canvas>
+            </div>
             <div class="row">
               <button class="main" id="start">Start conversation</button
               ><button id="cut" disabled>Interrupt</button
@@ -1778,7 +1841,13 @@
               ><input type="checkbox" id="barge" checked />Speak to interrupt ·
               headphones recommended</label
             >
-            <small id="timing"></small>
+            <div id="feedback">
+              <button id="replay" hidden>Replay reply</button>
+              <details id="stats" hidden>
+                <summary id="latency"></summary>
+                <small id="timing"></small>
+              </details>
+            </div>
             <small
               >AI voice · Local role-play only. Changing roles clears the
               conversation.</small
@@ -1832,7 +1901,10 @@
   </dialog>
   <script>
     const $ = (id) => document.getElementById(id),
-      status = (t) => ($("status").textContent = t);
+      status = (t) => {
+        $("status").textContent = stage === "live" ? "" : t;
+        $("liveStatus").textContent = t || "Ready";
+      };
     let stage = "record",
       busy = false,
       ctx,
@@ -1879,6 +1951,7 @@
       $("talk").hidden = name !== "design" || !voice;
       stage = name;
       if (name === "live") {
+        clearReply();
         $("liveTitle").textContent = fromDesign ? voice.name : "Voice test";
         $("livePanel").hidden = !fromDesign;
         $("liveGrid").classList.toggle("solo", !fromDesign);
@@ -1923,6 +1996,7 @@
       busy = value;
       $("brief").readOnly = value;
       $("tone").disabled = value;
+      $("engine").disabled = live || value;
       $("role").disabled = $("character").disabled = value;
       for (const b of document.querySelectorAll(
         "button, #scriptStyle, #copy, #channels select, #channels input, #sound input, #sound select, #useClean",
@@ -1931,7 +2005,7 @@
           b.disabled =
             value &&
             !(
-              responding &&
+              (responding || replaying) &&
               (b.closest("#liveMix") ||
                 ["dryLive", "liveBed"].includes(b.id) ||
                 (live && b.id === "start"))
@@ -2265,6 +2339,8 @@
               if (e.brain) {
                 go("live");
                 $("log").replaceChildren();
+                showEngine(e);
+                $("liveTitle").textContent = "Take " + k;
                 $("details").textContent =
                   "Take " +
                   k +
@@ -2431,6 +2507,7 @@
       discardSpeech();
       muteBed();
       stopMic();
+      $("engine").disabled = busy;
       $("start").textContent = "Start conversation";
       $("start").classList.remove("hot");
     }
@@ -2446,7 +2523,8 @@
     }
     $("start").onclick = () => {
       if (live) {
-        interrupt();
+        if (replaying) halt();
+        else interrupt();
         endLive();
         status("Mic off.");
         return;
@@ -2470,6 +2548,7 @@
       return false;
     }
     function newScenario() {
+      clearReply();
       $("character").hidden = $("role").value !== "custom";
       $("log").replaceChildren();
       $("timing").textContent = "";
@@ -2490,6 +2569,66 @@
       $("log").scrollTop = $("log").scrollHeight;
       return e;
     }
+    let lastReply = [],
+      replaying = false;
+    function clearReply() {
+      lastReply = [];
+      $("replay").hidden = true;
+      $("stats").hidden = true;
+      $("stats").open = false;
+    }
+    function showEngine(e) {
+      $("engine").replaceChildren(
+        ...e.engines.map(
+          (name) =>
+            new Option(
+              name === "qwen3:1.7b"
+                ? "Fast · Qwen 1.7B"
+                : name === "qwen3:8b"
+                  ? "Full · Qwen 8B"
+                  : name,
+              name,
+            ),
+        ),
+      );
+      $("engine").value = e.brain;
+      $("engine").hidden = e.engines.length < 2;
+      $("details").textContent =
+        "Local · Whisper " +
+        e.recognizer +
+        ($("engine").hidden ? " · " + e.brain : "") +
+        " · Qwen speech";
+    }
+    $("engine").onchange = () =>
+      run(async () => {
+        status("Preparing local model…");
+        await post("engine", $("engine").value, (e) => {
+          if (e.brain) showEngine(e);
+        });
+        status("");
+      });
+    $("replay").onclick = () =>
+      run(async () => {
+        if (!lastReply.length) return;
+        discardSpeech();
+        replaying = true;
+        controls(true);
+        sources = [];
+        next = 0;
+        interrupted = false;
+        $("cut").disabled = false;
+        try {
+          await context();
+          status("Replaying…");
+          for (const str of lastReply) queue(str);
+          while (!interrupted && ctx.currentTime < next + 0.09)
+            await new Promise((r) => setTimeout(r, 35));
+        } finally {
+          replaying = false;
+          if (live) listen();
+          else status("Mic off.");
+        }
+      });
     function queue(str) {
       const bytes = Uint8Array.from(atob(str), (x) => x.charCodeAt(0)),
         x = new Int16Array(bytes.buffer);
@@ -2505,6 +2644,11 @@
       src.start(next);
       next += b.duration;
       sources.push(src);
+      const onset = x.findIndex((n) => Math.abs(n) > 490);
+      return onset < 0
+        ? 0
+        : performance.now() +
+            1000 * (next - b.duration - ctx.currentTime + onset / 24000);
     }
     function halt() {
       interrupted = true;
@@ -2512,7 +2656,7 @@
       sources = [];
       next = 0;
     }
-    $("cut").onclick = interrupt;
+    $("cut").onclick = () => (replaying ? halt() : interrupt());
     function turn(path, body, captionAt) {
       if (busy || !validRole()) return;
       responding = true;
@@ -2526,7 +2670,9 @@
         $("cut").disabled = false;
         status("Thinking…");
         const began = performance.now();
+        clearReply();
         let bot, first, phraseAt;
+        const buffered = [];
         $("timing").textContent = "";
         const cfg = fromDesign ? config() : {};
         await post(
@@ -2554,27 +2700,33 @@
             }
             if (e.audio) {
               status("Speaking…");
-              queue(e.audio);
-              if (!first) {
-                first = performance.now();
+              buffered.push(e.audio);
+              const scheduled = queue(e.audio);
+              if (!first && scheduled) {
+                first = scheduled;
+                $("latency").textContent =
+                  ((first - (captionAt || began)) / 1000).toFixed(2) +
+                  " s to speech";
+                $("stats").hidden = false;
                 $("timing").textContent =
                   (captionAt
-                    ? "Input wait " + Math.round(began - captionAt) + " ms · "
+                    ? "Input " + Math.round(began - captionAt) + " ms · "
                     : "") +
                   "Reply " +
                   Math.round(phraseAt - began) +
                   " ms · Voice " +
                   Math.round(first - phraseAt) +
-                  " ms · First packet " +
-                  ((first - (captionAt || began)) / 1000).toFixed(2) +
-                  " s from " +
-                  (captionAt ? "last sound" : "send");
+                  " ms. Estimated playback onset before the speaker or headphone delay.";
               }
             }
           },
         );
         while (!interrupted && ctx.currentTime < next + 0.09)
           await new Promise((r) => setTimeout(r, 50));
+        if (!interrupted && buffered.length) {
+          lastReply = buffered;
+          $("replay").hidden = false;
+        }
         if (live) {
           if (!interrupted) listen();
           else status("Listening…");
@@ -3121,8 +3273,7 @@
             startBed();
             go("live");
             $("log").replaceChildren();
-            $("details").textContent =
-              "On this Mac · " + e.brain + " · Qwen speech";
+            showEngine(e);
           }
         });
       });
@@ -4078,7 +4229,7 @@
     run(async () => {
       await library();
       await fetchRooms();
-      if ("__LIVE_VERSION__" !== "3") {
+      if ("__LIVE_VERSION__" !== "4") {
         $("error").textContent =
           "Older server detected. Save drafts, quit Studio and reopen Open Resonance.command for the new voice controls.";
       }

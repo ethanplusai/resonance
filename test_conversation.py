@@ -11,7 +11,16 @@ import numpy as np
 
 from resonance.environment import response, settings
 from resonance.prosody import shape
-from resonance.studio import ROLES, Studio, instructions_for, voice_probability
+from resonance.studio import (
+    FAST,
+    FULL,
+    ROLES,
+    Studio,
+    instructions_for,
+    speech_start,
+    spoken_lines,
+    voice_probability,
+)
 
 
 class ConversationTests(unittest.TestCase):
@@ -48,6 +57,49 @@ class ConversationTests(unittest.TestCase):
         for body in (b"", b"x", bytes(24578)):
             with self.assertRaises(ValueError):
                 voice_probability(body)
+
+    def test_spoken_lines(self):
+        self.assertEqual(
+            list(spoken_lines(["Why now?", "Because.", "🎵"], "why now")), ["Because."]
+        )
+        self.assertEqual(list(spoken_lines(["Yes."], "yes")), ["Yes."])
+
+    def test_live_start(self):
+        attack = np.r_[np.full(500, 0.002), 0.2, np.zeros(3000), 0.5].astype("f")
+        x = np.r_[np.zeros(3800, dtype="f"), attack]
+        for n in (1, 4, 53):
+            out = np.concatenate(list(speech_start(np.array_split(x, n))))
+            np.testing.assert_array_equal(out, x[4300 - 1080 :])
+        np.testing.assert_array_equal(next(speech_start([attack])), attack)
+
+    def test_engine_selection(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            s = Studio(root, root, None)
+            s.select_engine([FULL])
+            self.assertEqual(s.brain, FULL)
+            s.select_engine([FULL, FAST])
+            self.assertEqual(s.brain, FAST)
+            self.assertFalse(s.use_tiny)
+            tiny = root / "whisper-tiny"
+            tiny.mkdir()
+            for f in ("config.json", "model.bin", "tokenizer.json", "vocabulary.txt"):
+                (tiny / f).touch()
+            s.select_engine([FAST, FULL])
+            self.assertTrue(s.use_tiny)
+            s.fast_whisper = Mock()
+            s.fast_whisper.transcribe.side_effect = RuntimeError("unavailable")
+            with patch.object(s, "transcribe", return_value="fallback"):
+                self.assertEqual(s.listen_live(np.ones(1000)), "fallback")
+            self.assertFalse(s.use_tiny)
+            s.active = "A"
+            with self.assertRaises(ValueError):
+                s.handle("/engine", b"unknown", self.fail)
+            pinned = Studio(root, root, FULL)
+            pinned.select_engine([FAST, FULL])
+            self.assertEqual(pinned.available, [FULL])
+            with self.assertRaises(ValueError):
+                pinned.select_engine([FAST])
 
     def test_roles(self):
         for key in ROLES:
